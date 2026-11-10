@@ -1,6 +1,8 @@
 package io.github.jes5199.throwplace;
 
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -44,6 +46,11 @@ public class ThrowPlace {
     private static final BlockPos STARTING_BLOCK = new BlockPos(0, 64, 0);
     private static final String RECEIVED_STARTING_ITEM = MODID + ":received_starting_item";
 
+    /** At 20 ticks per second, 7 ticks allows just under 3 throws per second. */
+    private static final int TICKS_BETWEEN_THROWS = 7;
+
+    private final Map<ServerPlayer, Integer> lastThrowTick = new WeakHashMap<>();
+
     public ThrowPlace() {
         NeoForge.EVENT_BUS.register(this);
     }
@@ -80,6 +87,17 @@ public class ThrowPlace {
             return;
         }
         ServerLevel level = player.level();
+
+        int now = level.getServer().getTickCount();
+        Integer lastThrow = lastThrowTick.get(player);
+        if (lastThrow != null && now - lastThrow < TICKS_BETWEEN_THROWS) {
+            // The item has already left the inventory, and cancelling alone would delete it.
+            event.setCanceled(true);
+            give(player, level, event.getEntity().getItem().copy());
+            return;
+        }
+        lastThrowTick.put(player, now);
+
         List<Item> pool = BuiltInRegistries.ITEM.stream()
                 .filter(item -> canRoll(item, level))
                 .toList();
