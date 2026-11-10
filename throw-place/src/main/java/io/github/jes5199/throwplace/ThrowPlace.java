@@ -4,11 +4,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import org.slf4j.Logger;
+
+import com.mojang.logging.LogUtils;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
@@ -38,6 +43,7 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 @Mod(ThrowPlace.MODID)
 public class ThrowPlace {
     public static final String MODID = "throwplace";
+    private static final Logger LOGGER = LogUtils.getLogger();
 
     /** Admin-only items that random rolls must never produce. Spawn eggs are excluded separately. */
     private static final TagKey<Item> EXCLUDED =
@@ -93,7 +99,12 @@ public class ThrowPlace {
         if (lastThrow != null && now - lastThrow < TICKS_BETWEEN_THROWS) {
             // The item has already left the inventory, and cancelling alone would delete it.
             event.setCanceled(true);
-            give(player, level, event.getEntity().getItem().copy());
+            ItemStack returned = event.getEntity().getItem().copy();
+            LOGGER.debug("Throw too soon, returning {}", returned);
+            // Queued because Ctrl+Q in the inventory screen keeps throwing while the slot holds the
+            // same item. Returning it during that loop would refill the slot and never end.
+            MinecraftServer server = level.getServer();
+            server.schedule(server.wrapRunnable(() -> give(player, level, returned)));
             return;
         }
         lastThrowTick.put(player, now);
@@ -105,6 +116,7 @@ public class ThrowPlace {
 
         int thrownCount = event.getEntity().getItem().getCount();
         ItemStack replacement = new ItemStack(rolled, Math.min(thrownCount, rolled.getDefaultMaxStackSize()));
+        LOGGER.debug("Thrown {}, replaced with {}", event.getEntity().getItem(), replacement);
         give(player, level, replacement);
     }
 
