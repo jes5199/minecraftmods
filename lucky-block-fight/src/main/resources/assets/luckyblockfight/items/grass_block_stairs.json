@@ -1,0 +1,11 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "luckyblockfight:block/grass_block_stairs",
+    "tints": [{
+        "type": "minecraft:grass",
+        "downfall": 1.0,
+        "temperature": 0.5
+      }]
+  }
+}

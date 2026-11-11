@@ -1,5 +1,7 @@
 {
   "variants": {
-    "": { "model": "luckyblockfight:block/lucky_block" }
+    "face=none": { "model": "luckyblockfight:block/lucky_block" },
+    "face=ball_1": { "model": "luckyblockfight:block/lucky_face_1" },
+    "face=ball_2": { "model": "luckyblockfight:block/lucky_face_2" }
   }
 }

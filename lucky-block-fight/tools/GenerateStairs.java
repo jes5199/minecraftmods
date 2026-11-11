@@ -28,6 +28,11 @@ import java.util.zip.ZipFile;
  */
 public class GenerateStairs {
     private static final String NS = "luckyblockfight";
+    /**
+     * Tinted blocks that still get stairs. Their top is drawn grey and coloured by the game, so their
+     * stairs use stair models whose top faces take the tint, and the mod registers the colour.
+     */
+    private static final java.util.Set<String> TINTED_KEEP = java.util.Set.of("grass_block");
 
     public static void main(String[] args) throws IOException {
         List<String> candidates = Files.readAllLines(Path.of(args[0])).stream().map(String::strip).filter(s -> !s.isEmpty()).toList();
@@ -35,6 +40,7 @@ public class GenerateStairs {
         try (ZipFile jar = new ZipFile(args[1])) {
             String lang = read(jar, "assets/minecraft/lang/en_us.json");
             String vanillaStairs = read(jar, "assets/minecraft/blockstates/oak_stairs.json");
+            writeTintedStairParents(jar, resources);
             Map<String, TreeSet<String>> toolTags = new LinkedHashMap<>();
             for (String tag : List.of("mineable/pickaxe", "mineable/axe", "mineable/shovel", "mineable/hoe",
                     "needs_stone_tool", "needs_iron_tool", "needs_diamond_tool", "needs_copper_tool")) {
@@ -46,7 +52,8 @@ public class GenerateStairs {
                 String base = id.substring(id.indexOf(':') + 1);
                 Map<String, String> textures = baseTextures(jar, base);
                 String side = first(textures, "side", "all", "texture", "end", "particle");
-                if (side == null || textures.containsKey("_skip")) {
+                boolean tinted = TINTED_KEEP.contains(base);
+                if (side == null || (textures.containsKey("_skip") && !tinted)) {
                     skipped.add(base);
                     continue;
                 }
@@ -54,10 +61,17 @@ public class GenerateStairs {
                 String bottom = first(textures, "bottom", "end", "down", "all", "side");
                 String renderType = textures.get("_render_type");
                 String name = base + "_stairs";
-                writeStairModels(resources, name, side, top, bottom, renderType);
+                writeStairModels(resources, name, side, top, bottom, renderType, tinted ? NS + ":block/tinted_" : "minecraft:block/");
                 writeBlockstate(resources, name, vanillaStairs);
+                String itemTints = "";
+                if (tinted) {
+                    // Same tint as the base block's own item, so the stairs aren't grey in the inventory.
+                    String baseItem = read(jar, "assets/minecraft/items/" + base + ".json");
+                    String tints = baseItem == null ? null : arrayBody(baseItem, "tints");
+                    itemTints = tints == null ? "" : ",\n    \"tints\": [" + tints + "]";
+                }
                 write(resources.resolve("assets/" + NS + "/items/" + name + ".json"),
-                        "{\n  \"model\": {\n    \"type\": \"minecraft:model\",\n    \"model\": \"" + NS + ":block/" + name + "\"\n  }\n}\n");
+                        "{\n  \"model\": {\n    \"type\": \"minecraft:model\",\n    \"model\": \"" + NS + ":block/" + name + "\"" + itemTints + "\n  }\n}\n");
                 write(resources.resolve("data/" + NS + "/loot_table/blocks/" + name + ".json"), lootTable(name));
                 for (Map.Entry<String, TreeSet<String>> tag : toolTags.entrySet()) {
                     if (blockTagContains(jar, tag.getKey(), base, 0)) {
@@ -170,10 +184,36 @@ public class GenerateStairs {
         return null;
     }
 
-    private static void writeStairModels(Path resources, String name, String side, String top, String bottom, String renderType) throws IOException {
+    /** Vanilla's three stair shapes with every top face set to take the block's tint. */
+    private static void writeTintedStairParents(ZipFile jar, Path resources) throws IOException {
+        for (String shape : List.of("stairs", "inner_stairs", "outer_stairs")) {
+            String json = read(jar, "assets/minecraft/models/block/" + shape + ".json");
+            json = json.replace("\"texture\": \"#top\"", "\"texture\": \"#top\", \"tintindex\": 0")
+                    .replace("\"parent\": \"block/block\"", "\"parent\": \"minecraft:block/block\"");
+            write(resources.resolve("assets/" + NS + "/models/block/tinted_" + shape + ".json"), json);
+        }
+    }
+
+    private static String arrayBody(String json, String key) {
+        int at = json.indexOf("\"" + key + "\"");
+        if (at < 0) {
+            return null;
+        }
+        int open = json.indexOf('[', at);
+        int depth = 0;
+        for (int i = open; i < json.length(); i++) {
+            if (json.charAt(i) == '[') depth++;
+            if (json.charAt(i) == ']' && --depth == 0) {
+                return json.substring(open + 1, i).strip();
+            }
+        }
+        return null;
+    }
+
+    private static void writeStairModels(Path resources, String name, String side, String top, String bottom, String renderType, String parentPrefix) throws IOException {
         String[][] variants = {{"", "stairs"}, {"_inner", "inner_stairs"}, {"_outer", "outer_stairs"}};
         for (String[] v : variants) {
-            String json = "{\n  \"parent\": \"minecraft:block/" + v[1] + "\",\n"
+            String json = "{\n  \"parent\": \"" + parentPrefix + v[1] + "\",\n"
                     + (renderType == null ? "" : "  \"render_type\": \"" + renderType + "\",\n")
                     + "  \"textures\": {\n    \"bottom\": " + bottom + ",\n    \"side\": " + side + ",\n    \"top\": " + top + "\n  }\n}\n";
             write(resources.resolve("assets/" + NS + "/models/block/" + name + v[0] + ".json"), json);

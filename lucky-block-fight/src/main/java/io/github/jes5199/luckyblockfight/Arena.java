@@ -88,8 +88,8 @@ public final class Arena {
     /** Builds both balls and the platform, as on a fresh world. */
     public static void build(ServerLevel level) {
         BlockState lucky = LuckyBlockFight.LUCKY_BLOCK.get().defaultBlockState();
-        buildBall(level, BALL_1_X, lucky);
-        buildBall(level, BALL_2_X, lucky);
+        buildBall(level, BALL_1_X, lucky.setValue(LuckyBlock.FACE, LuckyBlock.Face.BALL_1));
+        buildBall(level, BALL_2_X, lucky.setValue(LuckyBlock.FACE, LuckyBlock.Face.BALL_2));
         buildPlatform(level);
         FightData.get(level.getServer()).updateSigns(level.getServer());
     }

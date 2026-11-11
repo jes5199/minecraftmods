@@ -14,6 +14,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -33,7 +34,7 @@ public class LuckyBlockFight {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MODID);
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MODID);
 
-    public static final DeferredBlock<Block> LUCKY_BLOCK = BLOCKS.registerBlock("lucky_block", Block::new,
+    public static final DeferredBlock<LuckyBlock> LUCKY_BLOCK = BLOCKS.registerBlock("lucky_block", LuckyBlock::new,
             p -> p.mapColor(MapColor.COLOR_YELLOW).strength(0.5F).sound(SoundType.WOOD));
     public static final DeferredItem<BlockItem> LUCKY_BLOCK_ITEM = ITEMS.registerSimpleBlockItem("lucky_block", LUCKY_BLOCK);
 
@@ -52,7 +53,13 @@ public class LuckyBlockFight {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         modBus.addListener(this::addToCreativeTab);
+        modBus.addListener(this::registerPayloads);
         NeoForge.EVENT_BUS.register(new GameEvents());
+    }
+
+    /** The client side registers its handler in {@link LuckyBlockFightClient}. */
+    private void registerPayloads(RegisterPayloadHandlersEvent event) {
+        event.registrar("1").playToClient(FacesPayload.TYPE, FacesPayload.STREAM_CODEC);
     }
 
     private void addToCreativeTab(BuildCreativeModeTabContentsEvent event) {

@@ -62,6 +62,12 @@ public final class ExtraStairs {
         }
     }
 
+    /** The extra stairs made from a vanilla block, like "grass_block", if there are any. */
+    public static java.util.Optional<DeferredBlock<ExtraStairBlock>> fromBase(String basePath) {
+        String id = basePath + "_stairs";
+        return BLOCKS.stream().filter(block -> block.getId().getPath().equals(id)).findFirst();
+    }
+
     /**
      * The same copy vanilla uses for its own stairs, except that colour, light and glow are fixed to
      * the base block's default look. Some bases decide those from their own state, like a log's

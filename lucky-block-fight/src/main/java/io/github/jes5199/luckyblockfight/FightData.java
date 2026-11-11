@@ -2,6 +2,7 @@ package io.github.jes5199.luckyblockfight;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import com.mojang.serialization.Codec;
@@ -17,6 +18,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The two score slots, saved with the world, and a count of resets so players who were offline
@@ -107,10 +109,20 @@ public class FightData extends SavedData {
         persisted(player).putInt(RESETS_SEEN, this.resets);
     }
 
+    /** Updates the score signs, and tells every player whose face now goes on each ball. */
     public void updateSigns(MinecraftServer server) {
         ServerLevel level = server.overworld();
         updateSign(level, 0);
         updateSign(level, 1);
+        // Through the server's own player list: this also runs while a new world is being made.
+        FacesPayload faces = new FacesPayload(slotPlayer(0), slotPlayer(1));
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            PacketDistributor.sendToPlayer(player, faces);
+        }
+    }
+
+    private Optional<UUID> slotPlayer(int index) {
+        return index < this.slots.size() ? Optional.of(this.slots.get(index).id()) : Optional.empty();
     }
 
     private void updateSign(ServerLevel level, int index) {
