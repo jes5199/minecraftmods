@@ -48,6 +48,7 @@ public class LuckyBlockFight {
     }
 
     public LuckyBlockFight(IEventBus modBus) {
+        ExtraStairs.register();
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         modBus.addListener(this::addToCreativeTab);
@@ -57,6 +58,7 @@ public class LuckyBlockFight {
     private void addToCreativeTab(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS) {
             event.accept(LUCKY_BLOCK_ITEM);
+            ExtraStairs.BLOCKS.forEach(event::accept);
         }
     }
 }

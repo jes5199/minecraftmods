@@ -1,5 +1,8 @@
 package io.github.jes5199.luckyblockfight;
 
+import java.io.IOException;
+import java.nio.file.Path;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -21,6 +24,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerSetSpawnEvent;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 public class GameEvents {
@@ -52,17 +56,16 @@ public class GameEvents {
         if (!event.getState().is(LuckyBlockFight.LUCKY_BLOCK.get()) || !(event.getPlayer() instanceof ServerPlayer player)) {
             return;
         }
-        boolean endless = Arena.isEndlessBlock(pos);
+        if (Arena.isEndlessBlock(pos)) {
+            // The endless block is never actually removed, so whoever stands on it doesn't drop into
+            // the hole. Cancelling also tells the client to put the block straight back.
+            event.setCanceled(true);
+            Rewards.drop(level, pos.above(), player);
+            return;
+        }
         MinecraftServer server = level.getServer();
         // Runs once the block is gone, so the rewards don't spawn inside it.
-        server.schedule(server.wrapRunnable(() -> {
-            if (endless) {
-                level.setBlockAndUpdate(pos, LuckyBlockFight.LUCKY_BLOCK.get().defaultBlockState());
-                Rewards.drop(level, pos.above(), player);
-            } else {
-                Rewards.drop(level, pos, player);
-            }
-        }));
+        server.schedule(server.wrapRunnable(() -> Rewards.drop(level, pos, player)));
     }
 
     @SubscribeEvent
@@ -119,5 +122,14 @@ public class GameEvents {
     @SubscribeEvent
     public void onTagsUpdated(TagsUpdatedEvent event) {
         Rewards.clearCache();
+    }
+
+    /** Only used when making the extra stairs list. See {@link ExtraStairs}. */
+    @SubscribeEvent
+    public void onServerStarted(ServerStartedEvent event) throws IOException {
+        String file = System.getProperty(ExtraStairs.FIND_PROPERTY);
+        if (file != null) {
+            ExtraStairs.writeCandidates(event.getServer(), Path.of(file));
+        }
     }
 }

@@ -2,6 +2,7 @@ package io.github.jes5199.luckyblockfight;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import net.minecraft.core.BlockPos;
@@ -123,6 +124,20 @@ public final class Arena {
         BlockState sign = Blocks.OAK_WALL_SIGN.defaultBlockState().setValue(WallSignBlock.FACING, Direction.NORTH);
         level.setBlockAndUpdate(SIGN_1, sign);
         level.setBlockAndUpdate(SIGN_2, sign);
+        placeLabel(level, -1, "\"Ball 1\"");
+        placeLabel(level, 0, "{text:\"RESET\",color:\"red\",bold:true}");
+        placeLabel(level, 1, "\"Ball 2\"");
+    }
+
+    /**
+     * Floating text over a button. Reset removes every entity first, so these never pile up.
+     * Text displays have no public setters, so they're made the way the summon command makes them.
+     */
+    private static void placeLabel(ServerLevel level, int x, String text) {
+        MinecraftServer server = level.getServer();
+        String command = String.format(Locale.ROOT, "summon minecraft:text_display %.2f %.2f %.2f {billboard:\"center\",text:%s}",
+                x + 0.5, CENTER_Y + 0.45, BUTTON_Z + 0.5, text);
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withLevel(level).withSuppressedOutput(), command);
     }
 
     private static void placeButton(ServerLevel level, int x, Block button) {

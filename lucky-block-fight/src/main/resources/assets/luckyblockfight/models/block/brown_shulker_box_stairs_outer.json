@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "bottom": null,
+    "side": "minecraft:block/brown_shulker_box",
+    "top": null
+  }
+}

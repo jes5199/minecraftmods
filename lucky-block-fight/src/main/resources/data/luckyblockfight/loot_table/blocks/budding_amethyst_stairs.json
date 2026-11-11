@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "luckyblockfight:budding_amethyst_stairs"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "luckyblockfight:blocks/budding_amethyst_stairs"
+}

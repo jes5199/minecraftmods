@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "minecraft:block/creaking_heart_top_awake",
+    "side": "minecraft:block/creaking_heart_awake",
+    "top": "minecraft:block/creaking_heart_top_awake"
+  }
+}

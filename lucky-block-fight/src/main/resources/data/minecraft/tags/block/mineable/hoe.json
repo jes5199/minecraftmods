@@ -1,0 +1,22 @@
+{
+  "replace": false,
+  "values": [
+    "luckyblockfight:azalea_leaves_stairs",
+    "luckyblockfight:dried_kelp_block_stairs",
+    "luckyblockfight:flowering_azalea_leaves_stairs",
+    "luckyblockfight:hay_block_stairs",
+    "luckyblockfight:moss_block_stairs",
+    "luckyblockfight:nether_wart_block_stairs",
+    "luckyblockfight:orange_poplar_leaves_stairs",
+    "luckyblockfight:pale_moss_block_stairs",
+    "luckyblockfight:red_poplar_leaves_stairs",
+    "luckyblockfight:sculk_catalyst_stairs",
+    "luckyblockfight:sculk_stairs",
+    "luckyblockfight:shroomlight_stairs",
+    "luckyblockfight:sponge_stairs",
+    "luckyblockfight:target_stairs",
+    "luckyblockfight:warped_wart_block_stairs",
+    "luckyblockfight:wet_sponge_stairs",
+    "luckyblockfight:yellow_poplar_leaves_stairs"
+  ]
+}

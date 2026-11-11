@@ -107,7 +107,11 @@ public final class Rewards {
         return buildingBlocks;
     }
 
-    private static boolean isFullBlock(Block block) {
+    static boolean isExcludedFromBuildingBlocks(Item item) {
+        return item.builtInRegistryHolder().is(NOT_BUILDING_BLOCKS);
+    }
+
+    static boolean isFullBlock(Block block) {
         try {
             return block.defaultBlockState().isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
         } catch (RuntimeException e) {

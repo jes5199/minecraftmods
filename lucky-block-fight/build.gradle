@@ -65,6 +65,10 @@ neoForge {
         gameTestServer {
             type = "gameTestServer"
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            // Only for regenerating the extra stairs: gradlew runGameTestServer -PfindStairBases=<file>
+            if (project.hasProperty('findStairBases')) {
+                systemProperty 'luckyblockfight.findStairBases', project.findStairBases
+            }
         }
 
         data {

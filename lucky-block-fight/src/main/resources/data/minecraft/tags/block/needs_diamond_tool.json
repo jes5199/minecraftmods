@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "luckyblockfight:ancient_debris_stairs",
+    "luckyblockfight:crying_obsidian_stairs",
+    "luckyblockfight:netherite_block_stairs",
+    "luckyblockfight:obsidian_stairs",
+    "luckyblockfight:respawn_anchor_stairs"
+  ]
+}

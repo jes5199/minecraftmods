@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    "luckyblockfight:deepslate_diamond_ore_stairs",
+    "luckyblockfight:deepslate_emerald_ore_stairs",
+    "luckyblockfight:deepslate_gold_ore_stairs",
+    "luckyblockfight:deepslate_redstone_ore_stairs",
+    "luckyblockfight:diamond_block_stairs",
+    "luckyblockfight:diamond_ore_stairs",
+    "luckyblockfight:emerald_block_stairs",
+    "luckyblockfight:emerald_ore_stairs",
+    "luckyblockfight:gold_block_stairs",
+    "luckyblockfight:gold_ore_stairs",
+    "luckyblockfight:raw_gold_block_stairs",
+    "luckyblockfight:redstone_ore_stairs"
+  ]
+}
