@@ -5,6 +5,7 @@ import java.nio.file.Path;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.dedicated.DedicatedServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
@@ -122,6 +123,21 @@ public class GameEvents {
     @SubscribeEvent
     public void onTagsUpdated(TagsUpdatedEvent event) {
         Rewards.clearCache();
+    }
+
+    /**
+     * Turns off spawn protection on dedicated servers. The platform is the spawn point, so with
+     * protection on, players who aren't operators couldn't press its buttons or break the nearer
+     * lucky blocks. This also saves spawn-protection=0 to server.properties.
+     */
+    @SubscribeEvent
+    public void turnOffSpawnProtection(ServerStartedEvent event) {
+        // Checked first so the dedicated server class is never touched inside the game client.
+        if (event.getServer().isDedicatedServer() && event.getServer() instanceof DedicatedServer server
+                && server.spawnProtectionRadius() > 0) {
+            server.setSpawnProtectionRadius(0);
+            LuckyBlockFight.LOGGER.info("Turned off spawn protection so everyone can use the platform");
+        }
     }
 
     /** Only used when making the extra stairs list. See {@link ExtraStairs}. */
