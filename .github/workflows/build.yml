@@ -5,9 +5,12 @@ on: [push, pull_request]
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        mod: [throw-place, lucky-block-fight]
     defaults:
       run:
-        working-directory: throw-place
+        working-directory: ${{ matrix.mod }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
