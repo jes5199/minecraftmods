@@ -57,8 +57,10 @@ public class GenerateStairs {
                     skipped.add(base);
                     continue;
                 }
-                String top = first(textures, "top", "end", "up", "all", "side");
-                String bottom = first(textures, "bottom", "end", "down", "all", "side");
+                // Blocks with one texture under another name, like glazed terracotta's "pattern",
+                // only have a side found above, so it covers the top and bottom too.
+                String top = java.util.Objects.requireNonNullElse(first(textures, "top", "end", "up", "all"), side);
+                String bottom = java.util.Objects.requireNonNullElse(first(textures, "bottom", "end", "down", "all"), side);
                 String renderType = textures.get("_render_type");
                 String name = base + "_stairs";
                 writeStairModels(resources, name, side, top, bottom, renderType, tinted ? NS + ":block/tinted_" : "minecraft:block/");

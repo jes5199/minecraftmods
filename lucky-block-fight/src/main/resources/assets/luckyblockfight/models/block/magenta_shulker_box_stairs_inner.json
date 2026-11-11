@@ -1,8 +1,8 @@
 {
   "parent": "minecraft:block/inner_stairs",
   "textures": {
-    "bottom": null,
+    "bottom": "minecraft:block/magenta_shulker_box",
     "side": "minecraft:block/magenta_shulker_box",
-    "top": null
+    "top": "minecraft:block/magenta_shulker_box"
   }
 }

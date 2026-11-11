@@ -3,6 +3,6 @@
   "textures": {
     "bottom": "block/chorus_plant",
     "side": "minecraft:block/chorus_flower",
-    "top": null
+    "top": "minecraft:block/chorus_flower"
   }
 }

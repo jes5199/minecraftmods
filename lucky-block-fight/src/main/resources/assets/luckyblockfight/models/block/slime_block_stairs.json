@@ -1,8 +1,8 @@
 {
   "parent": "minecraft:block/stairs",
   "textures": {
-    "bottom": null,
+    "bottom": "block/slime_block",
     "side": "block/slime_block",
-    "top": null
+    "top": "block/slime_block"
   }
 }
