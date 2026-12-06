@@ -8,8 +8,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -39,23 +41,87 @@ class StairFunctionsTest {
         return bases;
     }
 
+    /** How many kinds of stairs have each function. Anything else in the table is a mistake. */
     @Test
     void everyFunctionBelongsToStairsThatExist() throws IOException {
-        Set<String> bases = stairBases();
-        for (String base : StairFunctions.all().keySet()) {
-            assertTrue(bases.contains(base), "there are no " + base + " stairs");
+        Map<StairFunctions.Function, Integer> counts = new EnumMap<>(StairFunctions.Function.class);
+        for (String base : stairBases()) {
+            counts.merge(StairFunctions.of(base), 1, Integer::sum);
         }
+        Map<StairFunctions.Function, Integer> expected = new EnumMap<>(StairFunctions.Function.class);
+        for (StairFunctions.Function function : StairFunctions.Function.values()) {
+            expected.put(function, 1);
+        }
+        // Four stages of rust, waxed or not.
+        expected.put(StairFunctions.Function.BULB, 8);
+        // Stone and deepslate.
+        expected.put(StairFunctions.Function.GLOW, 2);
+        expected.put(StairFunctions.Function.NONE, stairBases().size() - (expected.size() - 3) - 8 - 2);
+        assertEquals(expected, counts);
     }
 
     @Test
-    void everyFunctionIsUsedOnce() {
-        Set<StairFunctions.Function> used = EnumSet.noneOf(StairFunctions.Function.class);
-        for (StairFunctions.Function function : StairFunctions.all().values()) {
-            assertTrue(used.add(function), function + " is given to two kinds of stairs");
+    void familiesAreMatchedByWholeWords() {
+        assertEquals(StairFunctions.Function.BULB, StairFunctions.of("copper_bulb"));
+        assertEquals(StairFunctions.Function.BULB, StairFunctions.of("waxed_oxidized_copper_bulb"));
+        assertEquals(StairFunctions.Function.GLOW, StairFunctions.of("deepslate_redstone_ore"));
+        assertEquals(StairFunctions.Function.NONE, StairFunctions.of("xcopper_bulb"));
+        assertEquals(StairFunctions.Function.NONE, StairFunctions.of("copper_bulbs"));
+        // Wet sponge is its own thing, not a kind of sponge.
+        assertEquals(StairFunctions.Function.WET_SPONGE, StairFunctions.of("wet_sponge"));
+        assertEquals(StairFunctions.Function.SPONGE, StairFunctions.of("sponge"));
+    }
+
+    @Test
+    void targetPowerIsStrongestInTheMiddle() {
+        assertEquals(15, StairFunctions.targetPower(0.5, 0.5, 1.0, 'z'));
+        assertEquals(1, StairFunctions.targetPower(0.0, 0.5, 1.0, 'z'));
+        assertEquals(1, StairFunctions.targetPower(1.0, 1.0, 1.0, 'z'));
+        // A quarter of the way in from the edge is half strength, rounded up.
+        assertEquals(8, StairFunctions.targetPower(0.25, 0.5, 0.0, 'z'));
+        assertEquals(8, StairFunctions.targetPower(0.5, 0.75, 0.0, 'z'));
+    }
+
+    @Test
+    void targetPowerIgnoresDepthIntoTheFaceThatWasHit() {
+        assertEquals(15, StairFunctions.targetPower(0.0, 0.5, 0.5, 'x'));
+        assertEquals(15, StairFunctions.targetPower(0.5, 1.0, 0.5, 'y'));
+        assertEquals(1, StairFunctions.targetPower(0.5, 0.5, 0.0, 'x'));
+        assertEquals(1, StairFunctions.targetPower(0.0, 0.5, 0.5, 'y'));
+    }
+
+    /** Every model a stair's blockstate file asks for is a file in the mod. */
+    @Test
+    void stairBlockstatesNameModelsThatExist() throws IOException {
+        Pattern model = Pattern.compile("\"model\"\\s*:\\s*\"luckyblockfight:block/([a-z0-9_]+)\"");
+        int checked = 0;
+        for (String base : stairBases()) {
+            String blockstate = resource("/assets/luckyblockfight/blockstates/" + base + "_stairs.json");
+            Set<String> models = new HashSet<>();
+            Matcher matcher = model.matcher(blockstate);
+            while (matcher.find()) {
+                models.add(matcher.group(1));
+            }
+            assertTrue(models.size() >= 3, base + " stairs name only " + models.size() + " models");
+            for (String name : models) {
+                assertNotNull(StairFunctionsTest.class.getResource("/assets/luckyblockfight/models/block/" + name + ".json"),
+                        base + " stairs use the model " + name + ", which is missing");
+                checked++;
+            }
         }
-        Set<StairFunctions.Function> expected = EnumSet.allOf(StairFunctions.Function.class);
-        expected.remove(StairFunctions.Function.NONE);
-        assertEquals(expected, used);
+        assertTrue(checked > 900, "only " + checked + " models were checked");
+    }
+
+    /** Lamps and bulbs look different lit, so their blockstate files choose by "lit". */
+    @Test
+    void lampsAndBulbsHaveLitLooks() throws IOException {
+        for (String base : stairBases()) {
+            StairFunctions.Function function = StairFunctions.of(base);
+            String blockstate = resource("/assets/luckyblockfight/blockstates/" + base + "_stairs.json");
+            boolean lit = function == StairFunctions.Function.LAMP || function == StairFunctions.Function.BULB;
+            assertEquals(lit, blockstate.contains("lit=true"), base + " stairs");
+            assertEquals(function == StairFunctions.Function.BULB, blockstate.contains("powered=true"), base + " stairs");
+        }
     }
 
     @Test

@@ -42,6 +42,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.registries.DeferredBlock;
 
@@ -75,8 +77,8 @@ public final class ExtraStairs {
      * swap the stairs for a full block.
      */
     public static class ExtraStairBlock extends StairBlock {
-        private final BlockState source;
-        private final StairFunctions.Function function;
+        protected final BlockState source;
+        protected final StairFunctions.Function function;
 
         public ExtraStairBlock(BlockState baseState, StairFunctions.Function function, BlockBehaviour.Properties properties) {
             super(baseState, properties);
@@ -150,6 +152,24 @@ public final class ExtraStairs {
         }
 
         @Override
+        protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
+            super.onPlace(state, level, pos, oldState, movedByPiston);
+            if (this.function == StairFunctions.Function.SPONGE && !oldState.is(this)) {
+                FunctionalStairs.soakUpWater(level, pos);
+            } else if (this.function == StairFunctions.Function.WET_SPONGE) {
+                FunctionalStairs.dryOut(level, pos);
+            }
+        }
+
+        @Override
+        protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, Orientation orientation, boolean movedByPiston) {
+            super.neighborChanged(state, level, pos, block, orientation, movedByPiston);
+            if (this.function == StairFunctions.Function.SPONGE) {
+                FunctionalStairs.soakUpWater(level, pos);
+            }
+        }
+
+        @Override
         protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
             if (!StairFunctions.opensScreen(this.function)) {
                 return super.useWithoutItem(state, level, pos, player, hitResult);
@@ -211,7 +231,7 @@ public final class ExtraStairs {
             Identifier baseId = Identifier.parse(line);
             String name = baseId.getPath() + "_stairs";
             DeferredBlock<ExtraStairBlock> block = LuckyBlockFight.BLOCKS.registerBlock(name,
-                    p -> new ExtraStairBlock(BuiltInRegistries.BLOCK.getValue(baseId).defaultBlockState(),
+                    p -> FunctionalStairs.create(BuiltInRegistries.BLOCK.getValue(baseId).defaultBlockState(),
                             StairFunctions.of(baseId.getPath()), p),
                     () -> stairProperties(BuiltInRegistries.BLOCK.getValue(baseId)));
             LuckyBlockFight.ITEMS.registerSimpleBlockItem(name, block);
@@ -226,16 +246,19 @@ public final class ExtraStairs {
     }
 
     /**
-     * The same copy vanilla uses for its own stairs, except that colour, light and glow are fixed to
-     * the base block's default look. Some bases decide those from their own state, like a log's
-     * direction or a lamp being lit, and stairs don't have that state.
+     * The same copy vanilla uses for its own stairs, except that colour and glow are fixed to the
+     * base block's default look. Some bases decide those from their own state, like a log's
+     * direction, and stairs don't have that state. Light is the base block's light, lit or unlit,
+     * for the stairs that can be lit like their base.
      */
     private static BlockBehaviour.Properties stairProperties(Block base) {
         BlockState look = base.defaultBlockState();
         int light = look.getLightEmission();
+        int litLight = look.hasProperty(BlockStateProperties.LIT)
+                ? look.setValue(BlockStateProperties.LIT, true).getLightEmission() : light;
         return BlockBehaviour.Properties.ofLegacyCopy(base)
                 .mapColor(base.defaultMapColor())
-                .lightLevel(state -> light)
+                .lightLevel(state -> state.hasProperty(BlockStateProperties.LIT) && state.getValue(BlockStateProperties.LIT) ? litLight : light)
                 .emissiveRendering(state -> false);
     }
 
