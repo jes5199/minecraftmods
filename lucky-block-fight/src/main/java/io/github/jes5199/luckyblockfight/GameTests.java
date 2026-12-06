@@ -25,7 +25,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -357,7 +357,7 @@ public final class GameTests {
         place(helper, lamp, Blocks.REDSTONE_LAMP);
         helper.assertTrue(state.getValue(BlockStateProperties.POWER) == 0, "Target stairs start with power");
 
-        AbstractArrow arrow = helper.spawn(EntityType.ARROW, target.above(2));
+        AbstractArrow arrow = helper.spawn(EntityTypes.ARROW, target.above(2));
         BlockPos absolute = helper.absolutePos(target);
         // The middle of the top face.
         BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(absolute).add(0.0, 0.5, 0.0), Direction.UP, absolute, false);
