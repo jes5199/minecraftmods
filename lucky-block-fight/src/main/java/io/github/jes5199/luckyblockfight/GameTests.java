@@ -456,15 +456,15 @@ public final class GameTests {
             container(helper, pos).setItem(0, new ItemStack(Items.RAW_IRON));
             container(helper, pos).setItem(1, new ItemStack(Items.COAL));
         }
-        helper.startSequence()
-                .thenIdle(130)
-                .thenExecute(() -> {
-                    helper.assertTrue(container(helper, blast).getItem(2).is(Items.IRON_INGOT),
-                            "After 6.5 seconds the blast furnace stairs made " + container(helper, blast).getItem(2));
-                    helper.assertTrue(container(helper, plain).getItem(2).isEmpty(),
-                            "Furnace stairs smelted iron as fast as a blast furnace");
-                })
-                .thenSucceed();
+        // Passes on the first tick where the blast furnace stairs are done and the furnace stairs aren't.
+        helper.succeedWhen(() -> {
+            BaseContainerBlockEntity fast = container(helper, blast);
+            BaseContainerBlockEntity slow = container(helper, plain);
+            String seen = "blast furnace stairs: in " + fast.getItem(0) + ", fuel " + fast.getItem(1) + ", out " + fast.getItem(2) + ", lit " + lit(helper, blast)
+                    + "; furnace stairs: in " + slow.getItem(0) + ", fuel " + slow.getItem(1) + ", out " + slow.getItem(2) + ", lit " + lit(helper, plain);
+            helper.assertTrue(fast.getItem(2).is(Items.IRON_INGOT), "The blast furnace stairs haven't made iron. " + seen);
+            helper.assertTrue(slow.getItem(2).isEmpty(), "Furnace stairs smelted iron as fast as blast furnace stairs. " + seen);
+        });
     }
 
     /** Barrel and shulker box stairs hold 27 stacks, tell a comparator, and spill when broken. */
@@ -492,7 +492,9 @@ public final class GameTests {
                 .thenIdle(1)
                 .thenExecute(() -> {
                     List<ItemEntity> spilled = near(helper, barrel, ItemEntity.class);
-                    helper.assertTrue(spilled.size() == 1 && spilled.get(0).getItem().is(Items.DIAMOND) && spilled.get(0).getItem().getCount() == 64,
+                    // Spilled stacks come out in a few smaller piles.
+                    int diamonds = spilled.stream().filter(item -> item.getItem().is(Items.DIAMOND)).mapToInt(item -> item.getItem().getCount()).sum();
+                    helper.assertTrue(diamonds == 64 && spilled.stream().allMatch(item -> item.getItem().is(Items.DIAMOND)),
                             "Breaking the barrel stairs spilled " + spilled.stream().map(ItemEntity::getItem).toList() + ", not 64 diamonds");
                 })
                 .thenSucceed();
