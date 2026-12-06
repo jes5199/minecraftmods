@@ -30,6 +30,25 @@ jobs:
       - name: Build with Gradle
         run: ./gradlew build
 
+      # The release files: the mod jar and the CurseForge profile that wraps it.
+      - name: Pack the CurseForge profile
+        if: matrix.mod == 'lucky-block-fight'
+        run: |
+          version=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
+          mkdir -p dist
+          cp "build/libs/luckyblockfight-$version.jar" dist/
+          python3 tools/package_curseforge.py "build/libs/luckyblockfight-$version.jar" dist
+          ls -l dist
+          sha256sum dist/*
+
+      - name: Upload the release files
+        if: matrix.mod == 'lucky-block-fight'
+        uses: actions/upload-artifact@v4
+        with:
+          name: lucky-block-fight-release
+          path: lucky-block-fight/dist/
+          if-no-files-found: error
+
   gametest:
     name: game tests (lucky-block-fight)
     runs-on: ubuntu-latest
