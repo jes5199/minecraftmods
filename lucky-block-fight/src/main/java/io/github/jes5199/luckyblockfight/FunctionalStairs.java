@@ -64,6 +64,9 @@ public final class FunctionalStairs {
             case BULB -> new BulbStairs(baseState, function, properties);
             case TARGET -> new TargetStairs(baseState, function, properties);
             case NOTE -> new NoteStairs(baseState, function, properties);
+            case FURNACE -> new ContainerStairs.FurnaceStairs(baseState, function, properties);
+            case DISPENSER, DROPPER -> new ContainerStairs.DispenserStairs(baseState, function, properties);
+            case STORAGE -> new ContainerStairs.StorageStairs(baseState, function, properties);
             default -> new ExtraStairs.ExtraStairBlock(baseState, function, properties);
         };
     }

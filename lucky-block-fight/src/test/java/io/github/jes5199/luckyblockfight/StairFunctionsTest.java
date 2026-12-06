@@ -56,7 +56,15 @@ class StairFunctionsTest {
         expected.put(StairFunctions.Function.BULB, 8);
         // Stone and deepslate.
         expected.put(StairFunctions.Function.GLOW, 2);
-        expected.put(StairFunctions.Function.NONE, stairBases().size() - (expected.size() - 3) - 8 - 2);
+        // Furnace, smoker, blast furnace.
+        expected.put(StairFunctions.Function.FURNACE, 3);
+        // A barrel, a plain shulker box and 16 colours of them.
+        expected.put(StairFunctions.Function.STORAGE, 18);
+        int withFunction = 0;
+        for (Map.Entry<StairFunctions.Function, Integer> entry : expected.entrySet()) {
+            withFunction += entry.getKey() == StairFunctions.Function.NONE ? 0 : entry.getValue();
+        }
+        expected.put(StairFunctions.Function.NONE, stairBases().size() - withFunction);
         assertEquals(expected, counts);
     }
 

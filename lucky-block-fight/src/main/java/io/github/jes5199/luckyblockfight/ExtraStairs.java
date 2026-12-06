@@ -90,6 +90,11 @@ public final class ExtraStairs {
             return this.function;
         }
 
+        /** The vanilla block these stairs are made from. */
+        public Block base() {
+            return this.source.getBlock();
+        }
+
         @Override
         public void fallOn(Level level, BlockState state, BlockPos pos, Entity entity, double fallDistance) {
             if (this.function == StairFunctions.Function.BOUNCE || this.function == StairFunctions.Function.CUSHION) {

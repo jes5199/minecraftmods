@@ -41,7 +41,15 @@ public final class StairFunctions {
         /** Soaks up nearby water and turns into wet sponge stairs. */
         SPONGE,
         /** Dries out in the nether and turns into sponge stairs. */
-        WET_SPONGE
+        WET_SPONGE,
+        /** Cooks: a furnace, smoker or blast furnace. */
+        FURNACE,
+        /** Holds 27 stacks: a barrel or shulker box. */
+        STORAGE,
+        /** Fires or uses an item when powered. */
+        DISPENSER,
+        /** Drops an item when powered. */
+        DROPPER
     }
 
     private static final Map<String, Function> BY_BASE = Map.ofEntries(
@@ -58,12 +66,19 @@ public final class StairFunctions {
             Map.entry("target", Function.TARGET),
             Map.entry("note_block", Function.NOTE),
             Map.entry("sponge", Function.SPONGE),
-            Map.entry("wet_sponge", Function.WET_SPONGE));
+            Map.entry("wet_sponge", Function.WET_SPONGE),
+            Map.entry("furnace", Function.FURNACE),
+            Map.entry("smoker", Function.FURNACE),
+            Map.entry("blast_furnace", Function.FURNACE),
+            Map.entry("barrel", Function.STORAGE),
+            Map.entry("dispenser", Function.DISPENSER),
+            Map.entry("dropper", Function.DROPPER));
 
-    /** Whole families, by how the name ends: every copper bulb, both redstone ores. */
+    /** Whole families, by how the name ends: every copper bulb, both redstone ores, every colour of shulker box. */
     private static final Map<String, Function> BY_ENDING = Map.of(
             "copper_bulb", Function.BULB,
-            "redstone_ore", Function.GLOW);
+            "redstone_ore", Function.GLOW,
+            "shulker_box", Function.STORAGE);
 
     private StairFunctions() {
     }
