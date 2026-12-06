@@ -71,7 +71,11 @@ public final class GameTests {
         if (TESTS.put(name, body) != null) {
             throw new IllegalStateException("Two game tests are called " + name);
         }
-        FUNCTIONS.register(name, () -> body);
+        FUNCTIONS.register(name, () -> helper -> {
+            // CI reads these lines to list the tests that ran. The server itself only prints a count.
+            LuckyBlockFight.LOGGER.info("Game test {} started", id(name));
+            body.accept(helper);
+        });
     }
 
     public static void register(IEventBus modBus) {
@@ -90,7 +94,7 @@ public final class GameTests {
             ResourceKey<Consumer<GameTestHelper>> function = ResourceKey.create(Registries.TEST_FUNCTION, id(name));
             event.registerTest(id(name), new FunctionGameTestInstance(function, new TestData<>(environment, structure, MAX_TICKS, 0, true)));
         }
-        // CI compares this number with how many tests the server says it ran.
+        // CI compares this number with how many tests started and how many the server says passed.
         LuckyBlockFight.LOGGER.info("Registered {} game tests", TESTS.size());
     }
 
