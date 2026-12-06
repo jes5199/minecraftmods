@@ -151,6 +151,25 @@ public final class ContainerStairs {
             return base == Blocks.BLAST_FURNACE ? RecipeType.BLASTING : RecipeType.SMELTING;
         }
 
+        /**
+         * Smokers and blast furnaces cook twice as fast and burn fuel twice as fast. Vanilla works
+         * that out from the fuel and the block it's burning in, and it only knows its own blocks.
+         */
+        private boolean fast() {
+            Block base = baseOf(getBlockState());
+            return base == Blocks.SMOKER || base == Blocks.BLAST_FURNACE;
+        }
+
+        @Override
+        protected float getSpeedMultiplier(ServerLevel level, ItemStack fuel) {
+            return super.getSpeedMultiplier(level, fuel) * (fast() ? 2.0F : 1.0F);
+        }
+
+        @Override
+        protected int getBurnDuration(ServerLevel level, ItemStack fuel) {
+            return super.getBurnDuration(level, fuel) / (fast() ? 2 : 1);
+        }
+
         @Override
         protected Component getDefaultName() {
             return getBlockState().getBlock().getName();

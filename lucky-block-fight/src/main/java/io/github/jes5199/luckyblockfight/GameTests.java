@@ -441,30 +441,40 @@ public final class GameTests {
     }
 
     /**
-     * Blast furnace stairs smelt ore in half the time, and furnace stairs don't, so each kind is
-     * doing its own base block's cooking.
+     * Blast furnace stairs keep pace with a real blast furnace, tick for tick, from the same ore
+     * and fuel. Furnace stairs are slower, so each kind is doing its own base block's cooking.
      */
     private static void blastFurnaceStairsCookFaster(GameTestHelper helper) {
-        BlockPos blast = new BlockPos(1, 1, 1);
-        BlockPos plain = new BlockPos(3, 1, 3);
+        BlockPos blast = new BlockPos(0, 1, 0);
+        BlockPos plain = new BlockPos(2, 1, 2);
+        BlockPos vanilla = new BlockPos(4, 1, 4);
         place(helper, blast, stairs("blast_furnace"));
         place(helper, plain, stairs("furnace"));
+        place(helper, vanilla, Blocks.BLAST_FURNACE);
         TestPlayer player = new TestPlayer(helper, blast);
         player.use(helper, blast);
         helper.assertTrue(player.opened() instanceof BlastFurnaceMenu, "Using blast furnace stairs opened " + player.opened());
-        for (BlockPos pos : List.of(blast, plain)) {
-            container(helper, pos).setItem(0, new ItemStack(Items.RAW_IRON));
-            container(helper, pos).setItem(1, new ItemStack(Items.COAL));
+        for (BlockPos pos : List.of(blast, plain, vanilla)) {
+            // Two to smelt, so the fuel has to last as long in the stairs as in the real thing.
+            container(helper, pos).setItem(0, new ItemStack(Items.RAW_IRON, 2));
+            container(helper, pos).setItem(1, new ItemStack(Items.OAK_PLANKS));
         }
-        // Passes on the first tick where the blast furnace stairs are done and the furnace stairs aren't.
-        helper.succeedWhen(() -> {
-            BaseContainerBlockEntity fast = container(helper, blast);
-            BaseContainerBlockEntity slow = container(helper, plain);
-            String seen = "blast furnace stairs: in " + fast.getItem(0) + ", fuel " + fast.getItem(1) + ", out " + fast.getItem(2) + ", lit " + lit(helper, blast)
-                    + "; furnace stairs: in " + slow.getItem(0) + ", fuel " + slow.getItem(1) + ", out " + slow.getItem(2) + ", lit " + lit(helper, plain);
-            helper.assertTrue(fast.getItem(2).is(Items.IRON_INGOT), "The blast furnace stairs haven't made iron. " + seen);
-            helper.assertTrue(slow.getItem(2).isEmpty(), "Furnace stairs smelted iron as fast as blast furnace stairs. " + seen);
+        int[] ticks = {0};
+        helper.onEachTick(() -> {
+            ticks[0]++;
+            String stairsHold = describe(container(helper, blast)) + ", lit " + lit(helper, blast);
+            String vanillaHolds = describe(container(helper, vanilla)) + ", lit " + lit(helper, vanilla);
+            helper.assertTrue(stairsHold.equals(vanillaHolds), "On tick " + ticks[0] + " the blast furnace stairs hold " + stairsHold
+                    + " but a blast furnace holds " + vanillaHolds);
         });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(container(helper, vanilla).getItem(2).is(Items.IRON_INGOT), "The blast furnace hasn't made iron: " + describe(container(helper, vanilla)));
+            helper.assertTrue(container(helper, plain).getItem(2).isEmpty(), "Furnace stairs smelted iron as fast as a blast furnace: " + describe(container(helper, plain)));
+        });
+    }
+
+    private static String describe(BaseContainerBlockEntity furnace) {
+        return "in " + furnace.getItem(0) + ", fuel " + furnace.getItem(1) + ", out " + furnace.getItem(2);
     }
 
     /** Barrel and shulker box stairs hold 27 stacks, tell a comparator, and spill when broken. */
