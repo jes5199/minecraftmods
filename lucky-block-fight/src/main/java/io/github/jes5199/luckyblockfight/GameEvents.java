@@ -4,22 +4,28 @@ import java.io.IOException;
 import java.nio.file.Path;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.dedicated.DedicatedServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.projectile.arrow.ThrownTrident;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ProjectileWeaponItem;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.LevelData;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.TagsUpdatedEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingGetProjectileEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerSetSpawnEvent;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
@@ -50,14 +56,17 @@ public class GameEvents {
             return;
         }
         BlockPos pos = event.getPos().immutable();
-        if (Arena.isProtected(pos)) {
+        // The platform and the endless blocks are places in the overworld. The same coordinates
+        // in the nether are ordinary blocks.
+        boolean overworld = level.dimension() == Level.OVERWORLD;
+        if (overworld && Arena.isProtected(pos)) {
             event.setCanceled(true);
             return;
         }
         if (!event.getState().is(LuckyBlockFight.LUCKY_BLOCK.get()) || !(event.getPlayer() instanceof ServerPlayer player)) {
             return;
         }
-        if (Arena.isEndlessBlock(pos)) {
+        if (overworld && Arena.isEndlessBlock(pos)) {
             // The endless block is never actually removed, so whoever stands on it doesn't drop into
             // the hole. Cancelling also tells the client to put the block straight back.
             event.setCanceled(true);
@@ -71,6 +80,9 @@ public class GameEvents {
 
     @SubscribeEvent
     public void onExplosion(ExplosionEvent.Detonate event) {
+        if (event.getLevel().dimension() != Level.OVERWORLD) {
+            return;
+        }
         // Lucky blocks that are blown up are destroyed without giving rewards.
         event.getAffectedBlocks().removeIf(pos -> Arena.isProtected(pos) || Arena.isEndlessBlock(pos));
     }
@@ -99,9 +111,40 @@ public class GameEvents {
     /** There is no hunger. The food bar is also hidden on the client. */
     @SubscribeEvent
     public void onPlayerTick(PlayerTickEvent.Post event) {
-        if (event.getEntity() instanceof ServerPlayer player && player.getFoodData().getFoodLevel() < 20) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        if (player.getFoodData().getFoodLevel() < 20) {
             player.getFoodData().setFoodLevel(20);
         }
+        // Players heal on their own, so nobody stays in the nether for long.
+        if (inNether(player) && player.isAlive() && SafeZone.mustLeave(player.getHealth())) {
+            Arena.teleportToSpawn(player);
+            player.sendSystemMessage(Component.literal("You have more than 5 hearts, so you're out of the nether."), true);
+        }
+    }
+
+    /** The nether is a safe zone: only players with five hearts or fewer can go in. */
+    @SubscribeEvent
+    public void onTravel(EntityTravelToDimensionEvent event) {
+        if (event.getDimension() == Level.NETHER && event.getEntity() instanceof ServerPlayer player
+                && !SafeZone.mayEnter(player.getHealth())) {
+            event.setCanceled(true);
+            player.sendSystemMessage(Component.literal("You can only enter the nether with 5 hearts or fewer."), true);
+        }
+    }
+
+    /** Players can't hurt each other in the nether, with a sword, an arrow or anything else of theirs. */
+    @SubscribeEvent
+    public void onIncomingDamage(LivingIncomingDamageEvent event) {
+        if (event.getEntity() instanceof Player victim && inNether(victim)
+                && event.getSource().getEntity() instanceof Player attacker && attacker != victim) {
+            event.setCanceled(true);
+        }
+    }
+
+    private static boolean inNether(Player player) {
+        return player.level().dimension() == Level.NETHER;
     }
 
     /** Bows and crossbows fire without arrows. The arrow handed over here isn't in the inventory. */
@@ -112,9 +155,19 @@ public class GameEvents {
         }
     }
 
-    /** Fired arrows can't be picked up. Tridents still can, or a thrown trident would be lost. */
+    /**
+     * Fired arrows can't be picked up. Tridents still can, or a thrown trident would be lost.
+     *
+     * <p>Also keeps every mob out of the nether, however it would have arrived: spawning, coming
+     * through a portal, or being saved there before this rule existed.
+     */
     @SubscribeEvent
     public void onEntityJoin(EntityJoinLevelEvent event) {
+        if (!event.getLevel().isClientSide() && event.getEntity() instanceof Mob
+                && event.getLevel().dimension() == Level.NETHER) {
+            event.setCanceled(true);
+            return;
+        }
         if (!event.getLevel().isClientSide() && event.getEntity() instanceof AbstractArrow arrow && !(arrow instanceof ThrownTrident)) {
             arrow.pickup = AbstractArrow.Pickup.DISALLOWED;
         }
