@@ -29,3 +29,34 @@ jobs:
 
       - name: Build with Gradle
         run: ./gradlew build
+
+  gametest:
+    name: game tests (lucky-block-fight)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lucky-block-fight
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 25
+        uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # Starts a real server, runs every test in GameTests.java, and stops. The server's exit
+      # code is the number of failed tests, so Gradle fails this step when any test fails.
+      # Naming the shell turns on pipefail. Without it, tee's success would hide Gradle's failure.
+      - name: Run game tests
+        shell: bash
+        run: ./gradlew runGameTestServer 2>&1 | tee "$RUNNER_TEMP/gametest.log"
+
+      # A server that ran no tests also exits cleanly, so count them.
+      - name: Check that every game test ran
+        if: always()
+        run: ./tools/check_gametest_log.sh "$RUNNER_TEMP/gametest.log"
