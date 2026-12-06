@@ -13,17 +13,36 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.BlockFamilies;
 import net.minecraft.data.BlockFamily;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.CartographyTableMenu;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.inventory.LoomMenu;
+import net.minecraft.world.inventory.SmithingMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.registries.DeferredBlock;
 
 /**
@@ -33,6 +52,10 @@ import net.neoforged.neoforge.registries.DeferredBlock;
  * server with {@code -Dluckyblockfight.findStairBases=<file>} writes every candidate, then
  * {@code tools/GenerateStairs.java} keeps the ones whose textures it can find and writes their
  * models, loot tables and names. Registering from that file keeps blocks and assets in step.
+ *
+ * <p>Stairs also do what their base block does where that works on a stair shape. Properties like
+ * slipperiness and light are copied. {@link StairFunctions} lists the behaviour that is borrowed
+ * from the base block's code.
  */
 public final class ExtraStairs {
     private static final String LIST = "/luckyblockfight/extra_stair_bases.txt";
@@ -43,10 +66,143 @@ public final class ExtraStairs {
     private ExtraStairs() {
     }
 
-    /** Vanilla's stair constructor is protected. */
+    /**
+     * Vanilla's stair constructor is protected.
+     *
+     * <p>Borrowed behaviour calls the base block's own code with the base block's state, never
+     * the stairs' state, because that code may read properties stairs don't have. Only behaviour
+     * that leaves the block itself alone is borrowed this way. Grass spreading, for one, would
+     * swap the stairs for a full block.
+     */
     public static class ExtraStairBlock extends StairBlock {
-        public ExtraStairBlock(BlockState baseState, BlockBehaviour.Properties properties) {
+        private final BlockState source;
+        private final StairFunctions.Function function;
+
+        public ExtraStairBlock(BlockState baseState, StairFunctions.Function function, BlockBehaviour.Properties properties) {
             super(baseState, properties);
+            this.source = baseState;
+            this.function = function;
+        }
+
+        public StairFunctions.Function function() {
+            return this.function;
+        }
+
+        @Override
+        public void fallOn(Level level, BlockState state, BlockPos pos, Entity entity, double fallDistance) {
+            if (this.function == StairFunctions.Function.BOUNCE || this.function == StairFunctions.Function.CUSHION) {
+                this.source.getBlock().fallOn(level, this.source, pos, entity, fallDistance);
+            } else {
+                super.fallOn(level, state, pos, entity, fallDistance);
+            }
+        }
+
+        /** How high things bounce is a copied property. How much a fall hurts isn't. */
+        @Override
+        public float getFallDistanceReduction() {
+            return this.source.getBlock().getFallDistanceReduction();
+        }
+
+        @Override
+        public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
+            if (this.function == StairFunctions.Function.BOUNCE) {
+                this.source.getBlock().stepOn(level, pos, this.source, entity);
+            } else {
+                super.stepOn(level, pos, state, entity);
+            }
+        }
+
+        /** Pistons ask these two, not the block's class, what moves along with it. */
+        @Override
+        public boolean isSlimeBlock(BlockState state) {
+            return this.function == StairFunctions.Function.BOUNCE;
+        }
+
+        @Override
+        public boolean isStickyBlock(BlockState state) {
+            return this.function == StairFunctions.Function.BOUNCE;
+        }
+
+        @Override
+        protected boolean isSignalSource(BlockState state) {
+            return this.function == StairFunctions.Function.POWER || super.isSignalSource(state);
+        }
+
+        @Override
+        protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+            return this.function == StairFunctions.Function.POWER
+                    ? this.source.getSignal(level, pos, direction) : super.getSignal(state, level, pos, direction);
+        }
+
+        @Override
+        protected int ownSignal(BlockState state, BlockGetter level, BlockPos pos) {
+            return this.function == StairFunctions.Function.POWER
+                    ? this.source.getOwnSignal(level, pos) : super.ownSignal(state, level, pos);
+        }
+
+        @Override
+        protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+            if (this.function == StairFunctions.Function.GROW_BUDS || this.function == StairFunctions.Function.MELT) {
+                this.source.randomTick(level, pos, random);
+            } else {
+                super.randomTick(state, level, pos, random);
+            }
+        }
+
+        @Override
+        protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
+            if (!StairFunctions.opensScreen(this.function)) {
+                return super.useWithoutItem(state, level, pos, player, hitResult);
+            }
+            if (!level.isClientSide()) {
+                player.openMenu(new SimpleMenuProvider(
+                        (id, inventory, opener) -> menu(id, inventory, ContainerLevelAccess.create(level, pos)),
+                        Component.translatable(screenTitle())));
+            }
+            return InteractionResult.SUCCESS;
+        }
+
+        private String screenTitle() {
+            return switch (this.function) {
+                case LOOM -> "container.loom";
+                case CARTOGRAPHY -> "container.cartography_table";
+                case SMITHING -> "container.upgrade";
+                default -> "container.crafting";
+            };
+        }
+
+        /**
+         * The same screens as the tables. Vanilla's menus close themselves when the block they
+         * were opened from isn't the vanilla table, so each one is told to accept these stairs.
+         */
+        private AbstractContainerMenu menu(int id, Inventory inventory, ContainerLevelAccess access) {
+            Block stairs = this;
+            return switch (this.function) {
+                case LOOM -> new LoomMenu(id, inventory, access) {
+                    @Override
+                    public boolean stillValid(Player player) {
+                        return stillValid(access, player, stairs);
+                    }
+                };
+                case CARTOGRAPHY -> new CartographyTableMenu(id, inventory, access) {
+                    @Override
+                    public boolean stillValid(Player player) {
+                        return stillValid(access, player, stairs);
+                    }
+                };
+                case SMITHING -> new SmithingMenu(id, inventory, access) {
+                    @Override
+                    public boolean stillValid(Player player) {
+                        return stillValid(access, player, stairs);
+                    }
+                };
+                default -> new CraftingMenu(id, inventory, access) {
+                    @Override
+                    public boolean stillValid(Player player) {
+                        return stillValid(access, player, stairs);
+                    }
+                };
+            };
         }
     }
 
@@ -55,7 +211,8 @@ public final class ExtraStairs {
             Identifier baseId = Identifier.parse(line);
             String name = baseId.getPath() + "_stairs";
             DeferredBlock<ExtraStairBlock> block = LuckyBlockFight.BLOCKS.registerBlock(name,
-                    p -> new ExtraStairBlock(BuiltInRegistries.BLOCK.getValue(baseId).defaultBlockState(), p),
+                    p -> new ExtraStairBlock(BuiltInRegistries.BLOCK.getValue(baseId).defaultBlockState(),
+                            StairFunctions.of(baseId.getPath()), p),
                     () -> stairProperties(BuiltInRegistries.BLOCK.getValue(baseId)));
             LuckyBlockFight.ITEMS.registerSimpleBlockItem(name, block);
             BLOCKS.add(block);

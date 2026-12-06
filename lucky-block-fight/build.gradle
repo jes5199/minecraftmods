@@ -148,6 +148,7 @@ tasks.named('test', Test).configure {
     useJUnitPlatform()
     testLogging {
         events 'passed', 'failed', 'skipped'
+        exceptionFormat 'full'
     }
 }
 
