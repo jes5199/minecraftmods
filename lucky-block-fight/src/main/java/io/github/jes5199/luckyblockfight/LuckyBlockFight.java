@@ -52,6 +52,7 @@ public class LuckyBlockFight {
         ExtraStairs.register();
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
+        GameTests.register(modBus);
         modBus.addListener(this::addToCreativeTab);
         modBus.addListener(this::registerPayloads);
         NeoForge.EVENT_BUS.register(new GameEvents());
