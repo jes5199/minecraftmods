@@ -51,7 +51,9 @@ jobs:
 
       # Starts a real server, runs every test in GameTests.java, and stops. The server's exit
       # code is the number of failed tests, so Gradle fails this step when any test fails.
+      # Naming the shell turns on pipefail. Without it, tee's success would hide Gradle's failure.
       - name: Run game tests
+        shell: bash
         run: ./gradlew runGameTestServer 2>&1 | tee "$RUNNER_TEMP/gametest.log"
 
       # A server that ran no tests also exits cleanly, so count them.
