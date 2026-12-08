@@ -86,6 +86,21 @@ public final class MockPortals {
         return nearestPortal(level, from).orElseGet(() -> build(level, from, axis));
     }
 
+    /**
+     * The height just above the highest block in a column, or the bottom of the world if the
+     * column is empty. This reads the blocks themselves: the game's own record of heights has
+     * been seen to say "empty" for a column in the middle of the Mock that wasn't.
+     */
+    public static int topOfLand(ServerLevel level, int x, int z) {
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int y = level.getMinY() + level.getHeight() - 1; y >= level.getMinY(); y--) {
+            if (!level.getBlockState(at.set(x, y, z)).isAir()) {
+                return y + 1;
+            }
+        }
+        return level.getMinY();
+    }
+
     private static Optional<BlockPos> nearestPortal(ServerLevel level, BlockPos from) {
         Block portal = TheMock.MOCK_PORTAL.get();
         int bottom = level.getMinY();
@@ -114,7 +129,7 @@ public final class MockPortals {
         Direction out = across.getClockWise();
         int bottom = level.getMinY();
         int top = bottom + level.getHeight();
-        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, from.getX(), from.getZ());
+        int ground = topOfLand(level, from.getX(), from.getZ());
         // Over the void there is no ground. Build at the traveller's own height then.
         int floor = ground > bottom ? ground - 1 : from.getY() - 1;
         floor = Math.max(bottom + 1, Math.min(floor, top - PortalFrame.HEIGHT - 2));

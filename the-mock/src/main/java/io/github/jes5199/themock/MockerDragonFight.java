@@ -70,7 +70,7 @@ public final class MockerDragonFight {
     public static BlockPos middleGround(ServerLevel mock) {
         int x = MockerDragonRules.MIDDLE_X;
         int z = MockerDragonRules.MIDDLE_Z;
-        if (mock.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) <= mock.getMinY()) {
+        if (MockPortals.topOfLand(mock, x, z) <= mock.getMinY()) {
             int radius = MockerDragonRules.FLOOR_RADIUS;
             for (int dx = -radius; dx <= radius; dx++) {
                 for (int dz = -radius; dz <= radius; dz++) {
@@ -80,7 +80,15 @@ public final class MockerDragonFight {
                 }
             }
         }
-        return new BlockPos(x, mock.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z), z);
+        return new BlockPos(x, MockPortals.topOfLand(mock, x, z), z);
+    }
+
+    private static int x() {
+        return MockerDragonRules.MIDDLE_X;
+    }
+
+    private static int z() {
+        return MockerDragonRules.MIDDLE_Z;
     }
 
     private static void appear(ServerLevel mock) {
@@ -90,7 +98,8 @@ public final class MockerDragonFight {
         dragon.setPos(ground.getX() + 0.5, ground.getY() + MockerDragonRules.HEIGHT_OVER_GROUND, ground.getZ() + 0.5);
         mock.addFreshEntity(dragon);
         set(mock, MockerDragonRules.Stage.FIGHTING, dragon.getUUID().toString());
-        TheMock.LOGGER.info("A Mocker Dragon appeared over the middle of the Mock at {}", dragon.blockPosition().toShortString());
+        TheMock.LOGGER.info("A Mocker Dragon appeared over the middle of the Mock at {}. The game's record of the height there says {}",
+                dragon.blockPosition().toShortString(), mock.getHeight(Heightmap.Types.MOTION_BLOCKING, x(), z()));
     }
 
     /**
