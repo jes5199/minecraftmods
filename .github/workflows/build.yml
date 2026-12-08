@@ -49,6 +49,15 @@ jobs:
           path: lucky-block-fight/dist/
           if-no-files-found: error
 
+      # The Mock has no release yet. This is the jar to drop into a mods folder to try it.
+      - name: Upload The Mock's jar
+        if: matrix.mod == 'the-mock'
+        uses: actions/upload-artifact@v4
+        with:
+          name: the-mock-jar
+          path: the-mock/build/libs/themock-*.jar
+          if-no-files-found: error
+
   gametest:
     name: game tests (${{ matrix.mod }})
     runs-on: ubuntu-latest
