@@ -1,5 +1,6 @@
 {
   "values": [
-    "themock:mock_stone"
+    "themock:mock_stone",
+    "themock:mocker_portal_frame"
   ]
 }

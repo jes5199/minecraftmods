@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/end_portal_frame",
+  "textures": {
+    "particle": "themock:block/mocker_portal_frame_side",
+    "bottom": "themock:block/mock_stone",
+    "top": "themock:block/mocker_portal_frame_top",
+    "side": "themock:block/mocker_portal_frame_side"
+  }
+}

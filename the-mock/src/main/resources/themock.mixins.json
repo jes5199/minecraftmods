@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "io.github.jes5199.themock.mixin",
+  "mixins": [
+    "EndPortalFrameBlockMixin",
+    "PortalRoomMixin"
+  ],
+  "client": [],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "minVersion": "0.8"
+}

@@ -51,6 +51,11 @@ import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
 import net.minecraft.world.entity.player.Player;
 import java.util.ArrayList;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.block.EndPortalFrameBlock;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.structures.StrongholdPieces;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.util.RandomSource;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
@@ -93,6 +98,8 @@ public final class GameTests {
         // The test server runs ticks as fast as it can, and the Mock's land takes real time to make.
         test("the_portal_leads_to_the_mock_and_back", 12000, GameTests::thePortalLeadsToTheMockAndBack);
         test("obsidian_slabs_are_crafted_and_three_make_crying_obsidian", GameTests::obsidianSlabsAreCraftedAndThreeMakeCryingObsidian);
+        test("the_end_portal_needs_four_eyes_of_mocker_as_well", GameTests::theEndPortalNeedsFourEyesOfMockerAsWell);
+        test("strongholds_are_built_with_purple_corner_frames", GameTests::strongholdsAreBuiltWithPurpleCornerFrames);
         test("a_beaten_mocker_dragon_drops_two_pearls_and_one_in_ten_a_third", 12000, GameTests::aBeatenMockerDragonDropsTwoPearlsAndOneInTenAThird);
         test("pearls_hang_in_the_air_when_a_dragon_dies_over_nothing", 12000, GameTests::pearlsHangInTheAirWhenADragonDiesOverNothing);
         test("one_mocker_dragon_waits_in_the_middle_and_can_be_called_back", 12000, GameTests::oneMockerDragonWaitsInTheMiddleAndCanBeCalledBack);
@@ -668,6 +675,163 @@ public final class GameTests {
                 "An obsidian slab's blast resistance is " + TheMock.OBSIDIAN_SLAB.get().getExplosionResistance() + " and obsidian's is " + Blocks.OBSIDIAN.getExplosionResistance());
         helper.assertTrue(placed.is(BlockTags.DRAGON_IMMUNE) && placed.is(BlockTags.BLOCKS_MOTION_IN_HEIGHTMAP) && placed.is(BlockTags.NEEDS_DIAMOND_TOOL),
                 "An obsidian slab should be dragon-proof, count as land and need a diamond pickaxe");
+        helper.succeed();
+    }
+
+    // The End portal: the game's ring of 12 frames, with a purple frame at each corner.
+
+    /** A player uses one of an item on a block. Returns how many are left in the hand: 0 if it was used up. */
+    private static int leftAfterUse(ServerLevel level, Item item, BlockPos pos) {
+        FakePlayer player = FakePlayerFactory.getMinecraft(level);
+        ItemStack stack = new ItemStack(item);
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        stack.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false)));
+        int left = player.getItemInHand(InteractionHand.MAIN_HAND).getCount();
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        return left;
+    }
+
+    /** How many of the 9 places inside a ring, whose lowest corner is given, hold the End portal itself. */
+    private static int endPortalBlocks(ServerLevel level, BlockPos ring) {
+        int found = 0;
+        for (BlockPos inside : BlockPos.betweenClosed(ring.offset(1, 0, 1), ring.offset(3, 0, 3))) {
+            found += level.getBlockState(inside).is(Blocks.END_PORTAL) ? 1 : 0;
+        }
+        return found;
+    }
+
+    private static void closeEndPortal(ServerLevel level, BlockPos ring) {
+        for (BlockPos inside : BlockPos.betweenClosed(ring.offset(1, 0, 1), ring.offset(3, 0, 3))) {
+            level.setBlock(inside, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    /** One of the game's own frames, empty, facing the middle of the ring as a stronghold's do. */
+    private static BlockState sideFrame(int across, int down, boolean eye) {
+        Direction facing = down == 0 ? Direction.SOUTH : down == 4 ? Direction.NORTH : across == 0 ? Direction.EAST : Direction.WEST;
+        return Blocks.END_PORTAL_FRAME.defaultBlockState().setValue(EndPortalFrameBlock.FACING, facing).setValue(EndPortalFrameBlock.HAS_EYE, eye);
+    }
+
+    /**
+     * "you must go through the Mock to reach the End". A ring like a stronghold's is built by
+     * hand. All 12 Eyes of Ender go in and the portal stays shut. It opens with the fourth eye
+     * of mocker. With stone at the corners, as in the unmodded game, 12 Eyes of Ender open nothing.
+     */
+    private static void theEndPortalNeedsFourEyesOfMockerAsWell(GameTestHelper helper) {
+        floor(helper);
+        ServerLevel level = helper.getLevel();
+        BlockPos ring = helper.absolutePos(new BlockPos(2, 1, 2));
+        Item ender = Items.ENDER_EYE;
+        Item mocker = TheMock.EYE_OF_MOCKER.get();
+        BlockState purple = TheMock.MOCKER_PORTAL_FRAME.get().defaultBlockState();
+        List<int[]> sides = EndPortalRing.marked('o');
+        List<int[]> corners = EndPortalRing.marked('*');
+        helper.assertTrue(sides.size() == 12 && corners.size() == 4, "The ring has " + sides.size() + " sides and " + corners.size() + " corners");
+        for (int[] at : sides) {
+            level.setBlock(ring.offset(at[0], 0, at[1]), sideFrame(at[0], at[1], false), Block.UPDATE_ALL);
+        }
+        for (int[] at : corners) {
+            level.setBlock(ring.offset(at[0], 0, at[1]), purple, Block.UPDATE_ALL);
+        }
+        BlockPos aSide = ring.offset(sides.get(0)[0], 0, sides.get(0)[1]);
+        BlockPos aCorner = ring.offset(corners.get(0)[0], 0, corners.get(0)[1]);
+        helper.assertTrue(leftAfterUse(level, ender, aCorner) == 1 && !level.getBlockState(aCorner).getValue(EndPortalFrameBlock.HAS_EYE), "An Eye of Ender went into a purple frame");
+        helper.assertTrue(leftAfterUse(level, mocker, aSide) == 1 && !level.getBlockState(aSide).getValue(EndPortalFrameBlock.HAS_EYE), "An eye of mocker went into one of the game's frames");
+
+        for (int[] at : sides) {
+            BlockPos frame = ring.offset(at[0], 0, at[1]);
+            helper.assertTrue(leftAfterUse(level, ender, frame) == 0 && level.getBlockState(frame).getValue(EndPortalFrameBlock.HAS_EYE), "An Eye of Ender didn't go into an empty frame");
+        }
+        helper.assertTrue(endPortalBlocks(level, ring) == 0, "12 Eyes of Ender alone opened the End portal");
+        for (int i = 0; i < 4; i++) {
+            helper.assertTrue(endPortalBlocks(level, ring) == 0, "The End portal opened with " + i + " eyes of mocker");
+            BlockPos frame = ring.offset(corners.get(i)[0], 0, corners.get(i)[1]);
+            helper.assertTrue(leftAfterUse(level, mocker, frame) == 0 && level.getBlockState(frame).getValue(EndPortalFrameBlock.HAS_EYE), "An eye of mocker didn't go into an empty purple frame");
+        }
+        helper.assertTrue(endPortalBlocks(level, ring) == 9, "With all 16 eyes in, " + endPortalBlocks(level, ring) + " of the 9 places inside the ring are portal");
+        helper.assertTrue(leftAfterUse(level, mocker, aCorner) == 1, "A second eye of mocker went into a frame that already had one");
+
+        // The last eye in can be an Eye of Ender too, put in by the game's own code.
+        closeEndPortal(level, ring);
+        level.setBlock(aSide, sideFrame(sides.get(0)[0], sides.get(0)[1], false), Block.UPDATE_ALL);
+        helper.assertTrue(endPortalBlocks(level, ring) == 0, "The portal is open before the last Eye of Ender is in");
+        helper.assertTrue(leftAfterUse(level, ender, aSide) == 0 && endPortalBlocks(level, ring) == 9, "With the corners full, the last Eye of Ender didn't open the portal");
+
+        // As a stronghold was before this mod: nothing but stone at the corners.
+        closeEndPortal(level, ring);
+        for (int[] at : corners) {
+            level.setBlock(ring.offset(at[0], 0, at[1]), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        }
+        level.setBlock(aSide, sideFrame(sides.get(0)[0], sides.get(0)[1], false), Block.UPDATE_ALL);
+        helper.assertTrue(leftAfterUse(level, ender, aSide) == 0 && endPortalBlocks(level, ring) == 0, "12 Eyes of Ender opened a ring with stone at its corners");
+        // Purple frames with no eyes in them are not enough either.
+        for (int[] at : corners) {
+            level.setBlock(ring.offset(at[0], 0, at[1]), purple, Block.UPDATE_ALL);
+        }
+        level.setBlock(aSide, sideFrame(sides.get(0)[0], sides.get(0)[1], false), Block.UPDATE_ALL);
+        helper.assertTrue(leftAfterUse(level, ender, aSide) == 0 && endPortalBlocks(level, ring) == 0, "12 Eyes of Ender opened a ring whose purple frames were empty");
+        closeEndPortal(level, ring);
+        helper.succeed();
+    }
+
+    /**
+     * "the corners are purple frames that hold eyes of mocker. this changes the way strongholds
+     * are generated". The game's own code builds a stronghold's portal room in the sky over this
+     * test, facing two different ways. Each has the game's 12 frames and a purple frame at each
+     * corner of the ring, and opens when all 16 eyes are in.
+     */
+    private static void strongholdsAreBuiltWithPurpleCornerFrames(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos base = helper.absolutePos(new BlockPos(0, 40, 0));
+        for (Direction facing : new Direction[] {Direction.SOUTH, Direction.EAST}) {
+            boolean along = facing.getAxis() == Direction.Axis.Z;
+            BoundingBox box = new BoundingBox(base.getX(), base.getY(), base.getZ(),
+                    base.getX() + (along ? 10 : 15), base.getY() + 7, base.getZ() + (along ? 15 : 10));
+            try {
+                new StrongholdPieces.PortalRoom(0, box, facing).postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(),
+                        RandomSource.create(21832L), box, new ChunkPos(base.getX() >> 4, base.getZ() >> 4), base);
+                List<BlockPos> game = new ArrayList<>();
+                List<BlockPos> purple = new ArrayList<>();
+                for (BlockPos at : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+                    BlockState state = level.getBlockState(at);
+                    if (state.is(Blocks.END_PORTAL_FRAME)) {
+                        game.add(at.immutable());
+                    } else if (state.is(TheMock.MOCKER_PORTAL_FRAME.get())) {
+                        purple.add(at.immutable());
+                    }
+                }
+                String room = "A portal room facing " + facing;
+                helper.assertTrue(game.size() == 12, room + " has " + game.size() + " of the game's frames, so this test isn't looking at a portal room");
+                helper.assertTrue(purple.size() == 4, room + " has " + purple.size() + " purple frames, not 4");
+                int minX = game.stream().mapToInt(BlockPos::getX).min().orElseThrow();
+                int maxX = game.stream().mapToInt(BlockPos::getX).max().orElseThrow();
+                int minZ = game.stream().mapToInt(BlockPos::getZ).min().orElseThrow();
+                int maxZ = game.stream().mapToInt(BlockPos::getZ).max().orElseThrow();
+                int y = game.get(0).getY();
+                helper.assertTrue(maxX - minX == 4 && maxZ - minZ == 4, room + " has a ring " + (maxX - minX + 1) + " by " + (maxZ - minZ + 1));
+                for (BlockPos corner : purple) {
+                    helper.assertTrue(corner.getY() == y && (corner.getX() == minX || corner.getX() == maxX) && (corner.getZ() == minZ || corner.getZ() == maxZ),
+                            room + " has a purple frame at " + corner.toShortString() + ", which is not a corner of the ring from " + minX + ", " + y + ", " + minZ);
+                    helper.assertFalse(level.getBlockState(corner).getValue(EndPortalFrameBlock.HAS_EYE), room + " was built with an eye of mocker already in");
+                }
+
+                BlockPos ring = new BlockPos(minX, y, minZ);
+                for (BlockPos frame : game) {
+                    level.setBlock(frame, level.getBlockState(frame).setValue(EndPortalFrameBlock.HAS_EYE, true), Block.UPDATE_CLIENTS);
+                }
+                for (BlockPos corner : purple.subList(0, 3)) {
+                    helper.assertTrue(leftAfterUse(level, TheMock.EYE_OF_MOCKER.get(), corner) == 0, "An eye of mocker didn't go into a stronghold's purple frame");
+                }
+                helper.assertTrue(endPortalBlocks(level, ring) == 0, room + " opened with 12 Eyes of Ender and 3 eyes of mocker");
+                leftAfterUse(level, TheMock.EYE_OF_MOCKER.get(), purple.get(3));
+                helper.assertTrue(endPortalBlocks(level, ring) == 9, room + " didn't open with all 16 eyes in: " + endPortalBlocks(level, ring) + " of 9 places are portal");
+            } finally {
+                for (BlockPos at : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+                    level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                }
+                clearAway(level, new AABB(box.minX(), box.minY(), box.minZ(), box.maxX() + 1, box.maxY() + 1, box.maxZ() + 1).inflate(2.0));
+            }
+        }
         helper.succeed();
     }
 

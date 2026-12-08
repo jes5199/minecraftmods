@@ -26,6 +26,9 @@ EGG = ASSETS / "item/mockerman_spawn_egg.png"
 EYE_OF_MOCKER = ASSETS / "item/eye_of_mocker.png"
 MOCK_STONE = ASSETS / "block/mock_stone.png"
 MOCK_PORTAL = ASSETS / "block/mock_portal.png"
+FRAME_TOP = ASSETS / "block/mocker_portal_frame_top.png"
+FRAME_SIDE = ASSETS / "block/mocker_portal_frame_side.png"
+FRAME_EYE = ASSETS / "block/mocker_portal_frame_eye.png"
 DRAGON = ASSETS / "entity/mocker_dragon/mocker_dragon.png"
 DRAGON_EYES = ASSETS / "entity/mocker_dragon/mocker_dragon_eyes.png"
 
@@ -298,6 +301,50 @@ def mocker_dragon_eyes():
     return image
 
 
+FRAME_PURPLE = (112, 66, 168)
+
+
+def frame_top():
+    """The top of a purple frame: a pale rim, and a dark socket in the middle where the eye goes."""
+    rng = random.Random(SEED + 4)
+    image = Image.new("RGBA", (16, 16), CLEAR)
+    for y in range(16):
+        for x in range(16):
+            edge = min(x, y, 15 - x, 15 - y)
+            factor = 1.25 if edge == 0 else 0.8 if edge == 1 else 1.0
+            if 4 <= x <= 11 and 4 <= y <= 11:
+                factor = 0.45 if 5 <= x <= 10 and 5 <= y <= 10 else 0.7
+            image.putpixel((x, y), shade(FRAME_PURPLE, factor * rng.uniform(0.93, 1.07)) + (255,))
+    return image
+
+
+def frame_side():
+    """The side of a purple frame. The block is 13 high, so the game shows rows 3 to 15."""
+    rng = random.Random(SEED + 5)
+    image = Image.new("RGBA", (16, 16), CLEAR)
+    for y in range(16):
+        for x in range(16):
+            factor = 1.25 if y in (3, 4) else 0.8 if y == 5 or y == 15 else 1.0
+            if y > 5 and (x + (y // 4) * 3) % 8 == 0:
+                factor = 0.75      # joints between the stones
+            image.putpixel((x, y), shade(FRAME_PURPLE, factor * rng.uniform(0.93, 1.07)) + (255,))
+    return image
+
+
+def frame_eye():
+    """The eye of mocker sitting in a frame. The game shows the middle square from above, and the strip at the top from the sides."""
+    image = Image.new("RGBA", (16, 16), CLEAR)
+    dark, blue, pale, pupil = (8, 14, 60, 255), (40, 84, 200, 255), (150, 235, 255, 255), (6, 10, 40, 255)
+    for y in range(4, 12):
+        for x in range(4, 12):
+            ring = max(abs(x - 7.5), abs(y - 7.5))
+            image.putpixel((x, y), dark if ring > 3 else blue if ring > 2 else pale if ring > 1 else pupil)
+    for y in range(0, 3):
+        for x in range(4, 12):
+            image.putpixel((x, y), dark if x in (4, 11) or y == 2 else blue if y == 1 else pale)
+    return image
+
+
 def enlarge(image, times):
     return image.resize((image.width * times, image.height * times), Image.NEAREST)
 
@@ -329,6 +376,7 @@ def front_view(skin, glow):
 def main(arguments):
     textures = {MOCKERMAN: mockerman(), EYES: eyes(), PEARL: pearl(), EGG: egg(), EYE_OF_MOCKER: eye_of_mocker(),
                 MOCK_STONE: mock_stone(), MOCK_PORTAL: mock_portal(),
+                FRAME_TOP: frame_top(), FRAME_SIDE: frame_side(), FRAME_EYE: frame_eye(),
                 DRAGON: mocker_dragon(), DRAGON_EYES: mocker_dragon_eyes()}
     for path, image in textures.items():
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -346,6 +394,8 @@ def main(arguments):
             "eye_of_mocker.png": enlarge(textures[EYE_OF_MOCKER], 16),
             "mock_stone.png": enlarge(textures[MOCK_STONE], 16),
             "mock_portal.png": enlarge(textures[MOCK_PORTAL], 16),
+            "mocker_portal_frame_top.png": enlarge(Image.alpha_composite(textures[FRAME_TOP], textures[FRAME_EYE]), 16),
+            "mocker_portal_frame_side.png": enlarge(textures[FRAME_SIDE], 16),
             "mocker_dragon_texture.png": enlarge(Image.alpha_composite(textures[DRAGON], textures[DRAGON_EYES]), 3),
         }
         for name, image in previews.items():

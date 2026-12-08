@@ -81,7 +81,13 @@ public class TheMock {
 
     public static final DeferredItem<MockerPearlItem> MOCKER_PEARL = ITEMS.registerItem("mocker_pearl", MockerPearlItem::new);
     /** Crafted like an eye of ender, from a Mocker pearl in place of the ender pearl. */
-    public static final DeferredItem<Item> EYE_OF_MOCKER = ITEMS.registerSimpleItem("eye_of_mocker");
+    public static final DeferredItem<EyeOfMockerItem> EYE_OF_MOCKER = ITEMS.registerItem("eye_of_mocker", EyeOfMockerItem::new);
+
+    /** The purple frame at each corner of a stronghold's End portal. Like the game's frame, it can't be broken or picked up. */
+    public static final DeferredBlock<MockerPortalFrameBlock> MOCKER_PORTAL_FRAME = BLOCKS.registerBlock("mocker_portal_frame", MockerPortalFrameBlock::new,
+            properties -> properties.mapColor(MapColor.COLOR_PURPLE).sound(SoundType.GLASS).lightLevel(state -> 1).strength(-1.0F, 3600000.0F).noLootTable());
+    /** For creative mode only, as the game's own frame is. */
+    public static final DeferredItem<BlockItem> MOCKER_PORTAL_FRAME_ITEM = ITEMS.registerSimpleBlockItem("mocker_portal_frame", MOCKER_PORTAL_FRAME);
     public static final DeferredItem<SpawnEggItem> MOCKERMAN_SPAWN_EGG = ITEMS.registerItem("mockerman_spawn_egg", SpawnEggItem::new,
             properties -> properties.spawnEgg(MOCKERMAN.get()));
 
@@ -116,6 +122,8 @@ public class TheMock {
             event.accept(EYE_OF_MOCKER);
         } else if (event.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
             event.accept(MOCK_STONE_ITEM);
+        } else if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
+            event.accept(MOCKER_PORTAL_FRAME_ITEM);
         } else if (event.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS) {
             event.accept(OBSIDIAN_SLAB_ITEM);
         }
