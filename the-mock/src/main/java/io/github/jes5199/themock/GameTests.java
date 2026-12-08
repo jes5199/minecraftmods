@@ -403,11 +403,14 @@ public final class GameTests {
                 helper.assertTrue(floor >= 20, "The portal built in the Mock stands on " + floor + " blocks of Mock Stone");
                 // A traveller who has just arrived can't go straight back. This pig is let off the wait.
                 arrived.setPortalCooldown(0);
+                // Nothing moves in a dimension with no players in it. Keeping this spot loaded stands in for one.
+                mock.setChunkForced(at.getX() >> 4, at.getZ() >> 4, true);
                 stage[0] = 1;
             } else if (stage[0] == 1 && here.getEntity(id) instanceof Pig returned && returned.isAlive()) {
                 BlockPos at = returned.blockPosition();
                 helper.assertTrue(at.equals(entrance), "The pig went in at " + entrance.toShortString() + " and came back at " + at.toShortString());
                 returned.discard();
+                mock.setChunkForced(at.getX() >> 4, at.getZ() >> 4, false);
                 stage[0] = 2;
             }
         });
