@@ -9,6 +9,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -96,6 +97,8 @@ public final class MockerDragonFight {
         MockerDragon dragon = new MockerDragon(TheMock.MOCKER_DRAGON.get(), mock);
         dragon.setFightOrigin(new BlockPos(MockerDragonRules.MIDDLE_X, 0, MockerDragonRules.MIDDLE_Z));
         dragon.setPos(ground.getX() + 0.5, ground.getY() + MockerDragonRules.HEIGHT_OVER_GROUND, ground.getZ() + 0.5);
+        // A new dragon only hovers on the spot. This sets it circling, as the End does for its dragon.
+        dragon.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
         mock.addFreshEntity(dragon);
         set(mock, MockerDragonRules.Stage.FIGHTING, dragon.getUUID().toString());
         TheMock.LOGGER.info("A Mocker Dragon appeared over the middle of the Mock at {}. The game's record of the height there says {}",
