@@ -71,7 +71,7 @@ Nether portal. The diagram shows the pattern, not the size.
 jes gave the pattern in words (21775): the bottom row may be obsidian except its leftmost block,
 and the right wall may be obsidian except the block second from the bottom. The grid below
 follows that rule at the corrected size, and jes said "yes" to it (21779). His yes covers the
-grid only. The portal is being built in slice 2. What lights it is still an assumption.
+grid only. The portal is built, in slice 2. What lights it is still an assumption.
 
 `C` must be crying obsidian. `o` may be obsidian or crying obsidian. `·` is the opening.
 
@@ -143,9 +143,9 @@ What is uncertain is in the open questions: mainly what an eye is when it is pla
 ## Slices
 
 1. **The Mockerman** (built, see below): the mob, its spawn egg, and the Mocker pearl.
-2. **The portal and the Mock dimension**: in progress, see below. The portal works from the Overworld until the Sift exists.
-3. **The Mocker Dragon**: after the dimension.
-4. **The new End portal**: the eye of mocker is built. The portal itself waits on how eyes are placed.
+2. **The portal and the Mock dimension** (built, see below): the portal works from the Overworld until the Sift exists. Natural spawning and looks are unverified.
+3. **The Mocker Dragon**: next.
+4. **The new End portal**: after the dragon. The eye of mocker is built. The portal itself waits on how eyes are placed.
 
 ## Slice 1 as built
 
@@ -161,27 +161,53 @@ From jes:
 Chosen without jes, each one an open question below:
 
 - The pearl is a death drop, 1 in 10 whatever killed the Mockerman, and Looting doesn't change it.
-- The pearl is only an item. It can't be thrown or used. Nor can the eye of mocker, yet.
+- The pearl can't be thrown. Since slice 2 it lights the portal to the Mock. The eye of mocker is only an item, yet.
 - Everything else is the Enderman's: 20 hearts, 3.5 hearts of damage, angry if you look at its face
   (a carved pumpkin on your head stops that), picks up and puts down blocks, hurt by water and rain,
   hates endermites, the Enderman's sounds.
 - Arrows hurt it. An Enderman only escapes arrows by teleporting, and a Mockerman can't.
-- It doesn't spawn on its own anywhere. It only comes from the spawn egg.
+- It didn't spawn on its own anywhere in slice 1. Since slice 2 the Mock asks for Mockermen.
 - No ender pearl drop.
 
-## Slice 2: in progress
+## Slice 2 as built
 
-This is the plan. None of it is built or tested yet.
+27 unit tests and 13 game tests pass in CI (run 47982436292). Five of the six new game tests have been seen to fail with their rule broken on purpose (run 47982636048). The sixth, that a correct frame lights, has not been seen to fail.
 
-- **The portal.** The confirmed frame, 4 wide and 5 tall, built in the Overworld. Using a Mocker
-  pearl on any block of the frame lights it and uses up the pearl. That a pearl lights it is
-  assumed, not jes's rule (question 16). The frame may face either way, and its mirror image
-  works too, since a standing frame seen from behind is its own mirror image.
-- **The Mock.** A new dimension: floating islands of a new purple block, Mock Stone, under a
-  purple sky. Mockermen spawn there.
-- **Arriving and getting back.** Going through builds a return portal on a small platform where
-  you arrive, unless one is already nearby.
-- **Later.** The Mocker Dragon and the new End portal are not part of this slice.
+From jes:
+
+- The frame is 4 wide and 5 tall, with crying obsidian where jes drew it: 8 blocks that must be crying obsidian and 6 that may be either (21749, 21775, 21777, 21779).
+- The portal works from the Overworld until the Sift exists (21787). Where it works is one line, `MockPortalRules.PORTAL_WORKS_IN`.
+- It works nowhere else (21782), except in the Mock itself, so that there is a way home.
+- The Mock is mostly purple (21745).
+
+Chosen without jes. Every one of these is ASSUMED, and changes if jes says otherwise:
+
+- Using a Mocker pearl on any block of a finished frame lights it, and the pearl is used up (question 16). A pearl used on a frame that doesn't light is kept.
+- The frame may face any of the four ways, and its mirror image works too (question 15).
+- The opening must be empty for the frame to light. Breaking a frame block next to the portal puts the whole portal out, as with a Nether portal.
+- A player stands in the portal for 4 seconds before going, as in a Nether portal. In creative mode there is no wait. After arriving you can't go straight back in.
+- You arrive at the same x and z you left from. If a Mock portal stands within 8 blocks to each side, at any height, you come out of that one. If not, a new lit frame is built on a floor 6 blocks by 5: Mock Stone in the Mock, obsidian in the Overworld. It stands on the ground if there is any, and otherwise at the height you left from (question 18).
+- The Mock is floating islands of one new block, Mock Stone, with no water, plants or structures. Mock Stone drops itself and needs a pickaxe. The sky, fog and clouds are purple, and day and night pass as in the Overworld. Mockermen are the only mob that spawns there (questions 19 to 21).
+- Mock Stone is in the Natural Blocks tab of the creative inventory.
+
+Tested in CI on a real server, each with a control:
+
+- A correct frame lights and uses up the pearl. Three frames are tried: one with plain obsidian wherever it is allowed, one all crying obsidian facing the other way, and one turned a quarter turn. Each fills with 6 portal blocks. Control: nothing was lit before the pearl was used, and a pearl used on a frame already lit, or on stone, is kept.
+- Plain obsidian where crying is required doesn't light. Each of the 8 places is tried in turn. A frame with a stone in its opening doesn't light either, nor one with a block missing. Control: the same frame put right does light.
+- The portal goes out when a frame block is broken. Control: it was lit, with 6 portal blocks, before the block was broken.
+- The same frame in the Nether doesn't light. Control: the frame built there is checked to be a correct one, and the same frame lights in the Overworld.
+- The Mock's land near its middle is Mock Stone and air and nothing else, with more air than stone. Its biome asks for Mockermen and no other monster. Control: the Overworld's biome at the test site doesn't ask for Mockermen.
+- A pig makes the round trip through the portal. It arrives in the Mock at the same x and z, inside a portal of 6 blocks built for it on a floor of Mock Stone. Sent through that one, it comes back out of the portal it first went into.
+
+NOT verified:
+
+- Nobody has looked at any of this in a game window. How Mock Stone looks, the portal's swirl and whether you can see through it, and the purple sky are all unverified.
+- The test server has natural spawning switched off, so no Mockerman has been seen to spawn on its own in the Mock. The test reads what the biome asks for.
+- The test server makes its world from a fixed list of dimensions, so the Mock is added to it by a test-only file (in `src/gametest`, not in the jar). A unit test keeps that file's copy of the Mock identical to the real one. A normal new world getting the Mock has not been run.
+- No real player has walked through. A pig stands in, so the 4 second wait and the wait before going back are untested.
+- Not tried on a world that existed before the mod was added.
+
+The Mocker Dragon and the new End portal are not part of this slice.
 
 ## Open questions for jes
 
@@ -191,12 +217,12 @@ Each has the default that is built or planned until jes says otherwise.
 
 1. When does a Mockerman "give you" a pearl? **Default: it drops one when it dies, 1 time in 10.**
 2. Does anything raise the chance, like Looting? **Default: no, always 1 in 10.**
-3. What does a Mocker pearl do? **Default: nothing yet. It's an item you can hold.** (Maybe it opens the portal?)
+3. What does a Mocker pearl do? **Default: it lights the portal to the Mock (question 16). It can't be thrown.**
 4. Does it get angry when you look at it? **Default: yes, like an Enderman.**
 5. Does it pick up blocks? **Default: yes, like an Enderman.**
 6. Does water hurt it? **Default: yes, like an Enderman. Since it can't teleport away, rain will kill one left outside.**
 7. Can arrows hurt it? **Default: yes, because it can't dodge them.**
-8. Where does it spawn? **Default: nowhere yet, spawn egg only. Planned: in the Mock.**
+8. Where does it spawn? **Default: in the Mock and nowhere else. Not yet seen to happen: the test server has natural spawning off.**
 9. Should it sound different from an Enderman? **Default: same sounds.**
 10. What colour are its eyes? **Default: glowing pale cyan.**
 11. Does it also drop ender pearls? **Default: no.**
@@ -209,16 +235,16 @@ Each has the default that is built or planned until jes says otherwise.
 ### The portal
 
 14. Is the frame reading above right? **Answered by jes (21779): yes, to the grid above, 4 wide and 5 tall.**
-15. Can the frame be mirrored, so the same shape facing the other way works? **Default: yes. It can face either way, standing upright, and the mirror image works, since a standing frame seen from behind is its mirror image.**
+15. Can the frame be mirrored, so the same shape facing the other way works? **Default: yes. It can face any of the four ways, standing upright, and the mirror image works, since a standing frame seen from behind is its mirror image.**
 16. What lights the portal? **Assumed, not from jes: a Mocker pearl used on any block of the frame, which uses up the pearl.**
 17. Does a frame built outside the Sift do nothing at all? **Answered by jes (21782): "Mocker portal should only work in the Sift".**
-18. How do you get back from the Mock? **Default: a portal appears where you arrive, as with the Nether.**
+18. How do you get back from the Mock? **Default: a lit portal is built where you arrive, as with the Nether, unless one stands within 8 blocks. Going back through it brings you out of the portal you came by.**
 
 ### The Mock
 
-19. What is the land like? **Default: floating islands like the End, made of purple blocks, under a purple sky.**
-20. Do Mockermen spawn there? **Default: yes, it's their home.**
-21. What else lives or grows there? **No default.**
+19. What is the land like? **Default: floating islands like the End, made of one purple block, Mock Stone, under a purple sky, with day and night.**
+20. Do Mockermen spawn there? **Default: yes, it's their home, and no other mob spawns there.**
+21. What else lives or grows there? **No default. Built so far: nothing else. No water, plants or structures.**
 
 ### The Mocker Dragon
 
@@ -236,9 +262,14 @@ Each has the default that is built or planned until jes says otherwise.
 30. Does it only work in the Overworld? **Default: yes.**
 31. Does an eye of mocker do anything when you use it in the air, the way an eye of ender flies toward a stronghold? **Default: nothing yet.**
 
+### Other ways to the Mock
+
+32. Should worlds also have a way to the Mock with no portal, like a command? **Default: no. For operators, `/execute in themock:the_mock run tp @s ~ ~ ~` already works.**
+
 ## Not checked by a person
 
-Seven game tests run on a real server in CI and cover the rules, each beside the game's own
+Thirteen game tests run on a real server in CI. Seven cover slice 1, each beside the game's own
 version of the same thing: speed, no teleporting, staying put in water, arrows, the pearl's 1 in
-10, the spawn egg, and the eye of mocker's recipe. Nobody has yet looked at a Mockerman in
-a game window, so its looks are unverified.
+10, the spawn egg, and the eye of mocker's recipe. Six cover slice 2 and are listed under "Slice 2
+as built", with what is not verified. Nobody has yet looked at a Mockerman, Mock Stone, the portal
+or the Mock's sky in a game window, so their looks are unverified.

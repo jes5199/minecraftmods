@@ -56,22 +56,27 @@ BUILT = [
 ]
 CHOSEN = [
  "The pearl is a death drop, 1 in 10 whatever killed the Mockerman, and Looting doesn't change it.",
- "The pearl is only an item. It can't be thrown or used. Nor can the eye of mocker, yet.",
+ "The pearl can't be thrown. Since slice 2 it lights the portal to the Mock. The eye of mocker is only an item, yet.",
  "Everything else is the Enderman's: 20 hearts, 3.5 hearts of damage, angry if you look at its face (a carved pumpkin on your head stops that), picks up and puts down blocks, hurt by water and rain, hates endermites, the Enderman's sounds.",
  "Arrows hurt it. An Enderman only escapes arrows by teleporting, and a Mockerman can't.",
- "It doesn't spawn on its own anywhere. It only comes from the spawn egg.",
+ "It didn't spawn on its own anywhere in slice 1. Since slice 2 the Mock asks for Mockermen.",
  "No ender pearl drop.",
 ]
+# Slice 2 as built. Keep these the same as the "Slice 2 as built" section of THE-MOCK.md.
+S2_JES = ['The frame is 4 wide and 5 tall, with crying obsidian where jes drew it: 8 blocks that must be crying obsidian and 6 that may be either (21749, 21775, 21777, 21779).', 'The portal works from the Overworld until the Sift exists (21787). Where it works is one line, MockPortalRules.PORTAL_WORKS_IN.', 'It works nowhere else (21782), except in the Mock itself, so that there is a way home.', 'The Mock is mostly purple (21745).']
+S2_ASSUMED = ["Using a Mocker pearl on any block of a finished frame lights it, and the pearl is used up (question 16). A pearl used on a frame that doesn't light is kept.", 'The frame may face any of the four ways, and its mirror image works too (question 15).', 'The opening must be empty for the frame to light. Breaking a frame block next to the portal puts the whole portal out, as with a Nether portal.', "A player stands in the portal for 4 seconds before going, as in a Nether portal. In creative mode there is no wait. After arriving you can't go straight back in.", 'You arrive at the same x and z you left from. If a Mock portal stands within 8 blocks to each side, at any height, you come out of that one. If not, a new lit frame is built on a floor 6 blocks by 5: Mock Stone in the Mock, obsidian in the Overworld. It stands on the ground if there is any, and otherwise at the height you left from (question 18).', 'The Mock is floating islands of one new block, Mock Stone, with no water, plants or structures. Mock Stone drops itself and needs a pickaxe. The sky, fog and clouds are purple, and day and night pass as in the Overworld. Mockermen are the only mob that spawns there (questions 19 to 21).', 'Mock Stone is in the Natural Blocks tab of the creative inventory.']
+S2_TESTED = [('A correct frame lights and uses up the pearl.', 'Three frames are tried: one with plain obsidian wherever it is allowed, one all crying obsidian facing the other way, and one turned a quarter turn. Each fills with 6 portal blocks. Control: nothing was lit before the pearl was used, and a pearl used on a frame already lit, or on stone, is kept.'), ("Plain obsidian where crying is required doesn't light.", "Each of the 8 places is tried in turn. A frame with a stone in its opening doesn't light either, nor one with a block missing. Control: the same frame put right does light."), ('The portal goes out when a frame block is broken.', 'Control: it was lit, with 6 portal blocks, before the block was broken.'), ("The same frame in the Nether doesn't light.", 'Control: the frame built there is checked to be a correct one, and the same frame lights in the Overworld.'), ("The Mock's land near its middle is Mock Stone and air and nothing else, with more air than stone.", "Its biome asks for Mockermen and no other monster. Control: the Overworld's biome at the test site doesn't ask for Mockermen."), ('A pig makes the round trip through the portal.', 'It arrives in the Mock at the same x and z, inside a portal of 6 blocks built for it on a floor of Mock Stone. Sent through that one, it comes back out of the portal it first went into.')]
+S2_NOT = ["Nobody has looked at any of this in a game window. How Mock Stone looks, the portal's swirl and whether you can see through it, and the purple sky are all unverified.", 'The test server has natural spawning switched off, so no Mockerman has been seen to spawn on its own in the Mock. The test reads what the biome asks for.', "The test server makes its world from a fixed list of dimensions, so the Mock is added to it by a test-only file (in src/gametest, not in the jar). A unit test keeps that file's copy of the Mock identical to the real one. A normal new world getting the Mock has not been run.", 'No real player has walked through. A pig stands in, so the 4 second wait and the wait before going back are untested.', 'Not tried on a world that existed before the mod was added.']
 QUESTIONS = [
  ("The Mockerman", [
   ("When does a Mockerman \"give you\" a pearl?", "It drops one when it dies, 1 time in 10."),
   ("Does anything raise the chance, like Looting?", "No, always 1 in 10."),
-  ("What does a Mocker pearl do?", "Nothing yet. It's an item you can hold. (Maybe it opens the portal?)"),
+  ("What does a Mocker pearl do?", "It lights the portal to the Mock (question 16). It can't be thrown."),
   ("Does it get angry when you look at it?", "Yes, like an Enderman."),
   ("Does it pick up blocks?", "Yes, like an Enderman."),
   ("Does water hurt it?", "Yes, like an Enderman. Since it can't teleport away, rain will kill one left outside."),
   ("Can arrows hurt it?", "Yes, because it can't dodge them."),
-  ("Where does it spawn?", "Nowhere yet, spawn egg only. Planned: in the Mock."),
+  ("Where does it spawn?", "In the Mock and nowhere else. Not yet seen to happen: the test server has natural spawning off."),
   ("Should it sound different from an Enderman?", "Same sounds."),
   ("What colour are its eyes?", "Glowing pale cyan."),
   ("Does it also drop ender pearls?", "No."),
@@ -82,14 +87,14 @@ QUESTIONS = [
  ]),
  ("The portal", [
   ("Is the frame reading on this page right?", ("21779", "yes, to the grid on this page, 4 wide and 5 tall.")),
-  ("Can the frame be mirrored, so the same shape facing the other way works?", "Yes. It can face either way, standing upright, and the mirror image works, since a standing frame seen from behind is its mirror image."),
+  ("Can the frame be mirrored, so the same shape facing the other way works?", "Yes. It can face any of the four ways, standing upright, and the mirror image works, since a standing frame seen from behind is its mirror image."),
   ("What lights the portal?", "ASSUMED:A Mocker pearl used on any block of the frame, which uses up the pearl."),
   ("Does a frame built outside the Sift do nothing at all?", ("21782", "\"Mocker portal should only work in the Sift\".")),
-  ("How do you get back from the Mock?", "A portal appears where you arrive, as with the Nether."),
+  ("How do you get back from the Mock?", "A lit portal is built where you arrive, as with the Nether, unless one stands within 8 blocks. Going back through it brings you out of the portal you came by."),
  ]),
  ("The Mock", [
-  ("What is the land like?", "Floating islands like the End, made of purple blocks, under a purple sky."),
-  ("Do Mockermen spawn there?", "Yes, it's their home."),
+  ("What is the land like?", "Floating islands like the End, made of one purple block, Mock Stone, under a purple sky, with day and night."),
+  ("Do Mockermen spawn there?", "Yes, it's their home, and no other mob spawns there."),
   ("What else lives or grows there?", None),
  ]),
  ("The Mocker Dragon", [
@@ -106,11 +111,14 @@ QUESTIONS = [
   ("Does it only work in the Overworld?", "Yes."),
   ("Does an eye of mocker do anything when you use it in the air, the way an eye of ender flies toward a stronghold?", "Nothing yet."),
  ]),
+ ("Other ways to the Mock", [
+  ("Should worlds also have a way to the Mock with no portal, like a command?", "No. For operators, /execute in themock:the_mock run tp @s ~ ~ ~ already works."),
+ ]),
 ]
-NO_DEFAULT = {13: "No default. If it is in the unmodded game, the game decides.", 21: "No default."}
+NO_DEFAULT = {13: "No default. If it is in the unmodded game, the game decides.", 21: "No default. Built so far: nothing else. No water, plants or structures."}
 PALETTE = [("#1c0f2e","Night ground"),("#2e1a4a","Deep shadow"),("#4a2a78","Mock stone"),("#6b3fa0","Mid purple"),
            ("#8e5cc9","Bright growth"),("#b48be6","Lilac haze"),("#dcc6f7","Mist")]
-assert sum(len(q) for _, q in QUESTIONS) == 31
+assert sum(len(q) for _, q in QUESTIONS) == 32
 
 # The portal frame reading: C must be crying obsidian, o may be either, . is the opening.
 GRID = ["CCCo", "C..o", "C..o", "C..C", "Cooo"]
@@ -185,6 +193,8 @@ for group, qs in QUESTIONS:
     q_html += f'<section class="qg"><h3>{group}</h3><ol>{rows}</ol></section>'
 pal_html = "".join(f'<li><span class="sw" style="background:{h}"></span><code>{h}</code><span>{name}</span></li>' for h, name in PALETTE)
 li = lambda items: "".join(f"<li>{e(i, quote=False)}</li>" for i in items)
+s2_jes = "".join("<li>" + e(i, quote=False).replace("MockPortalRules.PORTAL_WORKS_IN", "<code>MockPortalRules.PORTAL_WORKS_IN</code>").replace("(2", "(tg 2") + "</li>" for i in S2_JES)
+s2_tested = "".join(f"<li><b>{e(a, quote=False)}</b> {e(b, quote=False)}</li>" for a, b in S2_TESTED)
 
 page = f'''<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -355,7 +365,7 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
    </ul>
    <p>The first reading took the typed diagram at its own size, 3 wide and 4 tall. That was too small: "it should be 5x6" (tg 21774). Drawn at 5 wide and 6 tall, he said "now it's too big by one in each direction" (tg 21777). So the frame is 4 wide and 5 tall, the size of a Nether portal, and the typed diagram gives the pattern, not the size. jes gave the pattern in words (tg 21775): the bottom row may be obsidian except its leftmost block, and the right wall may be obsidian except the block second from the bottom. This grid follows that rule at the corrected size: the whole left side and the top are crying obsidian except the top right corner, and the right side has one crying block, second from the bottom.</p>
    <p><b>Confirmed.</b> jes said "yes" to this grid (tg 21779). Settled by his yes: the frame is 4 wide and 5 tall, the top right corner may be obsidian, and the spaces are the opening you walk through.</p>
-   <p>His yes covers the grid only. The portal is being built in slice 2 and is not built yet. What lights it is assumed, not jes's rule (question 16): a Mocker pearl used on any block of the frame.</p>
+   <p>His yes covers the grid only. The portal is built, in slice 2, and tested in CI. Nobody has yet seen it in a game window. What lights it is assumed, not jes's rule (question 16): a Mocker pearl used on any block of the frame.</p>
   </div>
  </div>
 </div></section>
@@ -405,20 +415,23 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
   <div><h3>Chosen without being told</h3><ul class="plain">{li(CHOSEN)}</ul><p style="margin-top:12px;color:var(--soft)">Each of these is an open question below, and changes if the answer does.</p></div>
  </div>
  <div class="two" style="margin-top:22px">
-  <div><h3>Slices</h3><ol class="plain"><li><b>The Mockerman:</b> the mob, its spawn egg and the Mocker pearl.</li><li><b>The portal and the Mock dimension:</b> in progress, not built yet. The portal works from the Overworld until the Sift exists.</li><li><b>The Mocker Dragon:</b> after the dimension.</li><li><b>The new End portal:</b> the eye of mocker is built. The portal itself waits on how eyes are placed.</li></ol></div>
-  <div class="note" style="margin-top:0"><b>Tested in CI, not checked by a person.</b> The eye of mocker and its recipe are on the main branch. 7 unit tests and 7 game tests pass in CI (run 47978704235). The game tests run on a real server, each beside the game's own version of the same thing: speed, no teleporting, staying put in water, arrows, the pearl's 1 in 10, the spawn egg, and the eye of mocker's recipe. In one run 600 Mockermen dropped 65 pearls. Each game test has also been seen to fail when its rule is broken on purpose: the six Mockerman tests with every rule broken, and the recipe test with a wrong recipe (run 47978204231). Nobody has yet looked at a Mockerman in a game window, so its looks are unverified. The front view on this page is a flat picture put together from the texture, not a screenshot from the game.</div>
+  <div><h3>Slices</h3><ol class="plain"><li><b>The Mockerman:</b> the mob, its spawn egg and the Mocker pearl.</li><li><b>The portal and the Mock dimension:</b> built. The portal works from the Overworld until the Sift exists. Natural spawning and looks are unverified.</li><li><b>The Mocker Dragon:</b> next.</li><li><b>The new End portal:</b> after the dragon. The eye of mocker is built. The portal itself waits on how eyes are placed.</li></ol></div>
+  <div class="note" style="margin-top:0"><b>Slice 1: tested in CI, not checked by a person.</b> When slice 1 was finished, 7 unit tests and 7 game tests passed in CI (run 47978704235). The game tests run on a real server, each beside the game's own version of the same thing: speed, no teleporting, staying put in water, arrows, the pearl's 1 in 10, the spawn egg, and the eye of mocker's recipe. In one run 600 Mockermen dropped 65 pearls. Each game test has also been seen to fail when its rule is broken on purpose: the six Mockerman tests with every rule broken, and the recipe test with a wrong recipe (run 47978204231). Nobody has yet looked at a Mockerman in a game window, so its looks are unverified. The front view on this page is a flat picture put together from the texture, not a screenshot from the game.</div>
  </div>
 </div></section>
 
 <section class="band deep" id="slice2"><div class="in">
- <h2>Slice 2 is in progress: the portal and the Mock</h2>
- <p class="note" style="max-width:44em"><b>This is the plan. None of it is built or tested yet.</b></p>
- <ul class="plain" style="max-width:52em;margin-top:14px">
-  <li><b>The portal.</b> The confirmed frame, 4 wide and 5 tall, built in the Overworld. Using a Mocker pearl on any block of the frame lights it and uses up the pearl. That a pearl lights it is assumed, not jes's rule (question 16). The frame may face either way, and its mirror image works too, since a standing frame seen from behind is its own mirror image.</li>
-  <li><b>The Mock.</b> A new dimension: floating islands of a new purple block, Mock Stone, under a purple sky. Mockermen spawn there.</li>
-  <li><b>Arriving and getting back.</b> Going through builds a return portal on a small platform where you arrive, unless one is already nearby.</li>
-  <li><b>Later.</b> The Mocker Dragon and the new End portal are not part of this slice.</li>
- </ul>
+ <h2>Slice 2 is built: the portal and the Mock</h2>
+ <p class="note" style="max-width:52em"><b>Tested in CI, not checked by a person.</b> 27 unit tests and 13 game tests pass in CI (run 47982436292). <b>Five of the six new game tests have been seen to fail with their rule broken on purpose (run 47982636048). The sixth, that a correct frame lights, has not been seen to fail.</b></p>
+ <div class="two" style="margin-top:22px">
+  <div><h3>From jes</h3><ul class="plain">{s2_jes}</ul></div>
+  <div><h3>Chosen without jes: assumed</h3><ul class="plain">{li(S2_ASSUMED)}</ul><p style="margin-top:12px;color:var(--soft)">Every one of these is assumed, and changes if jes says otherwise.</p></div>
+ </div>
+ <div class="two" style="margin-top:22px">
+  <div><h3>Tested in CI, each with a control</h3><ul class="plain">{s2_tested}</ul></div>
+  <div><h3>Not verified</h3><ul class="plain">{li(S2_NOT)}</ul></div>
+ </div>
+ <p style="max-width:44em;margin-top:18px;color:var(--soft)">The Mocker Dragon and the new End portal are not part of this slice.</p>
 </div></section>
 
 <section class="band blue" id="pictures"><div class="in">
@@ -428,20 +441,20 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
   <figure><img src="{uri('mocker_pearl.png')}" width="256" height="256" alt="A round blue pearl with a white highlight"><figcaption>Mocker pearl, 16 by 16</figcaption></figure>
   <figure><img src="{uri('mockerman_spawn_egg.png')}" width="256" height="256" alt="A blue egg with pale cyan spots"><figcaption>Mockerman spawn egg, 16 by 16</figcaption></figure>
   <figure><img src="{uri('eye_of_mocker.png')}" width="256" height="256" alt="A round blue eye with a pale cyan iris and a dark slit pupil"><figcaption>Eye of mocker, 16 by 16</figcaption></figure>
-  <figure><img src="{uri('mock_stone.png')}" width="256" height="256" alt="A square of purple stone with darker cracks and a few pale flecks"><figcaption>Mock Stone, the Mock's ground, 16 by 16. For slice 2, not in the game yet.</figcaption></figure>
-  <figure><img src="{uri('mock_portal.png')}" width="256" height="256" alt="A square swirl of blue turning into purple"><figcaption>The lit portal's surface, 16 by 16 and see-through. For slice 2, not in the game yet.</figcaption></figure>
+  <figure><img src="{uri('mock_stone.png')}" width="256" height="256" alt="A square of purple stone with darker cracks and a few pale flecks"><figcaption>Mock Stone, the Mock's ground, 16 by 16. Built in slice 2. Not yet seen in a game window.</figcaption></figure>
+  <figure><img src="{uri('mock_portal.png')}" width="256" height="256" alt="A square swirl of blue turning into purple"><figcaption>The lit portal's surface, 16 by 16 and see-through. Built in slice 2. Not yet seen in a game window.</figcaption></figure>
  </div>
 </div></section>
 
 <section class="band" id="palette"><div class="in">
  <h2>A purple palette for the Mock, as a proposal</h2>
- <p style="max-width:44em">The only rule is "mostly purple" (tg 21745). These seven purples are a suggestion to react to, not a decision. The Mock Stone texture for slice 2 is drawn around the third, #4a2a78.</p>
+ <p style="max-width:44em">The only rule is "mostly purple" (tg 21745). These seven purples are a suggestion to react to, not a decision. Slice 2 is built on them: the Mock Stone texture is drawn around the third, #4a2a78, the sky is the fourth, the fog the fifth and the clouds the seventh.</p>
  <ul class="pal">{pal_html}</ul>
 </div></section>
 
 <section class="band deep" id="questions"><div class="in">
- <h2>31 questions: 5 answered, 26 open</h2>
- <p style="max-width:44em">Each default is what is built or planned until an answer says otherwise. Two have no default. Question 16, what lights the portal, is an assumption that slice 2 is being built on. Answered questions are marked in green with the message that settled them.</p>
+ <h2>32 questions: 5 answered, 27 open</h2>
+ <p style="max-width:44em">Each default is what is built or planned until an answer says otherwise. Two have no default. Question 16, what lights the portal, is an assumption that slice 2 is built on. Answered questions are marked in green with the message that settled them.</p>
  <div class="qs">{q_html}</div>
 </div></section>
 </body></html>
