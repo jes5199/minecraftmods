@@ -1,5 +1,7 @@
 package io.github.jes5199.themock;
 
+import java.util.function.Supplier;
+
 import org.slf4j.Logger;
 
 import com.mojang.logging.LogUtils;
@@ -7,6 +9,7 @@ import com.mojang.logging.LogUtils;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnPlacementTypes;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -19,6 +22,8 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
@@ -26,6 +31,7 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 /**
  * The Mock: a purple dimension of floating islands, reached through a frame of crying obsidian
@@ -44,6 +50,17 @@ public class TheMock {
     public static final DeferredHolder<EntityType<?>, EntityType<Mockerman>> MOCKERMAN = ENTITIES.registerEntityType("mockerman",
             Mockerman::new, MobCategory.MONSTER,
             builder -> builder.sized(0.6F, 2.9F).eyeHeight(2.55F).passengerAttachments(2.80625F).clientTrackingRange(8));
+
+    /** Drawn and tracked like the Ender Dragon: 16 blocks wide, 8 tall, and never burns. */
+    public static final DeferredHolder<EntityType<?>, EntityType<MockerDragon>> MOCKER_DRAGON = ENTITIES.registerEntityType("mocker_dragon",
+            MockerDragon::new, MobCategory.MONSTER,
+            builder -> builder.fireImmune().sized(16.0F, 8.0F).clientTrackingRange(10));
+
+    public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, MODID);
+
+    /** Saved with the Mock: whether its dragon is waiting to appear, alive, or beaten. */
+    public static final Supplier<AttachmentType<MockerDragonFight.State>> DRAGON_FIGHT = ATTACHMENTS.register("dragon_fight",
+            () -> AttachmentType.builder(() -> MockerDragonFight.State.NEW).serialize(MockerDragonFight.State.CODEC).build());
 
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MODID);
 
@@ -66,6 +83,8 @@ public class TheMock {
         BLOCKS.register(modBus);
         ENTITIES.register(modBus);
         ITEMS.register(modBus);
+        ATTACHMENTS.register(modBus);
+        NeoForge.EVENT_BUS.addListener(MockerDragonFight::onLevelTick);
         GameTests.register(modBus);
         modBus.addListener(this::addAttributes);
         modBus.addListener(this::addToCreativeTabs);
@@ -74,6 +93,7 @@ public class TheMock {
 
     private void addAttributes(EntityAttributeCreationEvent event) {
         event.put(MOCKERMAN.get(), Mockerman.createAttributes().build());
+        event.put(MOCKER_DRAGON.get(), EnderDragon.createAttributes().build());
     }
 
     /** Mockermen appear on the ground in any light, as Endermen do in the End. The Mock's biome asks for them. */

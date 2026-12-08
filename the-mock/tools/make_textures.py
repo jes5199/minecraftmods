@@ -26,6 +26,8 @@ EGG = ASSETS / "item/mockerman_spawn_egg.png"
 EYE_OF_MOCKER = ASSETS / "item/eye_of_mocker.png"
 MOCK_STONE = ASSETS / "block/mock_stone.png"
 MOCK_PORTAL = ASSETS / "block/mock_portal.png"
+DRAGON = ASSETS / "entity/mocker_dragon/mocker_dragon.png"
+DRAGON_EYES = ASSETS / "entity/mocker_dragon/mocker_dragon_eyes.png"
 
 SEED = 21742
 CLEAR = (0, 0, 0, 0)
@@ -233,6 +235,69 @@ def mock_portal():
     return image
 
 
+# The Ender Dragon's boxes, which the Mocker Dragon shares: name -> (u, v, width, height, depth)
+# in the 256x256 picture, and which of the dragon's colours the box is painted in.
+DRAGON_HIDE = (30, 52, 160)
+DRAGON_BELLY = (92, 58, 170)
+DRAGON_WING = (120, 70, 200)
+DRAGON_SPINE = (150, 235, 255)
+DRAGON_HEAD_BOX = (112, 30, 16, 16, 16)
+DRAGON_BOXES = [
+    ((0, 0, 24, 24, 64), DRAGON_HIDE),        # body
+    ((0, 0, 16, 32, 16), DRAGON_HIDE),        # hind leg, painted over the body's corner as in the model
+    ((196, 0, 12, 32, 12), DRAGON_HIDE),      # hind leg, lower part
+    ((112, 0, 18, 6, 24), DRAGON_BELLY),      # hind foot
+    ((112, 104, 8, 24, 8), DRAGON_HIDE),      # front leg
+    ((226, 138, 6, 24, 6), DRAGON_HIDE),      # front leg, lower part
+    ((144, 104, 8, 4, 16), DRAGON_BELLY),     # front foot
+    ((192, 104, 10, 10, 10), DRAGON_HIDE),    # each piece of the neck and tail
+    (DRAGON_HEAD_BOX, DRAGON_HIDE),           # head
+    ((176, 44, 12, 5, 16), DRAGON_HIDE),      # upper lip
+    ((176, 65, 12, 4, 16), DRAGON_BELLY),     # jaw
+    ((112, 88, 56, 8, 8), DRAGON_HIDE),       # wing bone
+    ((112, 136, 56, 4, 4), DRAGON_HIDE),      # wing tip bone
+    ((-56, 88, 56, 0, 56), DRAGON_WING),      # wing skin
+    ((-56, 144, 56, 0, 56), DRAGON_WING),     # wing tip skin
+    ((220, 53, 2, 6, 12), DRAGON_SPINE),      # spines on the back
+    ((48, 0, 2, 4, 6), DRAGON_SPINE),         # spines on the neck and tail
+    ((0, 0, 2, 4, 6), DRAGON_SPINE),          # the two on the head
+    ((112, 0, 2, 2, 4), (8, 14, 60)),         # nostrils
+]
+
+
+def mocker_dragon():
+    """The Mocker Dragon's skin: blue hide, purple wings and belly, pale spines."""
+    rng = random.Random(SEED + 3)
+    image = Image.new("RGBA", (256, 256), CLEAR)
+    # Under everything, plain hide, so no part of the model can show a hole.
+    for y in range(256):
+        for x in range(256):
+            image.putpixel((x, y), shade(DRAGON_HIDE, 0.8 * rng.uniform(0.9, 1.1)) + (255,))
+    for box, colour in DRAGON_BOXES:
+        for side, (x, y, w, h) in faces(box).items():
+            for py in range(max(0, y), min(256, y + h)):
+                for px in range(max(0, x), min(256, x + w)):
+                    # Scales: every fourth row and column a little darker.
+                    scale = 0.86 if (px % 4 == 0 or py % 4 == 0) else 1.0
+                    image.putpixel((px, py), shade(colour, SHADE[side] * scale * rng.uniform(0.9, 1.1)) + (255,))
+    # Dark sockets on the front of the head, behind where the eyes glow.
+    for px, py in dragon_eye_pixels():
+        image.putpixel((px, py), (8, 14, 60, 255))
+    return image
+
+
+def dragon_eye_pixels():
+    fx, fy, _, _ = faces(DRAGON_HEAD_BOX)["front"]
+    return [(fx + dx, fy + dy) for dy in (4, 5) for dx in (1, 2, 3, 4, 11, 12, 13, 14)]
+
+
+def mocker_dragon_eyes():
+    image = Image.new("RGBA", (256, 256), CLEAR)
+    for px, py in dragon_eye_pixels():
+        image.putpixel((px, py), EYE_MIDDLE if py % 2 == 0 else EYE_EDGE)
+    return image
+
+
 def enlarge(image, times):
     return image.resize((image.width * times, image.height * times), Image.NEAREST)
 
@@ -263,7 +328,8 @@ def front_view(skin, glow):
 
 def main(arguments):
     textures = {MOCKERMAN: mockerman(), EYES: eyes(), PEARL: pearl(), EGG: egg(), EYE_OF_MOCKER: eye_of_mocker(),
-                MOCK_STONE: mock_stone(), MOCK_PORTAL: mock_portal()}
+                MOCK_STONE: mock_stone(), MOCK_PORTAL: mock_portal(),
+                DRAGON: mocker_dragon(), DRAGON_EYES: mocker_dragon_eyes()}
     for path, image in textures.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         image.save(path, optimize=False)
@@ -280,6 +346,7 @@ def main(arguments):
             "eye_of_mocker.png": enlarge(textures[EYE_OF_MOCKER], 16),
             "mock_stone.png": enlarge(textures[MOCK_STONE], 16),
             "mock_portal.png": enlarge(textures[MOCK_PORTAL], 16),
+            "mocker_dragon_texture.png": enlarge(Image.alpha_composite(textures[DRAGON], textures[DRAGON_EYES]), 3),
         }
         for name, image in previews.items():
             image.save(folder / name)

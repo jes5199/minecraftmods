@@ -45,6 +45,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
+import net.minecraft.world.entity.player.Player;
+import java.util.ArrayList;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
@@ -86,6 +91,9 @@ public final class GameTests {
         test("the_mock_is_made_of_mock_stone_and_home_to_mockermen", GameTests::theMockIsMadeOfMockStoneAndHomeToMockermen);
         // The test server runs ticks as fast as it can, and the Mock's land takes real time to make.
         test("the_portal_leads_to_the_mock_and_back", 12000, GameTests::thePortalLeadsToTheMockAndBack);
+        test("a_beaten_mocker_dragon_drops_two_pearls_and_one_in_ten_a_third", 12000, GameTests::aBeatenMockerDragonDropsTwoPearlsAndOneInTenAThird);
+        test("pearls_hang_in_the_air_when_a_dragon_dies_over_nothing", 12000, GameTests::pearlsHangInTheAirWhenADragonDiesOverNothing);
+        test("one_mocker_dragon_waits_in_the_middle_and_can_be_called_back", 12000, GameTests::oneMockerDragonWaitsInTheMiddleAndCanBeCalledBack);
     }
 
     private GameTests() {
@@ -611,5 +619,219 @@ public final class GameTests {
         helper.assertTrue(same(mockerman.getAttributeValue(Attributes.ATTACK_DAMAGE), enderman.getAttributeValue(Attributes.ATTACK_DAMAGE)),
                 "A Mockerman hits for " + mockerman.getAttributeValue(Attributes.ATTACK_DAMAGE));
         helper.succeed();
+    }
+
+    // The Mocker Dragon. These tests happen in the Mock itself, far from each other.
+
+    /** How many Mocker pearls lie in a box, counting every pearl in every pile. */
+    private static int pearlsIn(ServerLevel level, AABB box) {
+        int pearls = 0;
+        for (ItemEntity pile : level.getEntitiesOfClass(ItemEntity.class, box)) {
+            if (pile.getItem().is(TheMock.MOCKER_PEARL.get())) {
+                pearls += pile.getItem().getCount();
+            }
+        }
+        return pearls;
+    }
+
+    /** A dragon that can't move or think, already out of health, so that it dies where it is. */
+    private static MockerDragon dyingDragon(ServerLevel level, double x, double y, double z) {
+        MockerDragon dragon = new MockerDragon(TheMock.MOCKER_DRAGON.get(), level);
+        dragon.setNoAi(true);
+        dragon.setPos(x, y, z);
+        level.addFreshEntity(dragon);
+        dragon.setHealth(0.0F);
+        return dragon;
+    }
+
+    private static void clearAway(ServerLevel level, AABB box) {
+        for (Entity entity : level.getEntitiesOfClass(Entity.class, box, entity -> !(entity instanceof Player))) {
+            entity.discard();
+        }
+    }
+
+    /** A player uses one Mocker pearl on a block of some level. Returns how many are left in the hand. */
+    private static int pearlsLeftAfterUse(ServerLevel level, BlockPos pos) {
+        FakePlayer player = FakePlayerFactory.getMinecraft(level);
+        ItemStack pearl = new ItemStack(TheMock.MOCKER_PEARL.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, pearl);
+        pearl.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false)));
+        int left = player.getItemInHand(InteractionHand.MAIN_HAND).getCount();
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        return left;
+    }
+
+    /**
+     * "if you beat the Mocker Dragon you get two pearls, or a 10% chance to get three". 300
+     * dragons die over a floor. Every one leaves 2 pearls, and about 30 of them a third.
+     */
+    private static void aBeatenMockerDragonDropsTwoPearlsAndOneInTenAThird(GameTestHelper helper) {
+        ServerLevel mock = theMock(helper);
+        helper.assertTrue(TheMock.MOCK_STONE.get().defaultBlockState().is(BlockTags.DRAGON_IMMUNE), "A dragon can break Mock Stone");
+        helper.assertFalse(Blocks.STONE.defaultBlockState().is(BlockTags.DRAGON_IMMUNE), "A dragon can't break stone either, so the check on Mock Stone proves nothing");
+        int dragons = 300;
+        int chunk = 3000;
+        int floor = 150;
+        BlockPos middle = new BlockPos(chunk * 16 + 8, floor, chunk * 16 + 8);
+        AABB box = new AABB(middle).inflate(7.0, 0.0, 7.0).expandTowards(0.0, 80.0, 0.0);
+        mock.setChunkForced(chunk, chunk, true);
+        // 0: waiting for the land to be made. 1: the dragons are dying. 2: they are gone. 3: counted.
+        int[] stage = {0};
+        int[] gone = {0};
+        int[] ticks = {0};
+        List<MockerDragon> herd = new ArrayList<>();
+        helper.onEachTick(() -> {
+            ticks[0]++;
+            if (stage[0] == 0 && mock.isPositionEntityTicking(middle)) {
+                for (BlockPos at : BlockPos.betweenClosed(middle.offset(-7, 0, -7), middle.offset(7, 70, 7))) {
+                    mock.setBlock(at, (at.getY() == floor ? TheMock.MOCK_STONE.get() : Blocks.AIR).defaultBlockState(), Block.UPDATE_CLIENTS);
+                }
+                clearAway(mock, box);
+                helper.assertTrue(pearlsIn(mock, box) == 0, "There were pearls on the floor before any dragon died");
+                for (int i = 0; i < dragons; i++) {
+                    herd.add(dyingDragon(mock, middle.getX() + 0.5, floor + 20, middle.getZ() + 0.5));
+                }
+                helper.assertTrue(herd.get(0) instanceof EnderDragon && herd.get(0).getMaxHealth() == 200.0F,
+                        "A Mocker Dragon should be an Ender Dragon with its 200 health; it has " + herd.get(0).getMaxHealth());
+                helper.assertTrue(pearlsIn(mock, box) == 0, "A dragon dropped its pearls before it had finished dying");
+                stage[0] = 1;
+            } else if (stage[0] == 1 && herd.stream().allMatch(Entity::isRemoved)) {
+                gone[0] = ticks[0];
+                stage[0] = 2;
+            } else if (stage[0] == 2 && ticks[0] >= gone[0] + 60) {
+                int pearls = pearlsIn(mock, box);
+                int thirds = pearls - dragons * MockerDragonRules.PEARLS;
+                boolean fell = mock.getEntitiesOfClass(ItemEntity.class, box).stream().allMatch(pile -> !pile.isNoGravity() && pile.getY() < floor + 3);
+                TheMock.LOGGER.info("{} Mocker Dragons dropped {} Mocker pearls: 2 each and {} thirds", dragons, pearls, thirds);
+                clearAway(mock, box);
+                mock.setChunkForced(chunk, chunk, false);
+                helper.assertTrue(thirds >= 10 && thirds <= 55,
+                        dragons + " Mocker Dragons dropped " + pearls + " Mocker pearls. 2 each and a third from one in ten would be about " + (dragons * 2 + dragons / 10));
+                helper.assertTrue(fell, "Over a floor the pearls should fall onto it, and some hung in the air");
+                stage[0] = 3;
+            }
+        });
+        helper.succeedWhen(() -> helper.assertTrue(stage[0] == 3, "After " + ticks[0] + " ticks the dragons' pearls weren't counted: stage " + stage[0]
+                + ", " + herd.stream().filter(dragon -> !dragon.isRemoved()).count() + " dragons left"));
+    }
+
+    /**
+     * The Mock is islands in the air. A dragon that dies with nothing under it leaves its pearls
+     * hanging where it was, and they don't fall out of the world.
+     */
+    private static void pearlsHangInTheAirWhenADragonDiesOverNothing(GameTestHelper helper) {
+        ServerLevel mock = theMock(helper);
+        int chunk = 3100;
+        BlockPos middle = new BlockPos(chunk * 16 + 8, 120, chunk * 16 + 8);
+        AABB box = new AABB(middle).inflate(7.0, 60.0, 7.0);
+        mock.setChunkForced(chunk, chunk, true);
+        int[] stage = {0};
+        int[] gone = {0};
+        int[] ticks = {0};
+        MockerDragon[] dragon = {null};
+        helper.onEachTick(() -> {
+            ticks[0]++;
+            if (stage[0] == 0 && mock.isPositionEntityTicking(middle)) {
+                for (BlockPos at : BlockPos.betweenClosed(middle.getX() - 2, mock.getMinY(), middle.getZ() - 2, middle.getX() + 2, 200, middle.getZ() + 2)) {
+                    mock.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                }
+                clearAway(mock, box);
+                dragon[0] = dyingDragon(mock, middle.getX() + 0.5, middle.getY(), middle.getZ() + 0.5);
+                stage[0] = 1;
+            } else if (stage[0] == 1 && dragon[0].isRemoved()) {
+                gone[0] = ticks[0];
+                stage[0] = 2;
+            } else if (stage[0] == 2 && ticks[0] >= gone[0] + 100) {
+                List<ItemEntity> piles = mock.getEntitiesOfClass(ItemEntity.class, box);
+                int pearls = pearlsIn(mock, box);
+                String found = piles.stream().map(pile -> pile.getItem() + " at height " + pile.getY()).toList().toString();
+                clearAway(mock, box);
+                mock.setChunkForced(chunk, chunk, false);
+                helper.assertTrue(pearls == 2 || pearls == 3, "5 seconds after a dragon died over nothing there are " + pearls + " pearls near where it died: " + found);
+                helper.assertTrue(piles.size() == 1 && piles.get(0).isNoGravity() && Math.abs(piles.get(0).getY() - dragon[0].getY()) < 1.0,
+                        "The pearls should hang where the dragon died, at height " + dragon[0].getY() + ": " + found);
+                stage[0] = 3;
+            }
+        });
+        helper.succeedWhen(() -> helper.assertTrue(stage[0] == 3, "After " + ticks[0] + " ticks the dragon over nothing hadn't finished: stage " + stage[0]));
+    }
+
+    /**
+     * The Mock's own dragon. None is there until the middle of the Mock wakes; then exactly one
+     * appears over it. A player's blow to the head sends it to its death, it leaves its pearls,
+     * and no other comes. A Mocker pearl used on Mock Stone in the middle calls it back, once.
+     */
+    private static void oneMockerDragonWaitsInTheMiddleAndCanBeCalledBack(GameTestHelper helper) {
+        ServerLevel mock = theMock(helper);
+        helper.assertTrue(MockerDragonFight.state(mock).at() == MockerDragonRules.Stage.WAITING,
+                "Before anyone has been to the middle of the Mock, its dragon is " + MockerDragonFight.state(mock).at());
+        AABB sky = new AABB(-200.0, mock.getMinY(), -200.0, 200.0, mock.getMinY() + mock.getHeight() + 100.0, 200.0);
+        mock.setChunkForced(0, 0, true);
+        // 0: waiting for the dragon. 1: it is dying. 2: it is gone. 3: called back, waiting. 4: done.
+        int[] stage = {0};
+        int[] gone = {0};
+        int[] ticks = {0};
+        MockerDragon[] dragon = {null};
+        String[] first = {""};
+        BlockPos[] ground = {null};
+        helper.onEachTick(() -> {
+            ticks[0]++;
+            MockerDragonFight.State fight = MockerDragonFight.state(mock);
+            if (stage[0] == 0 && fight.at() == MockerDragonRules.Stage.FIGHTING && mock.getEntity(fight.dragonId().orElseThrow()) instanceof MockerDragon found) {
+                dragon[0] = found;
+                first[0] = fight.dragon();
+                ground[0] = MockerDragonFight.middleGround(mock).below();
+                int here = mock.getEntitiesOfClass(MockerDragon.class, sky).size();
+                helper.assertTrue(here == 1, here + " Mocker Dragons appeared, not one");
+                helper.assertTrue(Math.abs(found.getX()) < 32 && Math.abs(found.getZ()) < 32 && found.getY() > ground[0].getY() + 10,
+                        "The dragon appeared at " + found.position() + ", not over the middle of the Mock, where the ground is at " + ground[0].toShortString());
+                helper.assertTrue(mock.getBlockState(ground[0]).is(TheMock.MOCK_STONE.get()), "The ground in the middle of the Mock is " + mock.getBlockState(ground[0]));
+                helper.assertTrue(pearlsLeftAfterUse(mock, ground[0]) == 1 && MockerDragonFight.state(mock).at() == MockerDragonRules.Stage.FIGHTING,
+                        "A pearl used in the middle while the dragon lives was used up, or called a second dragon");
+
+                helper.assertTrue(found.getPhaseManager().getCurrentPhase().getPhase() != EnderDragonPhase.DYING, "The dragon was dying before it was hit");
+                found.hurt(mock, found.head, mock.damageSources().playerAttack(FakePlayerFactory.getMinecraft(mock)), 1000.0F);
+                helper.assertTrue(found.getPhaseManager().getCurrentPhase().getPhase() == EnderDragonPhase.DYING && found.isAlive(),
+                        "A killing blow from a player should send the dragon off to die. It is " + found.getPhaseManager().getCurrentPhase().getPhase()
+                                + " with " + found.getHealth() + " health");
+                helper.assertTrue(MockerDragonFight.state(mock).at() == MockerDragonRules.Stage.FIGHTING && pearlsIn(mock, sky) == 0,
+                        "The dragon paid out before it had finished dying");
+                // An Ender Dragon flies to the middle and loses the last of its health there. This one is already there.
+                found.setHealth(0.0F);
+                stage[0] = 1;
+            } else if (stage[0] == 1 && dragon[0].isRemoved()) {
+                helper.assertTrue(fight.at() == MockerDragonRules.Stage.BEATEN, "The dragon is dead and the Mock says its dragon is " + fight.at());
+                gone[0] = ticks[0];
+                stage[0] = 2;
+            } else if (stage[0] == 2 && ticks[0] >= gone[0] + 100) {
+                int pearls = pearlsIn(mock, sky);
+                helper.assertTrue(pearls == 2 || pearls == 3, "The Mock's dragon left " + pearls + " pearls");
+                helper.assertTrue(fight.at() == MockerDragonRules.Stage.BEATEN && mock.getEntitiesOfClass(MockerDragon.class, sky).isEmpty(),
+                        "5 seconds after the dragon was beaten another had come without being called");
+                clearAway(mock, sky);
+
+                BlockPos far = new BlockPos(12, ground[0].getY() + 150, 12);
+                mock.setBlock(far, TheMock.MOCK_STONE.get().defaultBlockState(), Block.UPDATE_ALL);
+                int kept = pearlsLeftAfterUse(mock, far);
+                mock.setBlock(far, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                helper.assertTrue(kept == 1 && MockerDragonFight.state(mock).at() == MockerDragonRules.Stage.BEATEN, "A pearl used 17 blocks from the middle called the dragon");
+
+                helper.assertTrue(pearlsLeftAfterUse(mock, ground[0]) == 0, "Calling the dragon back didn't use up the pearl");
+                helper.assertTrue(MockerDragonFight.state(mock).at() == MockerDragonRules.Stage.WAITING, "A pearl used in the middle didn't call the dragon back");
+                helper.assertTrue(pearlsLeftAfterUse(mock, ground[0]) == 1, "A second pearl was used up while the dragon was already on its way");
+                stage[0] = 3;
+            } else if (stage[0] == 3 && fight.at() == MockerDragonRules.Stage.FIGHTING && mock.getEntity(fight.dragonId().orElseThrow()) instanceof MockerDragon second) {
+                int here = mock.getEntitiesOfClass(MockerDragon.class, sky).size();
+                helper.assertTrue(here == 1 && !fight.dragon().equals(first[0]), "Called back, " + here + " dragons came, and the Mock's dragon is " + fight.dragon());
+                // Tidy up as the /kill command would: the dragon is gone, with no pearls.
+                second.kill(mock);
+                helper.assertTrue(MockerDragonFight.state(mock).at() == MockerDragonRules.Stage.BEATEN && pearlsIn(mock, sky) == 0,
+                        "A dragon removed by /kill should end the fight and leave no pearls");
+                mock.setChunkForced(0, 0, false);
+                stage[0] = 4;
+            }
+        });
+        helper.succeedWhen(() -> helper.assertTrue(stage[0] == 4, "After " + ticks[0] + " ticks the fight in the middle of the Mock had got to stage " + stage[0]
+                + ", and the Mock says its dragon is " + MockerDragonFight.state(mock).at()));
     }
 }
