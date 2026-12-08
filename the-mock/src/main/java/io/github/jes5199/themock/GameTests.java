@@ -84,7 +84,8 @@ public final class GameTests {
         test("the_portal_goes_out_when_its_frame_breaks", GameTests::thePortalGoesOutWhenItsFrameBreaks);
         test("a_frame_in_the_nether_does_not_light", GameTests::aFrameInTheNetherDoesNotLight);
         test("the_mock_is_made_of_mock_stone_and_home_to_mockermen", GameTests::theMockIsMadeOfMockStoneAndHomeToMockermen);
-        test("the_portal_leads_to_the_mock_and_back", 400, GameTests::thePortalLeadsToTheMockAndBack);
+        // The test server runs ticks as fast as it can, and the Mock's land takes real time to make.
+        test("the_portal_leads_to_the_mock_and_back", 12000, GameTests::thePortalLeadsToTheMockAndBack);
     }
 
     private GameTests() {
