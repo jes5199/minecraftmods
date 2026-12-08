@@ -3,6 +3,9 @@
 A running record of what jes has decided about this mod, what is still open, and what is built.
 Every rule is quoted exactly as jes wrote it, with the id of the Telegram message it came from.
 
+The same notes, with diagrams and pictures, are a page at https://claude.ai/artifact/9TjqkXcG5fZ2ypS8R8FacH
+(private to jes). `tools/make_design_page.py` builds it. Keep the two in step.
+
 ## Rules from jes
 
 | Id | Rule, in jes's words |
