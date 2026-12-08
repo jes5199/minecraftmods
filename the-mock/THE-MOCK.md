@@ -42,6 +42,10 @@ The portal diagram from tg 21749, exactly as typed:
 | tg 21825 | "the existing stronghold" |
 | tg 21826 | "and yes to mocker dragon" |
 | tg 21828 | "you shouldn't have to mine them - you should be able to use the eyes on the existing franes" (his spelling; franes means frames) |
+| tg 21832 | "the corners are purple frames that hold eyes of mocker. this changes the way strongholds are generated" |
+| tg 21833 | "correct: you must go through the Mock to reach the End" |
+| tg 21834 | "there should be two new crafting recipes: 1. obsidian slabs 2. crying obsidian from 3 obsidian slabs on top of each other" |
+| tg 21838 | "the eye of mocker is displayed with a weird aspect ratio in the artifact" (about the page, not the mod; fixed, see below) |
 
 The End portal diagram from tg 21761, exactly as typed:
 
@@ -62,10 +66,12 @@ o   o
 - **The Sift** is another place. A portal to the Mock can only be made there, and only works there (21748, 21782). jes says it is part of the unmodded game (21781). It is not in the version this mod is built for: see below.
 - **Until the Sift exists**, you get to the Mock from the Overworld (21787).
 - **The portal** is a frame of crying obsidian in the shape of the diagram. The dots may be normal obsidian (21749).
-- **A new End portal** can be made in the Overworld: a ring 5 by 5 with eyes of ender along the sides and an **eye of mocker** at each corner (21761).
+- **A new End portal** in the Overworld: a ring 5 by 5 with eyes of ender along the sides and an **eye of mocker** at each corner (21761). It is the stronghold's own portal with 4 new corner frames (21825, 21832).
 - **An eye of mocker** is its own item, crafted from a Mocker pearl and blaze powder in any arrangement, as an eye of ender is from an ender pearl (21770).
-- **"The portal stands up like a normal portal"** (21771). This came straight after the End portal rules, so it was read as being about the new End portal. That is now doubted: it was probably about the portal to the Mock, which stands upright. Waiting for jes's yes.
-- **"You place the eyes on other blocks on end portal frames"** (21808). Our reading, not jes's words, put to him and waiting for his yes: the new End portal is the stronghold's own portal, lying flat. The stronghold's portal is 12 frames around a square 5 by 5 with no frames at the corners, which matches the 12 "o" places of his drawing exactly. Eyes of Ender go into its 12 frames as usual. An eye of mocker is placed as a block at each of the 4 empty corners: those are the "other blocks". This replaces the earlier reading, that the ring was 16 frames.
+- **"The portal stands up like a normal portal"** (21771). This came straight after the End portal rules, so it was first read as being about the new End portal. It is about the portal to the Mock, which stands upright. The End portal is the stronghold's, which lies flat.
+- **"You place the eyes on other blocks on end portal frames"** (21808), and **"the corners are purple frames that hold eyes of mocker. this changes the way strongholds are generated"** (21832). The new End portal is the stronghold's own portal, lying flat. Its 12 frames take Eyes of Ender as always. The mod adds a new block, a purple frame that holds an eye of mocker, and strongholds are generated with one at each of the 4 corners. That makes a ring of 16 frames.
+- **"You must go through the Mock to reach the End"** (21833). All 16 eyes are needed to open the portal. 12 Eyes of Ender alone no longer open it. Confirmed by jes.
+- **Obsidian slabs** (21834): two new crafting recipes, "obsidian slabs" and "crying obsidian from 3 obsidian slabs on top of each other". Assumed to belong to this mod. See "Obsidian slabs" below.
 - **The frames are "in the cave structure"** (21823), which is **"the existing stronghold"** (21825). You don't mine them: "you should be able to use the eyes on the existing franes" (21828). This answers question 33.
 - **Yes to the Mocker Dragon** (21826): slice 3 has jes's go.
 
@@ -131,7 +137,7 @@ So for now the portal to the Mock works in the Overworld. Where it works is one 
 code, `MockPortalRules.PORTAL_WORKS_IN`. When the Sift is released, changing that one line moves
 the portal to the Sift, as jes's rule says (21748, 21782).
 
-## The new End portal: best reading
+## The new End portal: settled by jes
 
 This diagram is regular, so the shape is not in doubt: a ring 5 by 5 around a middle 3 by 3.
 `M` is an eye of mocker, `e` is an eye of ender, `·` is the middle.
@@ -148,19 +154,22 @@ That is 12 eyes of ender and 4 eyes of mocker. The stronghold's portal in the ga
 ring without the corners, lying flat: 12 frames, which match the 12 `e` places exactly. The frames
 are the stronghold's own (21825), used where they stand (21828).
 
-The reading now, ours and not jes's words, put to him and waiting for his yes: the new End portal
-is the stronghold's portal, lying flat, so the diagram is the view from above. Eyes of Ender go in
-its 12 frames as usual. An eye of mocker is placed as a block at each of the 4 empty corners
-("on other blocks", 21808). The earlier reading, an upright ring of 16 frames, is set aside.
-What is uncertain is in the open questions: whether this reading is right (26, 27), and what the
-4 eyes of mocker change (36).
+Settled by jes (21808, 21825, 21828, 21832, 21833): the new End portal is the stronghold's
+portal, lying flat, so the diagram is the view from above. Eyes of Ender go in its 12 frames as
+always. The mod adds a new block, a purple frame that holds an eye of mocker. Strongholds are
+generated with one purple frame at each of the 4 corners, which makes a ring of 16. All 16 eyes
+are needed to open the portal: "you must go through the Mock to reach the End" (21833).
+
+Still open: strongholds that were generated before the mod was added have no purple frames
+(question 37). Nothing of the portal is built yet.
 
 ## Slices
 
 1. **The Mockerman** (built, see below): the mob, its spawn egg, and the Mocker pearl.
 2. **The portal and the Mock dimension** (built, see below): the portal works from the Overworld until the Sift exists. Natural spawning and looks are unverified.
-3. **The Mocker Dragon**: in progress. jes said go (21826). It is being built on the defaults of questions 22 to 25. Nothing of it is built yet.
-4. **The new End portal**: after the dragon. The eye of mocker is built. Nothing of the portal itself is built. It waits for jes's yes to the flat reading, and for him to say go.
+3. **The Mocker Dragon** (built, see below), on the defaults of questions 22 to 25. Nobody has seen it in a game window.
+4. **Obsidian slabs**: built. The slab and its two recipes (21834).
+5. **The new End portal**: after the slabs. Purple frames at the corners of the stronghold's portal, and all 16 eyes needed. The eye of mocker is built. Nothing of the portal itself is built.
 
 ## Slice 1 as built
 
@@ -224,6 +233,67 @@ NOT verified:
 
 The Mocker Dragon and the new End portal are not part of this slice.
 
+## Slice 3 as built: the Mocker Dragon
+
+33 unit tests and 16 game tests pass in CI (run 47992122289).
+
+From jes:
+
+- Beating the Mocker Dragon gives 2 Mocker pearls, or 3 pearls 1 time in 10 (21747).
+- jes said go on the dragon (21826).
+
+Chosen without jes. Every one of these is ASSUMED, and changes if jes says otherwise:
+
+- It is an Ender Dragon in every way but its colours and what it leaves: the same shape, 200 health, flying, attacks, and the same 200 ticks of dying (question 24).
+- There is one dragon, over the middle of the Mock (x 0, z 0). It appears 40 blocks over the ground when someone first comes near. If the middle has no land, a round floor of Mock Stone 17 blocks across is built there at height 96 (question 22).
+- The pearls drop where the dragon finishes dying. If there is nothing but air beneath, the pearls hang in the air there and don't fall out of the world (question 25).
+- After it is beaten no other dragon comes by itself. Using a Mocker pearl on Mock Stone within 8 blocks of the middle calls it back, and uses up the pearl. It pays out every time. A pearl used while the dragon lives, or farther from the middle, does nothing and is kept (question 23).
+- The /kill command removes the dragon with no pearls, and counts as the fight ended.
+- Dragons can't break Mock Stone or the portal to the Mock.
+- Its skin is its own picture, 256 by 256, drawn by the script: blue hide, purple wings and belly, pale spines, glowing eyes.
+
+Found and fixed on the way. In this version of the game a block only counts as land, for the game's record of how high the ground is, if it is listed in a tag. Mock Stone wasn't listed, so the game thought the Mock had no ground: the record said -64 where the land topped out at 188. A dragon steers by that record, so it would have flown to the bottom of the world to land and to die. Fixed by adding Mock Stone to the tag, and a test now checks that the record agrees with the blocks. This also affected slice 2: a portal built on arrival now finds the ground by reading the blocks themselves.
+
+Tested in CI on a real server, each with a control:
+
+- 300 dragons die over a floor. Every one leaves 2 pearls, and between 27 and 35 of them left a third in the runs so far (the test accepts 10 to 55; one in ten would be 30). Control: no pearls lie there before, none drop before a dragon has finished dying, and the pearls fall to the floor.
+- A dragon dies with nothing under it. It leaves one pile of 2 or 3 pearls hanging at the height it died. Control: over a floor, in the test above, the pearls fall.
+- The Mock's own dragon. None is there before the middle of the Mock wakes. Then exactly one appears over it. A pearl used in the middle while it lives is kept. A player's blow to the head puts it in its dying phase with health left, and it pays nothing until it has finished dying. Then it leaves 2 or 3 pearls, and 5 seconds later no second dragon has come. A pearl used 17 blocks from the middle doesn't call it. A pearl used in the middle does, and is used up. A second pearl is kept. Exactly one new dragon comes. Removed with /kill, it leaves no pearls and the fight is over.
+- The game's record of heights agrees with the blocks in the middle of the Mock, and the game counts Mock Stone as land and as a block dragons can't break. Control: it doesn't count the portal's surface as land, and dragons can break plain stone.
+
+Seen to fail (run 47991571858, on a throwaway branch since deleted): with three rules broken on purpose, "always 2 pearls", "the dragon returns uncalled" and "there is always ground below", all three in-game tests and two unit tests failed. The check on the record of heights has not itself been seen to fail as a test, but the same lookup was logged returning -64 before the fix.
+
+NOT verified:
+
+- Nobody has seen the dragon in a game window: its skin, where its eyes sit, or whether it draws at all.
+- It has no boss bar and no music.
+- As it dies it does not dissolve or throw rays of light as the Ender Dragon does. It just vanishes.
+- No real fight has been played. The test stands the dragon still for its death, where a real one flies to the middle first.
+- Its flying over floating islands has never been watched. It steers by the height of the land.
+- Where the fight has got to is saved with the world, but saving and loading again has not been tested.
+
+## Obsidian slabs: built
+
+jes (21834): "there should be two new crafting recipes: 1. obsidian slabs 2. crying obsidian from
+3 obsidian slabs on top of each other". Everything below is ASSUMED: it is boss-clod's reading and
+ours, and that the recipes belong to this mod is assumed too.
+
+- A new block, the obsidian slab. The unmodded game has none.
+- Recipe 1: 3 obsidian in a row make 6 obsidian slabs, as every other slab is made.
+- Recipe 2: 3 obsidian slabs one above another, in one column of the grid, make 1 crying obsidian.
+- The slab is as hard and as blast-proof as obsidian.
+- The sums: 3 slabs are 1.5 obsidian, so each crying obsidian costs 1.5 obsidian. The 8 crying obsidian of the portal to the Mock cost 12 obsidian.
+- Built and tested (CI run 47992753704: 34 unit tests, 17 in-game tests). The in-game test crafts both recipes, and checks that 2 obsidian, 3 obsidian in a column, 2 slabs, 3 slabs in a row and stone slabs make nothing of ours, with the game's own stone slab recipe as the control. It also checks the slab is as hard and blast-proof as obsidian, needs a diamond pickaxe, is dragon-proof and counts as land. With both recipes broken on purpose the test failed (run 47992963029).
+- The slab is in the creative Building Blocks tab and uses the game's own obsidian picture. A double slab drops 2.
+- Not verified: nobody has seen the slab in a game window. Whether an obsidian slab may stand in for obsidian in a portal frame was not asked; it may not.
+
+## The design page
+
+jes (21838): "the eye of mocker is displayed with a weird aspect ratio in the artifact". The
+page's pictures had a fixed height and a width that followed the column, so in a wide column they
+were stretched. Fixed in `tools/make_design_page.py`: every picture now keeps its own shape, with
+square pixels.
+
 ## Open questions for jes
 
 Each has the default that is built or planned until jes says otherwise.
@@ -263,18 +333,18 @@ Each has the default that is built or planned until jes says otherwise.
 
 ### The Mocker Dragon
 
-22. Is it in the Mock, and is there only one? **Default: one, in the middle of the Mock, like the Ender Dragon.**
-23. Does it come back, and do you get pearls every time? **Default: it can be summoned again, and pays out every time.**
-24. Is it an Ender Dragon recoloured, or its own shape? **Default: the Ender Dragon's shape, blue and purple.**
-25. Do the pearls drop on the ground or go to the player who won? **Default: they drop where it dies.**
+22. Is it in the Mock, and is there only one? **Assumed, and built: one, over the middle of the Mock, like the Ender Dragon. It appears when someone first comes near.**
+23. Does it come back, and do you get pearls every time? **Assumed, and built: no other comes by itself. A Mocker pearl used on Mock Stone within 8 blocks of the middle calls it back and is used up. It pays out every time.**
+24. Is it an Ender Dragon recoloured, or its own shape? **Assumed, and built: the Ender Dragon's shape and behaviour, in a blue and purple skin of its own.**
+25. Do the pearls drop on the ground or go to the player who won? **Assumed, and built: they drop where it finishes dying. Over empty air they hang there and don't fall out of the world.**
 
 ### The new End portal
 
-26. Does it stand upright or lie flat? **Answered by jes (21771): "like a normal portal". This was read as being about the End portal. That is now doubted: it was probably about the portal to the Mock, and the End portal probably lies flat, as the stronghold's does. Put to jes, waiting for his yes.**
-27. Are the eyes placed as blocks, or put into frame blocks? **Answered by jes (21808): "you place the eyes on other blocks on end portal frames". Our reading, not jes's words, put to him and waiting for his yes: the new End portal is the stronghold's own portal, lying flat. The stronghold's portal is 12 frames around a square 5 by 5 with no frames at the corners, which matches the 12 "o" places of his drawing exactly. Eyes of Ender go into its 12 frames as usual. An eye of mocker is placed as a block at each of the 4 empty corners: those are the "other blocks". This replaces the earlier reading, that the ring was 16 frames.**
+26. Does it stand upright or lie flat? **Answered by jes (21771, 21825): it lies flat. It is the stronghold's own portal. "Stands up like a normal portal" (21771) is about the portal to the Mock.**
+27. Are the eyes placed as blocks, or put into frame blocks? **Answered by jes (21808, 21832): into frames. Eyes of Ender go into the stronghold's 12 frames as always. Eyes of mocker go into 4 new purple frames at the corners.**
 28. Is an eye of mocker the same thing as a Mocker pearl? **Answered by jes (21770): no. It is crafted like an eye of ender, with a Mocker pearl in place of the ender pearl.**
-29. What happens when the ring is complete? **Default: the middle 3 by 3 fills with End portal, and it takes you to the End as usual.**
-30. Does it only work in the Overworld? **Default: yes.**
+29. What happens when the ring is complete? **Default: when all 16 eyes are in, the middle 3 by 3 fills with End portal, and it takes you to the End as usual.**
+30. Does it only work in the Overworld? **Default: it works wherever a stronghold's portal is, which is the Overworld.**
 31. Does an eye of mocker do anything when you use it in the air, the way an eye of ender flies toward a stronghold? **Default: nothing yet.**
 
 ### Other ways to the Mock
@@ -284,14 +354,27 @@ Each has the default that is built or planned until jes says otherwise.
 ### The End portal's frames
 
 33. End portal frames can't be got in survival. How do you get them? **Answered by jes (21825): "the existing stronghold", and (21828) "you shouldn't have to mine them - you should be able to use the eyes on the existing franes" (franes: frames). The frames are the ones in the stronghold already in the game. You don't mine or craft them. You use the eyes on them where they stand.**
-34. A frame in the unmodded game can only hold an Eye of Ender. How does a frame hold an eye of mocker? **Assumed: using an eye of mocker on an empty frame turns it into a new block from the mod, a frame holding an eye of mocker. It looks the same, with a blue eye. If jes says yes to the flat reading in question 27, this question is no longer needed.**
-35. Frames in the unmodded game only lie flat. How do they sit in a ring that stands up? **Assumed: they are stacked with their eyes facing up, not turned to face the opening. Turning them would need the mod's own frame. If jes says yes to the flat reading in question 27, this question is no longer needed.**
-36. What do the 4 eyes of mocker change? **Default: with the mod, the stronghold's portal needs them too. 12 Eyes of Ender alone no longer open it, so the End comes after the Mock. Proposed, put to jes, waiting for his answer.**
+34. A frame in the unmodded game can only hold an Eye of Ender. How does a frame hold an eye of mocker? **Answered by jes (21832): "the corners are purple frames that hold eyes of mocker". The mod adds a new block, a purple frame, and strongholds are generated with one at each of the 4 corners of the portal.**
+35. Frames in the unmodded game only lie flat. How do they sit in a ring that stands up? **Withdrawn. The portal lies flat (question 26), so nothing has to stand up.**
+36. What do the 4 eyes of mocker change? **Answered by jes (21833): "correct: you must go through the Mock to reach the End". All 16 eyes are needed. 12 Eyes of Ender alone no longer open the portal.**
+37. Strongholds generated before the mod was added have no purple frames. What happens there? **Assumed: only newly generated strongholds get them. In an older world the End could then not be reached, so a way to place purple frames may be needed. To be raised with jes when the End portal is built.**
+
+### Obsidian slabs
+
+38. How are obsidian slabs crafted? **Assumed: 3 obsidian in a row make 6 slabs, as every other slab is made.**
+39. What does "3 obsidian slabs on top of each other" make, and how many? **Assumed: 3 slabs one above another in one column of the grid make 1 crying obsidian. That is 1.5 obsidian for each crying obsidian, and 12 obsidian for the 8 crying obsidian of the portal to the Mock.**
+40. How tough is an obsidian slab? **Assumed: as hard and as blast-proof as obsidian.**
+41. Do the slab recipes belong to The Mock? **Assumed: yes.**
+
+### The Mocker Dragon's show
+
+42. Should the dragon have a boss bar, music, and the Ender Dragon's dissolving and rays of light as it dies? **Default: none of these is built yet.**
 
 ## Not checked by a person
 
-Thirteen game tests run on a real server in CI. Seven cover slice 1, each beside the game's own
+Sixteen game tests run on a real server in CI. Seven cover slice 1, each beside the game's own
 version of the same thing: speed, no teleporting, staying put in water, arrows, the pearl's 1 in
-10, the spawn egg, and the eye of mocker's recipe. Six cover slice 2 and are listed under "Slice 2
-as built", with what is not verified. Nobody has yet looked at a Mockerman, Mock Stone, the portal
-or the Mock's sky in a game window, so their looks are unverified.
+10, the spawn egg, and the eye of mocker's recipe. Six cover slice 2 and three cover slice 3. They
+are listed under "Slice 2 as built" and "Slice 3 as built", with what is not verified. Nobody has
+yet looked at a Mockerman, Mock Stone, the portal, the Mock's sky or the Mocker Dragon in a game
+window, so their looks are unverified.
