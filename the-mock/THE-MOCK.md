@@ -106,8 +106,20 @@ build uses (`minecraft_26.3_client.jar`, 34,227 files), without regard to upper 
 The dimension types in 26.3 are `overworld`, `overworld_caves`, `the_nether` and `the_end`. Its 66
 biomes and 51 structures were listed too, and none has a name like it.
 
-So either the Sift arrived in a version newer than 26.3, or it goes by another name in the game's
-files. Until jes says which, the mod can't tell when a player is in the Sift.
+Why: the Sift has been announced but not released. This part was looked up by boss-clod, not
+checked against the game. The fan wiki page https://minecraft.wiki/w/The_Sift, as edited on
+2026-12-07, says it is an upcoming dimension for the unmodded game, revealed with Minecraft
+Dungeons II and "scheduled to release in 2027", and that it "has not appeared in any development
+versions yet". It describes mostly salmon or orange land and a new mob called the blub. It gives
+no name the game's files would use and no way of getting there.
+
+So no version of the game can yet tell the mod that a player is in the Sift. The choices put to
+jes (tg 21785), with no answer yet:
+
+- (a) Build the Mock dimension and the Mocker Dragon now, reached by a command, and add the portal
+  when the real Sift is released. **This is the default.**
+- (b) Make a stand-in Sift of our own.
+- (c) Pause.
 
 ## The new End portal: best reading
 
@@ -175,7 +187,7 @@ Each has the default that is built or planned until jes says otherwise.
 
 ### The Sift
 
-12. What is the Sift: a dimension, a biome, a structure? **jes says it is in the unmodded game (21781). It is not in Minecraft 26.3, which this mod is built for. Which version has it, or what is it called in the game? This still blocks the portal.**
+12. What is the Sift: a dimension, a biome, a structure? **A dimension announced for the unmodded game and not yet released, by the fan wiki. It is not in Minecraft 26.3. What should the mod do until it exists? Default: build the Mock and the Dragon now, reached by a command, and add the portal when the Sift is released.**
 13. How do you get to the Sift? **No default. If it is in the unmodded game, the game decides.**
 
 ### The portal

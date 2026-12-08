@@ -38,7 +38,7 @@ MEANS = [
  ("Mockermen", "are like Endermen, but blue. They never teleport. They move twice as fast as an Enderman.", "21742"),
  ("Mocker pearls", "are a new item. A Mockerman gives one 1 time in 10.", "21744, 21746"),
  ("The Mocker Dragon", "is a boss. Beating it gives 2 Mocker pearls, or 3 pearls 1 time in 10.", "21747"),
- ("The Sift", "is another place. A portal to the Mock can only be made there, and only works there. jes says it is part of the unmodded game. It is not in Minecraft 26.3, the version this mod is built for.", "21748, 21781, 21782"),
+ ("The Sift", "is another place. A portal to the Mock can only be made there, and only works there. jes says it is part of the unmodded game. It has been announced but not released, so it is not in Minecraft 26.3, the version this mod is built for.", "21748, 21781, 21782"),
  ("The portal", "is a frame of crying obsidian in the pattern of the diagram, 4 wide and 5 tall. The bottom row may be obsidian except its leftmost block, and the right wall except the block second from the bottom.", "21749, 21774, 21775, 21777, 21779"),
  ("A new End portal", "can be made in the Overworld: a ring 5 by 5 with eyes of ender along the sides and an eye of mocker at each corner.", "21761"),
  ("An eye of mocker", "is its own item, crafted from a Mocker pearl and blaze powder in any arrangement, as an eye of ender is from an ender pearl.", "21770"),
@@ -105,7 +105,7 @@ QUESTIONS = [
   ("Does an eye of mocker do anything when you use it in the air, the way an eye of ender flies toward a stronghold?", "Nothing yet."),
  ]),
 ]
-NO_DEFAULT = {12: "jes says it is in the unmodded game (tg 21781). It is not in Minecraft 26.3, which this mod is built for. Which version has it, or what is it called in the game? This still blocks the portal.",
+NO_DEFAULT = {12: "A dimension announced for the unmodded game and not yet released, by the fan wiki. It is not in Minecraft 26.3. What should the mod do until it exists? Default: build the Mock and the Dragon now, reached by a command, and add the portal when the Sift is released.",
               13: "No default. If it is in the unmodded game, the game decides.", 21: "No default."}
 PALETTE = [("#1c0f2e","Night ground"),("#2e1a4a","Deep shadow"),("#4a2a78","Mock stone"),("#6b3fa0","Mid purple"),
            ("#8e5cc9","Bright growth"),("#b48be6","Lilac haze"),("#dcc6f7","Mist")]
@@ -265,6 +265,10 @@ ul.plain{{padding-left:1.2em;margin:0;display:grid;gap:8px}}
 li.answered{{border-left:3px solid #9fe8b0;padding-left:8px}}
 li.partly{{border-left-style:dashed}}
 .sift{{background:#3a1230;border-block:3px solid #ffb3c7}}
+.sift .src{{font-size:.9em;border-left:3px solid #ffb3c7;padding-left:10px}}
+.sift .wait,.sift .dflt{{display:inline-block;font-size:.72em;font-weight:700;padding:2px 8px;border-radius:999px;vertical-align:middle}}
+.sift .wait{{background:#ffb3c7;color:#3a1230}}.sift .dflt{{border:1.5px solid #ffb3c7;color:#ffd9e3}}
+.sift .choices{{padding-left:1.4em}}.sift .choices li{{margin:.5em 0}}.sift a{{color:#ffd9e3}}
 table{{border-collapse:collapse;width:100%;background:var(--bg);border-radius:4px}}
 th,td{{text-align:left;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.14);vertical-align:top}}
 th{{font-family:"Pixelify Sans",sans-serif;font-weight:500;color:var(--cyan)}}
@@ -299,13 +303,13 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
 </div></section>
 
 <section class="band sift" id="sift"><div class="in">
- <h2>Main blocker: the Sift is not in Minecraft 26.3</h2>
+ <h2>Main blocker: the Sift is announced, but not in the game yet</h2>
  <div class="two">
   <div>
    <p>jes says the Sift is "a recent addition to unmodded minecraft" (tg 21781). This mod is built for Minecraft 26.3 (the game's own <code>version.json</code>: id 26.3, built 2026-09-15, data pack format 121), and nothing in that version is called the Sift.</p>
    <p>Searched on 2026-12-08, in the game jar that the build uses (<code>minecraft_26.3_client.jar</code>, 34,227 files), without regard to upper or lower case. The same search for "nether" is beside each count, to show the search works.</p>
    <p>The dimension types in 26.3 are <code>overworld</code>, <code>overworld_caves</code>, <code>the_nether</code> and <code>the_end</code>. Its 66 biomes and 51 structures were listed too, and none has a name like it.</p>
-   <p><b>So either the Sift arrived in a version newer than 26.3, or it goes by another name in the game's files.</b> Until jes says which, the mod can't tell when a player is in the Sift, and the portal to the Mock can't be built.</p>
+   <p class="src"><b>Our own evidence:</b> the search above and the table beside it, run against the game itself.</p>
   </div>
   <div class="scroll"><table>
    <thead><tr><th>Searched</th><th>"sift"</th><th>"nether"</th></tr></thead>
@@ -316,6 +320,24 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
     <tr><td>Text inside every compiled class (11,383)</td><td class="zero">0</td><td>183 classes</td></tr>
    </tbody>
   </table></div>
+ </div>
+ <div class="two" style="margin-top:22px">
+  <div>
+   <h3>Why: announced, not released</h3>
+   <p class="src"><b>Second-hand:</b> looked up by boss-clod, not checked against the game.</p>
+   <p>The fan wiki page <a href="https://minecraft.wiki/w/The_Sift">minecraft.wiki/w/The_Sift</a>, as edited on 2026-12-07, says the Sift is an upcoming dimension for the unmodded game, revealed with Minecraft Dungeons II and "scheduled to release in 2027", and that it "has not appeared in any development versions yet".</p>
+   <p>It describes mostly salmon or orange land and a new mob called the blub. It gives no name the game's files would use and no way of getting there.</p>
+   <p><b>So no version of the game can yet tell the mod that a player is in the Sift.</b></p>
+  </div>
+  <div>
+   <h3>What to do until it exists <span class="wait">waiting for jes</span></h3>
+   <p>The choices put to jes (boss-clod's question, tg 21785), with no answer yet:</p>
+   <ol class="choices" type="a">
+    <li><b>Build the Mock dimension and the Mocker Dragon now</b>, reached by a command, and add the portal when the real Sift is released. <span class="dflt">Default</span></li>
+    <li><b>Make a stand-in Sift</b> of our own.</li>
+    <li><b>Pause.</b></li>
+   </ol>
+  </div>
  </div>
 </div></section>
 
@@ -365,7 +387,7 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
 <section class="band deep" id="route"><div class="in">
  <h2>The route runs from the Sift to the pearls</h2>
  <ol class="route">
-  <li><b>The Sift</b><span class="how guess">In the unmodded game per jes; not found in 26.3</span><small>The only place a portal to the Mock can be made, and the only place it works (tg 21748, 21782). jes says it is part of the unmodded game (tg 21781), so it is not ours to design.</small></li>
+  <li><b>The Sift</b><span class="how guess">Announced for the unmodded game, not released yet</span><small>The only place a portal to the Mock can be made, and the only place it works (tg 21748, 21782). jes says it is part of the unmodded game (tg 21781), so it is not ours to design.</small></li>
   <li><b>The portal</b><span class="how">Build it in the Sift</span><small>A crying obsidian frame in the shape above (tg 21749). What lights it is an open question.</small></li>
   <li><b>The Mock</b><span class="how">Step through</span><small>A new dimension that is mostly purple (tg 21745).</small></li>
   <li><b>The Mocker Dragon</b><span class="how guess">Assumed to live in the Mock</span><small>A boss to beat (tg 21747). Where it lives has not been said.</small></li>
@@ -382,7 +404,7 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
   <div><h3>Chosen without being told</h3><ul class="plain">{li(CHOSEN)}</ul><p style="margin-top:12px;color:var(--soft)">Each of these is an open question below, and changes if the answer does.</p></div>
  </div>
  <div class="two" style="margin-top:22px">
-  <div><h3>Slices</h3><ol class="plain"><li><b>The Mockerman:</b> the mob, its spawn egg and the Mocker pearl.</li><li><b>The Sift, the portal and the Mock dimension:</b> the portal's frame is confirmed. Building waits on finding the Sift in the game and on what lights the portal.</li><li><b>The Mocker Dragon:</b> after the dimension.</li><li><b>The new End portal:</b> the eye of mocker is built. The portal itself waits on how eyes are placed.</li></ol></div>
+  <div><h3>Slices</h3><ol class="plain"><li><b>The Mockerman:</b> the mob, its spawn egg and the Mocker pearl.</li><li><b>The Sift, the portal and the Mock dimension:</b> the portal's frame is confirmed. Building waits on jes's choice of what to do until the Sift is released, and on what lights the portal.</li><li><b>The Mocker Dragon:</b> after the dimension.</li><li><b>The new End portal:</b> the eye of mocker is built. The portal itself waits on how eyes are placed.</li></ol></div>
   <div class="note" style="margin-top:0"><b>Tested in CI, not checked by a person.</b> The eye of mocker and its recipe are on the main branch. 7 unit tests and 7 game tests pass in CI (run 47978704235). The game tests run on a real server, each beside the game's own version of the same thing: speed, no teleporting, staying put in water, arrows, the pearl's 1 in 10, the spawn egg, and the eye of mocker's recipe. In one run 600 Mockermen dropped 65 pearls. Each game test has also been seen to fail when its rule is broken on purpose: the six Mockerman tests with every rule broken, and the recipe test with a wrong recipe (run 47978204231). Nobody has yet looked at a Mockerman in a game window, so its looks are unverified. The front view on this page is a flat picture put together from the texture, not a screenshot from the game.</div>
  </div>
 </div></section>
@@ -405,7 +427,7 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
 
 <section class="band deep" id="questions"><div class="in">
  <h2>31 questions: 4 answered, 27 open</h2>
- <p style="max-width:44em">Each default is what is built or planned until an answer says otherwise. Three have no default; the first of them, what the Sift is, is the main blocker. Answered questions are marked in green with the message that settled them.</p>
+ <p style="max-width:44em">Each default is what is built or planned until an answer says otherwise. What the mod does until the Sift exists, question 12, is the main blocker, and two others have no default. Answered questions are marked in green with the message that settled them.</p>
  <div class="qs">{q_html}</div>
 </div></section>
 </body></html>
