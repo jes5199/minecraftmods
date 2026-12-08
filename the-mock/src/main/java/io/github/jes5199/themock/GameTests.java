@@ -309,6 +309,22 @@ public final class GameTests {
         helper.succeed();
     }
 
+    /** The monsters a place's biome asks for. */
+    private static List<String> monstersOf(ServerLevel level, BlockPos pos) {
+        return level.environmentAttributes().getValue(EnvironmentAttributes.NATURAL_MOB_SPAWNS, pos)
+                .getMobsInCategory(MobCategory.MONSTER).unwrap().stream().map(entry -> entry.value().type().getDescriptionId()).toList();
+    }
+
+    private static String describe(ServerLevel level, Entity entity) {
+        if (entity == null) {
+            return "nowhere to be found";
+        }
+        BlockPos at = entity.blockPosition();
+        return "at " + entity.position() + " in " + level.getBlockState(at).getBlock() + " on " + level.getBlockState(at.below()).getBlock()
+                + ", alive " + entity.isAlive() + ", aged " + entity.tickCount + " ticks, portal wait " + entity.getPortalCooldown()
+                + ", in a ticking place " + level.isPositionEntityTicking(at);
+    }
+
     private static ServerLevel theMock(GameTestHelper helper) {
         ServerLevel mock = helper.getLevel().getServer().getLevel(ResourceKey.create(Registries.DIMENSION, Identifier.parse(MockPortalRules.THE_MOCK)));
         helper.assertTrue(mock != null, "There is no dimension called " + MockPortalRules.THE_MOCK);
@@ -344,12 +360,10 @@ public final class GameTests {
         helper.assertTrue(air > stone, "The Mock isn't islands in the air: " + stone + " Mock Stone and " + air + " air");
         helper.assertTrue(other == null, "The Mock has something that isn't Mock Stone: " + other);
 
-        String monsters = mock.environmentAttributes().getValue(EnvironmentAttributes.NATURAL_MOB_SPAWNS, new BlockPos(0, 100, 0))
-                .getMobsInCategory(MobCategory.MONSTER).toString();
-        helper.assertTrue(monsters.contains("mockerman"), "The monsters that spawn in the Mock are " + monsters);
-        String here = helper.getLevel().environmentAttributes().getValue(EnvironmentAttributes.NATURAL_MOB_SPAWNS, helper.absolutePos(new BlockPos(0, 1, 0)))
-                .getMobsInCategory(MobCategory.MONSTER).toString();
-        helper.assertFalse(here.contains("mockerman"), "Mockermen spawn in the Overworld too: " + here);
+        List<String> monsters = monstersOf(mock, new BlockPos(0, 100, 0));
+        helper.assertTrue(monsters.equals(List.of("entity.themock.mockerman")), "The monsters that spawn in the Mock are " + monsters);
+        List<String> here = monstersOf(helper.getLevel(), helper.absolutePos(new BlockPos(0, 1, 0)));
+        helper.assertFalse(here.contains("entity.themock.mockerman"), "Mockermen spawn in the Overworld too: " + here);
         helper.succeed();
     }
 
@@ -398,7 +412,8 @@ public final class GameTests {
             }
         });
         helper.succeedWhen(() -> helper.assertTrue(stage[0] == 2, stage[0] == 0
-                ? "After " + ticks[0] + " ticks the pig hasn't arrived in the Mock" : "After " + ticks[0] + " ticks the pig hasn't come back from the Mock"));
+                ? "After " + ticks[0] + " ticks the pig hasn't arrived in the Mock"
+                : "After " + ticks[0] + " ticks the pig hasn't come back from the Mock. There it is " + describe(mock, mock.getEntity(id))));
     }
 
     /** "move twice as fast as an Enderman": when calm, and when chasing something. */
