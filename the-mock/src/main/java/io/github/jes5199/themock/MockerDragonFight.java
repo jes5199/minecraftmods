@@ -122,7 +122,7 @@ public final class MockerDragonFight {
     private static boolean hasGroundBelow(ServerLevel level, BlockPos from) {
         BlockPos.MutableBlockPos at = from.mutable();
         while (at.getY() >= level.getMinY()) {
-            if (level.getBlockState(at).blocksMotion()) {
+            if (!level.getBlockState(at).isAir()) {
                 return true;
             }
             at.move(0, -1, 0);
