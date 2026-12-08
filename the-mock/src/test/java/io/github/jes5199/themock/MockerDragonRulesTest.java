@@ -94,6 +94,11 @@ class MockerDragonRulesTest {
         assertTrue(immune.contains("\"themock:mock_stone\""), "A dragon could fly through the Mock's islands and destroy them");
         assertTrue(immune.contains("\"themock:mock_portal\""), "A dragon could destroy the portal home");
         assertFalse(immune.contains("\"replace\""), "The tag would replace the game's own list of blocks dragons can't break");
+        // In this version of the game a block only counts as land, for the record of heights that
+        // dragons and others steer by, if it is in this tag.
+        String land = text("/data/minecraft/tags/block/blocks_motion_no_leaves.json");
+        assertTrue(land.contains("\"themock:mock_stone\""), "The game wouldn't count Mock Stone as land");
+        assertFalse(land.contains("\"replace\""), "The tag would replace the game's own list of blocks that count as land");
     }
 
     private static String text(String path) throws IOException {

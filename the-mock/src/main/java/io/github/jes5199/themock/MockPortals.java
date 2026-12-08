@@ -88,8 +88,8 @@ public final class MockPortals {
 
     /**
      * The height just above the highest block in a column, or the bottom of the world if the
-     * column is empty. This reads the blocks themselves: the game's own record of heights has
-     * been seen to say "empty" for a column in the middle of the Mock that wasn't.
+     * column is empty. This reads the blocks themselves. The game's own record of heights only
+     * counts blocks in the blocks_motion tags, which Mock Stone was once missing from.
      */
     public static int topOfLand(ServerLevel level, int x, int z) {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();

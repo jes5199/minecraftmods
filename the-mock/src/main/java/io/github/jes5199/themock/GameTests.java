@@ -50,6 +50,7 @@ import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
 import net.minecraft.world.entity.player.Player;
 import java.util.ArrayList;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
@@ -669,6 +670,8 @@ public final class GameTests {
         ServerLevel mock = theMock(helper);
         helper.assertTrue(TheMock.MOCK_STONE.get().defaultBlockState().is(BlockTags.DRAGON_IMMUNE), "A dragon can break Mock Stone");
         helper.assertFalse(Blocks.STONE.defaultBlockState().is(BlockTags.DRAGON_IMMUNE), "A dragon can't break stone either, so the check on Mock Stone proves nothing");
+        helper.assertTrue(TheMock.MOCK_STONE.get().defaultBlockState().is(BlockTags.BLOCKS_MOTION_IN_HEIGHTMAP), "The game doesn't count Mock Stone as land");
+        helper.assertFalse(TheMock.MOCK_PORTAL.get().defaultBlockState().is(BlockTags.BLOCKS_MOTION_IN_HEIGHTMAP), "The game counts the portal's surface as land");
         int dragons = 300;
         int chunk = 3000;
         int floor = 150;
@@ -705,10 +708,10 @@ public final class GameTests {
                 TheMock.LOGGER.info("{} Mocker Dragons dropped {} Mocker pearls: 2 each and {} thirds", dragons, pearls, thirds);
                 clearAway(mock, box);
                 mock.setChunkForced(chunk, chunk, false);
+                stage[0] = 3;
                 helper.assertTrue(thirds >= 10 && thirds <= 55,
                         dragons + " Mocker Dragons dropped " + pearls + " Mocker pearls. 2 each and a third from one in ten would be about " + (dragons * 2 + dragons / 10));
                 helper.assertTrue(fell, "Over a floor the pearls should fall onto it, and some hung in the air");
-                stage[0] = 3;
             }
         });
         helper.succeedWhen(() -> helper.assertTrue(stage[0] == 3, "After " + ticks[0] + " ticks the dragons' pearls weren't counted: stage " + stage[0]
@@ -747,10 +750,10 @@ public final class GameTests {
                 String found = piles.stream().map(pile -> pile.getItem() + " at height " + pile.getY()).toList().toString();
                 clearAway(mock, box);
                 mock.setChunkForced(chunk, chunk, false);
+                stage[0] = 3;
                 helper.assertTrue(pearls == 2 || pearls == 3, "5 seconds after a dragon died over nothing there are " + pearls + " pearls near where it died: " + found);
                 helper.assertTrue(piles.size() == 1 && piles.get(0).isNoGravity() && Math.abs(piles.get(0).getY() - dragon[0].getY()) < 1.0,
                         "The pearls should hang where the dragon died, at height " + dragon[0].getY() + ": " + found);
-                stage[0] = 3;
             }
         });
         helper.succeedWhen(() -> helper.assertTrue(stage[0] == 3, "After " + ticks[0] + " ticks the dragon over nothing hadn't finished: stage " + stage[0]));
@@ -786,6 +789,10 @@ public final class GameTests {
                 helper.assertTrue(Math.abs(found.getX()) < 32 && Math.abs(found.getZ()) < 32 && found.getY() > ground[0].getY() + 10,
                         "The dragon appeared at " + found.position() + ", not over the middle of the Mock, where the ground is at " + ground[0].toShortString());
                 helper.assertTrue(mock.getBlockState(ground[0]).is(TheMock.MOCK_STONE.get()), "The ground in the middle of the Mock is " + mock.getBlockState(ground[0]));
+                // The dragon steers by the game's record of how high the land is. It must agree with the blocks.
+                int recorded = mock.getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0);
+                helper.assertTrue(recorded == ground[0].getY() + 1, "The land in the middle of the Mock tops out at " + (ground[0].getY() + 1)
+                        + " and the game's record of heights says " + recorded + ", so a dragon would fly to the wrong place");
                 helper.assertTrue(pearlsLeftAfterUse(mock, ground[0]) == 1 && MockerDragonFight.state(mock).at() == MockerDragonRules.Stage.FIGHTING,
                         "A pearl used in the middle while the dragon lives was used up, or called a second dragon");
 

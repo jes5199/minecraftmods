@@ -14,7 +14,6 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 /**
@@ -84,14 +83,6 @@ public final class MockerDragonFight {
         return new BlockPos(x, MockPortals.topOfLand(mock, x, z), z);
     }
 
-    private static int x() {
-        return MockerDragonRules.MIDDLE_X;
-    }
-
-    private static int z() {
-        return MockerDragonRules.MIDDLE_Z;
-    }
-
     private static void appear(ServerLevel mock) {
         BlockPos ground = middleGround(mock);
         MockerDragon dragon = new MockerDragon(TheMock.MOCKER_DRAGON.get(), mock);
@@ -101,8 +92,7 @@ public final class MockerDragonFight {
         dragon.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
         mock.addFreshEntity(dragon);
         set(mock, MockerDragonRules.Stage.FIGHTING, dragon.getUUID().toString());
-        TheMock.LOGGER.info("A Mocker Dragon appeared over the middle of the Mock at {}. The game's record of the height there says {}",
-                dragon.blockPosition().toShortString(), mock.getHeight(Heightmap.Types.MOTION_BLOCKING, x(), z()));
+        TheMock.LOGGER.info("A Mocker Dragon appeared over the middle of the Mock at {}", dragon.blockPosition().toShortString());
     }
 
     /**
