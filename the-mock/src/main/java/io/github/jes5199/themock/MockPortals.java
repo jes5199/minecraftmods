@@ -3,6 +3,9 @@ package io.github.jes5199.themock;
 import java.util.Optional;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
@@ -152,5 +155,30 @@ public final class MockPortals {
         }
         fill(level, frame);
         return frame.at(1, 1);
+    }
+
+    /**
+     * Flint and steel was used on a block. If the block belongs to a finished frame, in a
+     * dimension where the portal works, the portal lights and the flint and steel wears by one
+     * use, as it does lighting a Nether portal. Returns whether this was a frame of ours; if
+     * not, the game goes on to do what flint and steel always does.
+     */
+    public static boolean lightWithFlintAndSteel(UseOnContext context) {
+        Level level = context.getLevel();
+        BlockPos pos = context.getClickedPos();
+        if (!MockPortalRules.canLightIn(dimension(level)) || frameAround(level, pos).isEmpty()) {
+            return false;
+        }
+        if (level.isClientSide()) {
+            return true;
+        }
+        if (!light(level, pos)) {
+            return false;
+        }
+        level.playSound(null, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
+        if (context.getPlayer() != null) {
+            context.getItemInHand().hurtAndBreak(1, context.getPlayer(), context.getHand());
+        }
+        return true;
     }
 }

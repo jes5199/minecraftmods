@@ -81,12 +81,12 @@ class EndPortalRingTest {
         return String.valueOf(EndPortalRing.DRAWING.get(inRoom[1] - 8).charAt(inRoom[0] - 3));
     }
 
-    /** The two changes to the game's own code are declared, and each names a class that exists. */
+    /** The changes to the game's own code are declared, and each names a class that exists. */
     @Test
     void theChangesToTheGamesCodeAreDeclared() throws IOException {
         String declared = text("/themock.mixins.json");
         assertTrue(declared.contains("\"package\": \"io.github.jes5199.themock.mixin\""), "The changes are looked for in the wrong package");
-        for (String change : new String[] {"EndPortalFrameBlockMixin", "PortalRoomMixin"}) {
+        for (String change : new String[] {"EndPortalFrameBlockMixin", "PortalRoomMixin", "FlintAndSteelItemMixin"}) {
             assertTrue(declared.contains("\"" + change + "\""), change + " is not declared");
             assertTrue(Files.exists(Path.of("src/main/java/io/github/jes5199/themock/mixin/" + change + ".java")), change + " is declared and doesn't exist");
         }

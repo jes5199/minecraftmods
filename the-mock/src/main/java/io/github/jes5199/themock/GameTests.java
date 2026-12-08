@@ -98,6 +98,7 @@ public final class GameTests {
         // The test server runs ticks as fast as it can, and the Mock's land takes real time to make.
         test("the_portal_leads_to_the_mock_and_back", 12000, GameTests::thePortalLeadsToTheMockAndBack);
         test("obsidian_slabs_are_crafted_and_three_make_crying_obsidian", GameTests::obsidianSlabsAreCraftedAndThreeMakeCryingObsidian);
+        test("flint_and_steel_lights_a_correct_frame_too", GameTests::flintAndSteelLightsACorrectFrameToo);
         test("the_end_portal_needs_four_eyes_of_mocker_as_well", GameTests::theEndPortalNeedsFourEyesOfMockerAsWell);
         test("strongholds_are_built_with_purple_corner_frames", GameTests::strongholdsAreBuiltWithPurpleCornerFrames);
         test("a_beaten_mocker_dragon_drops_two_pearls_and_one_in_ten_a_third", 12000, GameTests::aBeatenMockerDragonDropsTwoPearlsAndOneInTenAThird);
@@ -675,6 +676,70 @@ public final class GameTests {
                 "An obsidian slab's blast resistance is " + TheMock.OBSIDIAN_SLAB.get().getExplosionResistance() + " and obsidian's is " + Blocks.OBSIDIAN.getExplosionResistance());
         helper.assertTrue(placed.is(BlockTags.DRAGON_IMMUNE) && placed.is(BlockTags.BLOCKS_MOTION_IN_HEIGHTMAP) && placed.is(BlockTags.NEEDS_DIAMOND_TOOL),
                 "An obsidian slab should be dragon-proof, count as land and need a diamond pickaxe");
+        helper.succeed();
+    }
+
+    /** A player uses flint and steel on the top of a block. Returns how many uses it has worn by. */
+    private static int wearOfFlintAndSteelUsedOn(ServerLevel level, BlockPos pos) {
+        FakePlayer player = FakePlayerFactory.getMinecraft(level);
+        ItemStack lighter = new ItemStack(Items.FLINT_AND_STEEL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, lighter);
+        lighter.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos).add(0.0, 0.5, 0.0), Direction.UP, pos, false)));
+        int wear = player.getItemInHand(InteractionHand.MAIN_HAND).getDamageValue();
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        return wear;
+    }
+
+    private static int inOpening(Level level, MockPortals.Frame frame, Block block) {
+        int found = 0;
+        for (int[] place : PortalFrame.openingCells()) {
+            found += level.getBlockState(frame.at(place[0], place[1])).is(block) ? 1 : 0;
+        }
+        return found;
+    }
+
+    /**
+     * "yes we should allow flint and steel as well" (jes, 21855). Flint and steel lights a correct
+     * frame and sets no fire. On a frame with plain obsidian where crying obsidian must be, it
+     * does only what flint and steel always does. A Nether portal's frame still makes a Nether portal.
+     */
+    private static void flintAndSteelLightsACorrectFrameToo(GameTestHelper helper) {
+        floor(helper);
+        ServerLevel level = helper.getLevel();
+        MockPortals.Frame right = frame(helper, new BlockPos(0, 1, 1), Direction.EAST, false);
+        MockPortals.Frame wrong = frame(helper, new BlockPos(0, 1, 4), Direction.EAST, false);
+        level.setBlock(wrong.at(0, 4), Blocks.OBSIDIAN.defaultBlockState(), Block.UPDATE_ALL);
+        // The frame of a Nether portal the same size: all plain obsidian.
+        MockPortals.Frame nether = new MockPortals.Frame(helper.absolutePos(new BlockPos(0, 1, 7)), Direction.EAST);
+        for (int[] place : PortalFrame.frameCells()) {
+            level.setBlock(nether.at(place[0], place[1]), Blocks.OBSIDIAN.defaultBlockState(), Block.UPDATE_ALL);
+        }
+
+        // Used on the top of the block under the opening, where fire would go.
+        int wear = wearOfFlintAndSteelUsedOn(level, right.at(1, 0));
+        helper.assertTrue(portalBlocks(level, right) == 6, "Flint and steel on a correct frame lit " + portalBlocks(level, right) + " portal blocks, not 6");
+        helper.assertTrue(wear == 1, "Lighting the portal wore the flint and steel by " + wear + " uses, not 1");
+        helper.assertTrue(inOpening(level, right, Blocks.FIRE) == 0 && inOpening(level, right, Blocks.NETHER_PORTAL) == 0, "Flint and steel on a correct frame also set fire or made a Nether portal");
+        // Used on a corner, where no fire could start a Nether portal, it still lights ours.
+        for (int[] place : PortalFrame.openingCells()) {
+            level.setBlock(right.at(place[0], place[1]), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+        wearOfFlintAndSteelUsedOn(level, right.at(0, 0));
+        helper.assertTrue(portalBlocks(level, right) == 6, "Flint and steel on a corner of a correct frame didn't light it");
+
+        wearOfFlintAndSteelUsedOn(level, wrong.at(1, 0));
+        helper.assertTrue(portalBlocks(level, wrong) == 0, "Flint and steel lit a frame with plain obsidian where crying obsidian must be");
+        helper.assertTrue(inOpening(level, wrong, Blocks.NETHER_PORTAL) == 0, "A frame with crying obsidian in it made a Nether portal");
+        helper.assertTrue(inOpening(level, wrong, Blocks.FIRE) == 1, "On a wrong frame flint and steel should just set a fire, as it always does. Fires in the opening: " + inOpening(level, wrong, Blocks.FIRE));
+
+        wearOfFlintAndSteelUsedOn(level, nether.at(1, 0));
+        helper.assertTrue(inOpening(level, nether, Blocks.NETHER_PORTAL) == 6, "A Nether portal's frame lit with flint and steel has " + inOpening(level, nether, Blocks.NETHER_PORTAL) + " Nether portal blocks, not 6");
+        helper.assertTrue(portalBlocks(level, nether) == 0, "A Nether portal's frame made a portal to the Mock");
+        for (MockPortals.Frame each : List.of(wrong, nether)) {
+            for (int[] place : PortalFrame.openingCells()) {
+                level.setBlock(each.at(place[0], place[1]), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
         helper.succeed();
     }
 

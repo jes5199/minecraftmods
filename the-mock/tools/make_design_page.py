@@ -42,9 +42,11 @@ RULES = [
  ("21833", "correct: you must go through the Mock to reach the End"),
  ("21834", "there should be two new crafting recipes: 1. obsidian slabs 2. crying obsidian from 3 obsidian slabs on top of each other"),
  ("21838", "the eye of mocker is displayed with a weird aspect ratio in the artifact"),
+ ("21852", "in creative mode should we be able to make a portal and activate it with a flint and steel"),
+ ("21855", "yes we should allow flint and steel as well"),
 ]
 # A line under a message, where it needs one.
-RULE_NOTES = {"21838": "About this page, not the mod. Fixed: every picture now keeps its own shape, with square pixels."}
+RULE_NOTES = {"21852": "A question from jes. boss-clod answered that a Mocker pearl lights it as built, and asked whether flint and steel should too.", "21838": "About this page, not the mod. Fixed: every picture now keeps its own shape, with square pixels."}
 MEANS = [
  ("The Mock", "is the mod's name and also a dimension, \"mostly purple\".", "21742, 21745"),
  ("Mockermen", "are like Endermen, but blue. They never teleport. They move twice as fast as an Enderman.", "21742"),
@@ -167,12 +169,15 @@ QUESTIONS = [
  ("Worlds from before version 0.2.0", [
   ("In a world whose stronghold was generated before version 0.2.0, there are no purple frames, so the End can no longer be reached at all. This includes worlds made with release 0.1.0, if a stronghold's portal room was already generated. Is that acceptable?", "ASSUMED:Yes. The new End portal is for new worlds only. A player in creative mode can place purple frames. Two other ways, if jes wants one: (a) a crafting recipe for purple frames, or (b) purple frames appear at the corners when a player first uses an eye on an old ring."),
  ]),
+ ("Lighting the portal to the Mock", [
+  ('Should flint and steel light the portal to the Mock? (jes asked, 21852: in creative mode, should we be able to make a portal and activate it with a flint and steel.)', ("21855", '"yes we should allow flint and steel as well". Flint and steel lights a correct frame, in any game mode, as well as a Mocker pearl. It wears by one use and sets no fire. The same frame rules apply. A Nether portal\'s frame still makes a Nether portal. Assumed: that it works outside creative mode too.')),
+ ]),
 ]
 NO_DEFAULT = {13: "No default. If it is in the unmodded game, the game decides.", 21: "No default. Built so far: nothing else. No water, plants or structures."}
 PALETTE = [("#1c0f2e","Night ground"),("#2e1a4a","Deep shadow"),("#4a2a78","Mock stone"),("#6b3fa0","Mid purple"),
            ("#8e5cc9","Bright growth"),("#b48be6","Lilac haze"),("#dcc6f7","Mist")]
-assert sum(len(q) for _, q in QUESTIONS) == 43
-assert len(RULES) == 27
+assert sum(len(q) for _, q in QUESTIONS) == 44
+assert len(RULES) == 29
 
 # The portal frame reading: C must be crying obsidian, o may be either, . is the opening.
 GRID = ["CCCo", "C..o", "C..o", "C..C", "Cooo"]
@@ -379,7 +384,7 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
 <nav aria-label="Sections"><a href="#rules">Rules</a><a href="#sift">The Sift</a><a href="#portal">Mock portal</a><a href="#endportal">End portal</a><a href="#route">Route</a><a href="#built">What is built</a><a href="#slice2">Slice 2</a><a href="#slice3">The dragon</a><a href="#slabs">Slabs</a><a href="#slice4">Slice 4</a><a href="#pictures">Pictures</a><a href="#palette">Palette</a><a href="#questions">Open questions</a></nav>
 
 <section class="band deep" id="rules"><div class="in">
- <h2>Twenty-seven messages from jes</h2>
+ <h2>Twenty-nine messages from jes</h2>
  <ol class="rules">{rules_html}</ol>
 </div></section>
 
@@ -559,7 +564,7 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
 </div></section>
 
 <section class="band deep" id="questions"><div class="in">
- <h2>43 questions: 9 answered, 2 withdrawn, 32 open</h2>
+ <h2>44 questions: 10 answered, 2 withdrawn, 32 open</h2>
  <p style="max-width:44em">Each default is what is built or planned until an answer says otherwise. Two have no default. Questions marked in yellow are assumptions that something is already built on, or will be: what lights the portal (16), the dragon (22 to 25), the finished End portal (29 and 31), the slabs (38 to 41) and worlds from before version 0.2.0 (43). Answered questions are marked in green with the message that settled them: 12, 14, 17, 26, 27, 28, 33, 34 and 36. Questions 35 and 37 are withdrawn. Question 43 is new, and is the one that most needs jes: it decides whether old worlds can still reach the End.</p>
  <div class="qs">{q_html}</div>
 </div></section>

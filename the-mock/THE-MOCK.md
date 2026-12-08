@@ -46,6 +46,8 @@ The portal diagram from tg 21749, exactly as typed:
 | tg 21833 | "correct: you must go through the Mock to reach the End" |
 | tg 21834 | "there should be two new crafting recipes: 1. obsidian slabs 2. crying obsidian from 3 obsidian slabs on top of each other" |
 | tg 21838 | "the eye of mocker is displayed with a weird aspect ratio in the artifact" (about the page, not the mod; fixed, see below) |
+| tg 21852 | "in creative mode should we be able to make a portal and activate it with a flint and steel" (a question from jes; boss-clod asked back whether flint and steel should light it in place of the pearl or as well) |
+| tg 21855 | "yes we should allow flint and steel as well" |
 
 The End portal diagram from tg 21761, exactly as typed:
 
@@ -373,7 +375,7 @@ Each has the default that is built or planned until jes says otherwise.
 
 14. Is the frame reading above right? **Answered by jes (21779): yes, to the grid above, 4 wide and 5 tall.**
 15. Can the frame be mirrored, so the same shape facing the other way works? **Default: yes. It can face any of the four ways, standing upright, and the mirror image works, since a standing frame seen from behind is its mirror image.**
-16. What lights the portal? **Assumed, not from jes: a Mocker pearl used on any block of the frame, which uses up the pearl.**
+16. What lights the portal? **A Mocker pearl used on any block of the frame, which uses up the pearl: assumed at first, and accepted by jes when he added flint and steel "as well" (21855, question 44).**
 17. Does a frame built outside the Sift do nothing at all? **Answered by jes (21782): "Mocker portal should only work in the Sift".**
 18. How do you get back from the Mock? **Default: a lit portal is built where you arrive, as with the Nether, unless one stands within 8 blocks. Going back through it brings you out of the portal you came by.**
 
@@ -425,6 +427,10 @@ Each has the default that is built or planned until jes says otherwise.
 ### Worlds from before version 0.2.0
 
 43. In a world whose stronghold was generated before version 0.2.0, there are no purple frames, so the End can no longer be reached at all. This includes worlds made with release 0.1.0, if a stronghold's portal room was already generated. Is that acceptable? **Assumed, not from jes: yes. The new End portal is for new worlds only. A player in creative mode can place purple frames. Two other ways, if jes wants one: (a) a crafting recipe for purple frames, or (b) purple frames appear at the corners when a player first uses an eye on an old ring.**
+
+### Lighting the portal to the Mock
+
+44. Should flint and steel light the portal to the Mock? (jes asked, 21852: in creative mode, should we be able to make a portal and activate it with a flint and steel.) **Answered by jes (21855): "yes we should allow flint and steel as well". Flint and steel lights a correct frame, in any game mode, as well as a Mocker pearl. It wears by one use and sets no fire. The same frame rules apply. A Nether portal's frame still makes a Nether portal. Assumed: that it works outside creative mode too.**
 
 ## Not checked by a person
 

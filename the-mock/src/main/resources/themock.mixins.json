@@ -3,6 +3,7 @@
   "package": "io.github.jes5199.themock.mixin",
   "mixins": [
     "EndPortalFrameBlockMixin",
+    "FlintAndSteelItemMixin",
     "PortalRoomMixin"
   ],
   "client": [],
