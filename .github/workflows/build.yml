@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        mod: [throw-place, lucky-block-fight]
+        mod: [throw-place, lucky-block-fight, the-mock]
     defaults:
       run:
         working-directory: ${{ matrix.mod }}
@@ -50,11 +50,15 @@ jobs:
           if-no-files-found: error
 
   gametest:
-    name: game tests (lucky-block-fight)
+    name: game tests (${{ matrix.mod }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mod: [lucky-block-fight, the-mock]
     defaults:
       run:
-        working-directory: lucky-block-fight
+        working-directory: ${{ matrix.mod }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

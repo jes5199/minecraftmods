@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+"""Draws The Mock's textures.
+
+Every pixel is made here, from numbers. Nothing is copied from the game's files. The Mockerman
+uses the Enderman's body shape, so its texture follows that shape's layout: which part of the
+picture wraps which box of the model.
+
+    python3 tools/make_textures.py                 writes the four textures into src/main/resources
+    python3 tools/make_textures.py --preview DIR   also writes enlarged pictures into DIR, to look at
+
+Running it again writes the same files, byte for byte: the noise comes from a fixed seed.
+Needs Pillow (pip install pillow).
+"""
+
+import random
+import sys
+from pathlib import Path
+
+from PIL import Image
+
+ASSETS = Path(__file__).resolve().parent.parent / "src/main/resources/assets/themock/textures"
+MOCKERMAN = ASSETS / "entity/mockerman/mockerman.png"
+EYES = ASSETS / "entity/mockerman/mockerman_eyes.png"
+PEARL = ASSETS / "item/mocker_pearl.png"
+EGG = ASSETS / "item/mockerman_spawn_egg.png"
+
+SEED = 21742
+CLEAR = (0, 0, 0, 0)
+
+# The Mockerman's blue, from shadow to highlight.
+BODY = (24, 48, 150)
+EYE_EDGE = (150, 235, 255, 255)
+EYE_MIDDLE = (235, 252, 255, 255)
+
+# The model's boxes: (u, v, width, height, depth) in the 64x32 picture.
+HEAD = (0, 0, 8, 8, 8)
+BODY_BOX = (32, 16, 8, 12, 4)
+LIMB = (56, 0, 2, 30, 2)
+
+
+def faces(box):
+    """Where each side of a box sits in the picture, as name -> (x, y, width, height)."""
+    u, v, w, h, d = box
+    return {
+        "top": (u + d, v, w, d),
+        "bottom": (u + d + w, v, w, d),
+        "right": (u, v + d, d, h),
+        "front": (u + d, v + d, w, h),
+        "left": (u + d + w, v + d, d, h),
+        "back": (u + d + w + d, v + d, w, h),
+    }
+
+
+# How much lighter or darker each side is, so the boxes read as solid.
+SHADE = {"top": 1.18, "front": 1.0, "left": 0.9, "right": 0.9, "back": 0.8, "bottom": 0.65}
+
+
+def shade(colour, factor):
+    return tuple(max(0, min(255, round(c * factor))) for c in colour)
+
+
+def mockerman():
+    rng = random.Random(SEED)
+    image = Image.new("RGBA", (64, 32), CLEAR)
+    for box in (HEAD, BODY_BOX, LIMB):
+        for side, (x, y, w, h) in faces(box).items():
+            for py in range(y, y + h):
+                for px in range(x, x + w):
+                    # Small noise, and a slow darkening toward the bottom of each side.
+                    noise = rng.uniform(-0.12, 0.12)
+                    fall = 1.0 - 0.18 * (py - y) / max(1, h - 1)
+                    r, g, b = shade(BODY, SHADE[side] * fall * (1.0 + noise))
+                    image.putpixel((px, py), (r, g, b, 255))
+    # Dark sockets on the face, behind where the eyes glow.
+    fx, fy, _, _ = faces(HEAD)["front"]
+    for px in list(range(fx, fx + 3)) + list(range(fx + 5, fx + 8)):
+        image.putpixel((px, fy + 4), (8, 14, 60, 255))
+    return image
+
+
+def eyes():
+    image = Image.new("RGBA", (64, 32), CLEAR)
+    fx, fy, _, _ = faces(HEAD)["front"]
+    for start in (fx, fx + 5):
+        image.putpixel((start, fy + 4), EYE_EDGE)
+        image.putpixel((start + 1, fy + 4), EYE_MIDDLE)
+        image.putpixel((start + 2, fy + 4), EYE_EDGE)
+    return image
+
+
+def from_rows(rows, colours):
+    image = Image.new("RGBA", (16, 16), CLEAR)
+    for y, row in enumerate(rows):
+        assert len(row) == 16, (y, row)
+        for x, key in enumerate(row):
+            image.putpixel((x, y), colours[key])
+    assert len(rows) == 16
+    return image
+
+
+def pearl():
+    rows = [
+        "................",
+        "................",
+        ".....######.....",
+        "...##llllmm##...",
+        "..#llwwlmmmmd#..",
+        "..#lwwlmmmmmd#..",
+        ".#llwlmmmmmmdd#.",
+        ".#lmmmmmccmmdd#.",
+        ".#mmmmmccccmdd#.",
+        ".#mmmmmccccddd#.",
+        ".#mmmmmmccdddd#.",
+        "..#mmmmmddddd#..",
+        "..#dmmdddddds#..",
+        "...##ddddss##...",
+        ".....######.....",
+        "................",
+    ]
+    return from_rows(rows, {
+        ".": CLEAR,
+        "#": (8, 14, 60, 255),
+        "w": (225, 245, 255, 255),
+        "l": (96, 150, 240, 255),
+        "m": (40, 84, 200, 255),
+        "c": (20, 44, 130, 255),
+        "d": (26, 54, 150, 255),
+        "s": (16, 30, 100, 255),
+    })
+
+
+def egg():
+    rows = [
+        "................",
+        "......####......",
+        ".....#lllm#.....",
+        "....#llmmmm#....",
+        "...#llmmoomm#...",
+        "...#lmmmoomm#...",
+        "..#lmmmmmmmmd#..",
+        "..#lmoommmmmd#..",
+        "..#mmoommmmmd#..",
+        "..#mmmmmmoomd#..",
+        "..#mmmmmmoodd#..",
+        "..#mmommmmmdd#..",
+        "...#mmmmmddd#...",
+        "...#dmmmdddd#...",
+        "....########....",
+        "................",
+    ]
+    return from_rows(rows, {
+        ".": CLEAR,
+        "#": (8, 14, 60, 255),
+        "l": (80, 130, 230, 255),
+        "m": (36, 76, 190, 255),
+        "d": (24, 50, 140, 255),
+        "o": (150, 235, 255, 255),
+    })
+
+
+def enlarge(image, times):
+    return image.resize((image.width * times, image.height * times), Image.NEAREST)
+
+
+def front_view(skin, glow):
+    """The Mockerman seen from the front, put together from the front side of each box.
+
+    This is a flat picture for the design notes. It is not how the game draws the model.
+    """
+    lit = Image.alpha_composite(skin, glow)
+
+    def front(box):
+        x, y, w, h = faces(box)["front"]
+        return lit.crop((x, y, x + w, y + h))
+
+    head, body, limb = front(HEAD), front(BODY_BOX), front(LIMB)
+    margin = 2
+    view = Image.new("RGBA", (12 + 2 * margin, 8 + 12 + 30 + 2 * margin), CLEAR)
+    left = margin
+    view.paste(head, (left + 2, margin))
+    view.paste(body, (left + 2, margin + 8))
+    view.paste(limb, (left, margin + 8))        # arms
+    view.paste(limb, (left + 10, margin + 8))
+    view.paste(limb, (left + 3, margin + 20))   # legs
+    view.paste(limb, (left + 7, margin + 20))
+    return view
+
+
+def main(arguments):
+    textures = {MOCKERMAN: mockerman(), EYES: eyes(), PEARL: pearl(), EGG: egg()}
+    for path, image in textures.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        image.save(path, optimize=False)
+        print(f"Wrote {path.relative_to(ASSETS.parents[4])} ({image.width}x{image.height})")
+
+    if "--preview" in arguments:
+        folder = Path(arguments[arguments.index("--preview") + 1])
+        folder.mkdir(parents=True, exist_ok=True)
+        previews = {
+            "mockerman_front.png": enlarge(front_view(textures[MOCKERMAN], textures[EYES]), 8),
+            "mockerman_texture.png": enlarge(Image.alpha_composite(textures[MOCKERMAN], textures[EYES]), 16),
+            "mocker_pearl.png": enlarge(textures[PEARL], 16),
+            "mockerman_spawn_egg.png": enlarge(textures[EGG], 16),
+        }
+        for name, image in previews.items():
+            image.save(folder / name)
+            print(f"Wrote {folder / name} ({image.width}x{image.height})")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
