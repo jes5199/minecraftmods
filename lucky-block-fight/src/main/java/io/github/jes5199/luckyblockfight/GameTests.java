@@ -397,10 +397,13 @@ public final class GameTests {
     }
 
     /**
-     * In this version of the game a block only counts as solid ground, and only stops flowing
-     * water, if it is listed in the game's "blocks motion" tags. A Lucky Block must be: water
-     * flows up to it and stops, as it does at stone. A torch on the other side of the same water
-     * is washed away, which shows the water was flowing.
+     * In this version of the game a block only counts as solid ground, in the game's record of
+     * how high the land is, if it is listed in the game's "blocks motion" tags. A Lucky Block
+     * must be. Taking it out of the tag makes the first check here fail.
+     *
+     * <p>The second half checks that water flows up to a Lucky Block and stops, while a torch on
+     * the other side of the same water is washed away. That holds with or without the tag: it
+     * was tried both ways. It is kept as a plain check on the block, not as proof of the tag.
      */
     private static void luckyBlockCountsAsLandAndStopsWater(GameTestHelper helper) {
         BlockState lucky = LuckyBlockFight.LUCKY_BLOCK.get().defaultBlockState();

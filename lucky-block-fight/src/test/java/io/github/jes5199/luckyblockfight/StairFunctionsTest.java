@@ -174,7 +174,7 @@ class StairFunctionsTest {
         }
     }
 
-    /** In this version of the game, only blocks listed here count as solid ground and stop flowing water. */
+    /** In this version of the game, only blocks listed here count as solid ground in its record of how high the land is. */
     @Test
     void theLuckyBlockIsListedAsSolidGround() throws IOException {
         String land = resource("/data/minecraft/tags/block/blocks_motion_no_leaves.json");
