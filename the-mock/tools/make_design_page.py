@@ -72,7 +72,7 @@ BUILT = [
 ]
 CHOSEN = [
  "The pearl is a death drop, 1 in 10 whatever killed the Mockerman, and Looting doesn't change it.",
- "The pearl can't be thrown. Since slice 2 it lights the portal to the Mock. The eye of mocker is only an item, yet.",
+ "The pearl can't be thrown. Since slice 2 it lights the portal to the Mock. Since slice 4 the eye of mocker goes into the purple frames of the End portal.",
  "Everything else is the Enderman's: 20 hearts, 3.5 hearts of damage, angry if you look at its face (a carved pumpkin on your head stops that), picks up and puts down blocks, hurt by water and rain, hates endermites, the Enderman's sounds.",
  "Arrows hurt it. An Enderman only escapes arrows by teleporting, and a Mockerman can't.",
  "It didn't spawn on its own anywhere in slice 1. Since slice 2 the Mock asks for Mockermen.",
@@ -91,6 +91,16 @@ S3_TESTED = [('300 dragons die over a floor.', 'Every one leaves 2 pearls, and b
 S3_RED = 'Seen to fail (run 47991571858, on a throwaway branch since deleted): with three rules broken on purpose, "always 2 pearls", "the dragon returns uncalled" and "there is always ground below", all three in-game tests and two unit tests failed. The check on the record of heights has not itself been seen to fail as a test, but the same lookup was logged returning -64 before the fix.'
 S3_NOT = ['Nobody has seen the dragon in a game window: its skin, where its eyes sit, or whether it draws at all.', 'It has no boss bar and no music.', 'As it dies it does not dissolve or throw rays of light as the Ender Dragon does. It just vanishes.', 'No real fight has been played. The test stands the dragon still for its death, where a real one flies to the middle first.', 'Its flying over floating islands has never been watched. It steers by the height of the land.', 'Where the fight has got to is saved with the world, but saving and loading again has not been tested.']
 SLAB = ['A new block, the obsidian slab. The unmodded game has none.', 'Recipe 1: 3 obsidian in a row make 6 obsidian slabs, as every other slab is made.', 'Recipe 2: 3 obsidian slabs one above another, in one column of the grid, make 1 crying obsidian.', 'The slab is as hard and as blast-proof as obsidian.', 'The sums: 3 slabs are 1.5 obsidian, so each crying obsidian costs 1.5 obsidian. The 8 crying obsidian of the portal to the Mock cost 12 obsidian.']
+# Slice 4 as built: the new End portal. Keep these the same as the "Slice 4 as built" section of THE-MOCK.md.
+S4_OLD = "A stronghold whose portal room was generated before version 0.2.0 was added has no purple frames. All 16 eyes are needed, so in such a world the End can no longer be reached at all, unless a player in creative mode places purple frames. This includes worlds made with release 0.1.0, if a stronghold's portal room was already generated there. A portal room that is generated after 0.2.0 is added gets its purple frames, in an old world too."
+S4_OLD_DEFAULT = "this is accepted, and the new End portal is for new worlds only. Two other ways are offered to jes in question 43: a crafting recipe for purple frames, or purple frames that appear at the corners when a player first uses an eye on an old ring."
+S4_JES = ["The ring is jes's drawing: Eyes of Ender along the sides and an eye of mocker at each corner (21761).", "It is the stronghold's own portal. The eyes are used on the frames where they stand, and nothing is mined (21808, 21825, 21828).", '"The corners are purple frames that hold eyes of mocker. this changes the way strongholds are generated" (21832). Built as a new block, the Mocker Portal Frame, which is purple. Every stronghold portal room the game builds from now on gets one at each of the 4 corners of its ring of 12.', '"Correct: you must go through the Mock to reach the End" (21833). The End portal opens only when all 16 eyes are in: 12 Eyes of Ender and 4 eyes of mocker. The last eye may be either kind.']
+S4_HOW = ["The Mocker Portal Frame is the game's End portal frame in every way but its colour and the eye it takes. It faces a way, holds an eye or not, can't be broken and gives no drop. Its item is creative-only, in the Functional Blocks tab.", "An eye of mocker used on an empty purple frame goes in and is used up. It does not go into the game's own frames, and an Eye of Ender does not go into a purple frame.", "Two small changes to the game's own code do the rest. One changes what a finished End portal looks like. The other changes what a portal room is built with.", "The frame's three pictures (top, side and eye) are drawn by tools/make_textures.py."]
+S4_ASSUMED = ["The purple frames are generated empty. The game's own frames each have a 1 in 10 chance of starting with an eye.", "An eye of mocker can't be thrown to find a stronghold (question 31).", "Dragons can't break purple frames.", 'When the ring is complete the middle 3 by 3 fills with End portal, as in the unmodded game (question 29).', 'Strongholds generated before version 0.2.0 get no purple frames (question 43).']
+S4_TESTED = [('A ring built by hand.', "An Eye of Ender doesn't go into a purple frame, and an eye of mocker doesn't go into one of the game's frames. All 12 Eyes of Ender go in and the portal stays shut. It stays shut with 1, 2 and 3 eyes of mocker, and opens with the fourth: all 9 blocks of the middle. With the corners full first, the last Eye of Ender opens it, through the game's own code. Controls: with stone at the corners, as in a stronghold from before the mod, 12 Eyes of Ender open nothing. With empty purple frames at the corners they open nothing either."), ("The game's own stronghold code builds a portal room, facing two different ways.", "Each room has the game's 12 frames and exactly 4 purple frames, at the corners of the same ring 5 by 5, and the purple frames are empty. With all 16 eyes in it opens. Control: with 15 it does not.")]
+S4_RED = 'Seen to fail (run 47994634125, on a throwaway branch since deleted): with both changes to the game\'s own code switched off, both in-game tests failed, with "12 Eyes of Ender alone opened the End portal" and "A portal room facing south has 0 purple frames, not 4".'
+S4_NOT = ['Nobody has seen a purple frame in a game window: its colour, its eye, or whether it draws at all.', "No real stronghold has been found and walked into in a real world. The test calls the game's room-building code directly.", 'Nobody has gone through the opened portal to the End.', 'It has only been run on the test server, not from the released jar in a normal game.', 'Not tried on a world that existed before version 0.2.0. What is said about old worlds follows from how it is built, and has not been run.']
+S4_RARE = "The game itself opens a portal room's portal when the room is generated, if all 12 of its frames happen to start with eyes. That is about 1 time in a trillion. That check is the game's own and does not look at the corners, so such a portal would be open with no eyes of mocker. The mod does not change this."
 QUESTIONS = [
  ("The Mockerman", [
   ("When does a Mockerman \"give you\" a pearl?", "It drops one when it dies, 1 time in 10."),
@@ -131,9 +141,9 @@ QUESTIONS = [
   ("Does it stand upright or lie flat?", ("21771, 21825", 'it lies flat. It is the stronghold\'s own portal. "Stands up like a normal portal" (tg 21771) is about the portal to the Mock.')),
   ("Are the eyes placed as blocks, or put into frame blocks?", ("21808, 21832", "into frames. Eyes of Ender go into the stronghold's 12 frames as always. Eyes of mocker go into 4 new purple frames at the corners.")),
   ("Is an eye of mocker the same thing as a Mocker pearl?", ("21770", "No. It is crafted like an eye of ender, with a Mocker pearl in place of the ender pearl.")),
-  ("What happens when the ring is complete?", "When all 16 eyes are in, the middle 3 by 3 fills with End portal, and it takes you to the End as usual."),
+  ("What happens when the ring is complete?", "ASSUMED:Built: when all 16 eyes are in, the middle 3 by 3 fills with End portal, as in the unmodded game. Going through it to the End has not been tried."),
   ("Does it only work in the Overworld?", "It works wherever a stronghold's portal is, which is the Overworld."),
-  ("Does an eye of mocker do anything when you use it in the air, the way an eye of ender flies toward a stronghold?", "Nothing yet."),
+  ("Does an eye of mocker do anything when you use it in the air, the way an eye of ender flies toward a stronghold?", "ASSUMED:Built: nothing. It can't be thrown to find a stronghold. It only goes into a purple frame."),
  ]),
  ("Other ways to the Mock", [
   ("Should worlds also have a way to the Mock with no portal, like a command?", "No. For operators, /execute in themock:the_mock run tp @s ~ ~ ~ already works."),
@@ -143,7 +153,7 @@ QUESTIONS = [
   ('A frame in the unmodded game can only hold an Eye of Ender. How does a frame hold an eye of mocker?', ("21832", '"the corners are purple frames that hold eyes of mocker". The mod adds a new block, a purple frame, and strongholds are generated with one at each of the 4 corners of the portal.')),
   ('Frames in the unmodded game only lie flat. How do they sit in a ring that stands up?', "WITHDRAWN:The portal lies flat (question 26), so nothing has to stand up."),
   ('What do the 4 eyes of mocker change?', ("21833", '"correct: you must go through the Mock to reach the End". All 16 eyes are needed. 12 Eyes of Ender alone no longer open the portal.')),
-  ('Strongholds generated before the mod was added have no purple frames. What happens there?', "ASSUMED:Only newly generated strongholds get them. In an older world the End could then not be reached, so a way to place purple frames may be needed. To be raised with jes when the End portal is built."),
+  ('Strongholds generated before the mod was added have no purple frames. What happens there?', "WITHDRAWN:The End portal is now built, and this is asked again as question 43 with what is known."),
  ]),
  ("Obsidian slabs", [
   ("How are obsidian slabs crafted?", "ASSUMED:3 obsidian in a row make 6 slabs, as every other slab is made."),
@@ -154,11 +164,14 @@ QUESTIONS = [
  ("The Mocker Dragon's show", [
   ("Should the dragon have a boss bar, music, and the Ender Dragon's dissolving and rays of light as it dies?", "None of these is built yet."),
  ]),
+ ("Worlds from before version 0.2.0", [
+  ("In a world whose stronghold was generated before version 0.2.0, there are no purple frames, so the End can no longer be reached at all. This includes worlds made with release 0.1.0, if a stronghold's portal room was already generated. Is that acceptable?", "ASSUMED:Yes. The new End portal is for new worlds only. A player in creative mode can place purple frames. Two other ways, if jes wants one: (a) a crafting recipe for purple frames, or (b) purple frames appear at the corners when a player first uses an eye on an old ring."),
+ ]),
 ]
 NO_DEFAULT = {13: "No default. If it is in the unmodded game, the game decides.", 21: "No default. Built so far: nothing else. No water, plants or structures."}
 PALETTE = [("#1c0f2e","Night ground"),("#2e1a4a","Deep shadow"),("#4a2a78","Mock stone"),("#6b3fa0","Mid purple"),
            ("#8e5cc9","Bright growth"),("#b48be6","Lilac haze"),("#dcc6f7","Mist")]
-assert sum(len(q) for _, q in QUESTIONS) == 42
+assert sum(len(q) for _, q in QUESTIONS) == 43
 assert len(RULES) == 27
 
 # The portal frame reading: C must be crying obsidian, o may be either, . is the opening.
@@ -240,13 +253,16 @@ pal_html = "".join(f'<li><span class="sw" style="background:{h}"></span><code>{h
 li = lambda items: "".join(f"<li>{e(i, quote=False)}</li>" for i in items)
 s2_jes = "".join("<li>" + e(i, quote=False).replace("MockPortalRules.PORTAL_WORKS_IN", "<code>MockPortalRules.PORTAL_WORKS_IN</code>").replace("(2", "(tg 2") + "</li>" for i in S2_JES)
 s3_jes = "".join("<li>" + e(i, quote=False).replace("(2", "(tg 2") + "</li>" for i in S3_JES)
+s4_jes = "".join("<li>" + e(i, quote=False).replace("(2", "(tg 2") + "</li>" for i in S4_JES)
+s4_how = "".join("<li>" + e(i, quote=False).replace("tools/make_textures.py", "<code>tools/make_textures.py</code>") + "</li>" for i in S4_HOW)
+s4_tested = "".join(f"<li><b>{e(a, quote=False)}</b> {e(b, quote=False)}</li>" for a, b in S4_TESTED)
 s3_tested = "".join(f"<li><b>{e(a, quote=False)}</b> {e(b, quote=False)}</li>" for a, b in S3_TESTED)
 s2_tested = "".join(f"<li><b>{e(a, quote=False)}</b> {e(b, quote=False)}</li>" for a, b in S2_TESTED)
 
 page = f'''<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Mock</title>
-<meta name="claude:search" content="Design notes for The Mock, a Minecraft mod with blue Mockermen, Mocker pearls, a purple dimension, a crying obsidian portal, a new End portal ringed with eyes, and a Mocker Dragon. It lists each decision as quoted from its Telegram message, the open questions with their defaults, a portal frame diagram, the route from the Sift to the pearls, the mod's textures and a purple palette. A dark purple field-guide page with pixel lettering.">
+<meta name="claude:search" content="Design notes for The Mock, a Minecraft mod with blue Mockermen, Mocker pearls, a purple dimension, a crying obsidian portal, a new End portal ringed with eyes, purple portal frames in strongholds, and a Mocker Dragon. It lists each decision as quoted from its Telegram message, the open questions with their defaults, a portal frame diagram, the route from the Sift to the pearls, the mod's textures and a purple palette. A dark purple field-guide page with pixel lettering.">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,700&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday: a design record to scan, for a game being made
@@ -360,7 +376,7 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
   <figure>{portal_svg}<figcaption>The portal to the Mock, as read. C must be crying obsidian.</figcaption></figure>
  </div>
 </div></header>
-<nav aria-label="Sections"><a href="#rules">Rules</a><a href="#sift">The Sift</a><a href="#portal">Mock portal</a><a href="#endportal">End portal</a><a href="#route">Route</a><a href="#built">What is built</a><a href="#slice2">Slice 2</a><a href="#slice3">The dragon</a><a href="#slabs">Slabs</a><a href="#pictures">Pictures</a><a href="#palette">Palette</a><a href="#questions">Open questions</a></nav>
+<nav aria-label="Sections"><a href="#rules">Rules</a><a href="#sift">The Sift</a><a href="#portal">Mock portal</a><a href="#endportal">End portal</a><a href="#route">Route</a><a href="#built">What is built</a><a href="#slice2">Slice 2</a><a href="#slice3">The dragon</a><a href="#slabs">Slabs</a><a href="#slice4">Slice 4</a><a href="#pictures">Pictures</a><a href="#palette">Palette</a><a href="#questions">Open questions</a></nav>
 
 <section class="band deep" id="rules"><div class="in">
  <h2>Twenty-seven messages from jes</h2>
@@ -435,12 +451,9 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
    <p>The frames are the ones in the stronghold already in the game (tg 21825), used where they stand (tg 21828): "you shouldn't have to mine them - you should be able to use the eyes on the existing franes".</p>
    <p>"You place the eyes on other blocks on end portal frames" (tg 21808). "The corners are purple frames that hold eyes of mocker. this changes the way strongholds are generated" (tg 21832). The stronghold's portal is 12 frames around a square 5 by 5 with no frames at the corners, which matches the 12 "o" places of his drawing exactly. The mod adds a new block, a purple frame that holds an eye of mocker, and strongholds are generated with one at each of the 4 corners.</p>
    <p><b>All 16 eyes are needed. Confirmed by jes</b> (tg 21833): "correct: you must go through the Mock to reach the End". 12 Eyes of Ender alone no longer open the portal.</p>
-   <h3>What is still open</h3>
-   <ul class="plain">
-    <li>Strongholds generated before the mod was added have no purple frames (question 37). Assumed: only newly generated strongholds get them, so in an older world the End could not be reached without some way to place purple frames.</li>
-    <li>What happens when the ring is complete (question 29), and what an eye of mocker does used in the air (question 31).</li>
-   </ul>
-   <p style="margin-top:12px;color:var(--soft)">See questions 26 to 31 and 33 to 37. The eye of mocker and its recipe are built. Nothing of the portal itself is built.</p>
+   <p><b>Built</b>, in slice 4 and in version 0.2.0 of the mod. See <a href="#slice4">Slice 4 is built</a>, further down, for how, what is tested and what nobody has seen.</p>
+   <p class="note"><b>In a world whose stronghold was generated before version 0.2.0, the End can no longer be reached.</b> Such a stronghold has no purple frames, and all 16 eyes are needed. This is question 43, and it is waiting for jes.</p>
+   <p style="margin-top:12px;color:var(--soft)">See questions 26 to 31, 33 to 37 and 43.</p>
   </div>
  </div>
  <h3 style="margin-top:26px">The eye of mocker is crafted like an eye of ender</h3>
@@ -467,7 +480,7 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
   <div><h3>Chosen without being told</h3><ul class="plain">{li(CHOSEN)}</ul><p style="margin-top:12px;color:var(--soft)">Each of these is an open question below, and changes if the answer does.</p></div>
  </div>
  <div class="two" style="margin-top:22px">
-  <div><h3>Slices</h3><ol class="plain"><li><b>The Mockerman:</b> the mob, its spawn egg and the Mocker pearl.</li><li><b>The portal and the Mock dimension:</b> built. The portal works from the Overworld until the Sift exists. Natural spawning and looks are unverified.</li><li><b>The Mocker Dragon:</b> built, on the defaults of questions 22 to 25. Nobody has seen it in a game window.</li><li><b>Obsidian slabs:</b> next, and small. The slab and its two recipes (tg 21834). Not built.</li><li><b>The new End portal:</b> after the slabs. Purple frames at the corners of the stronghold's portal, and all 16 eyes needed. The eye of mocker is built. Nothing of the portal itself is built.</li></ol></div>
+  <div><h3>Slices</h3><ol class="plain"><li><b>The Mockerman:</b> the mob, its spawn egg and the Mocker pearl.</li><li><b>The portal and the Mock dimension:</b> built. The portal works from the Overworld until the Sift exists. Natural spawning and looks are unverified.</li><li><b>The Mocker Dragon:</b> built, on the defaults of questions 22 to 25. Nobody has seen it in a game window.</li><li><b>The new End portal:</b> built. Purple frames at the corners of the stronghold's portal, and all 16 eyes needed. Nobody has seen it in a game window. Old strongholds are question 43.</li></ol><p style="margin-top:12px">Also built, between slices 3 and 4: <b>obsidian slabs</b>, the slab and its two recipes (tg 21834).</p><p style="margin-top:12px">All of these are built. Nothing further is planned until jes says. The mod's version is now 0.2.0. Release 0.1.0 does not contain the new End portal.</p></div>
   <div class="note" style="margin-top:0"><b>Slice 1: tested in CI, not checked by a person.</b> When slice 1 was finished, 7 unit tests and 7 game tests passed in CI (run 47978704235). The game tests run on a real server, each beside the game's own version of the same thing: speed, no teleporting, staying put in water, arrows, the pearl's 1 in 10, the spawn egg, and the eye of mocker's recipe. In one run 600 Mockermen dropped 65 pearls. Each game test has also been seen to fail when its rule is broken on purpose: the six Mockerman tests with every rule broken, and the recipe test with a wrong recipe (run 47978204231). Nobody has yet looked at a Mockerman in a game window, so its looks are unverified. The front view on this page is a flat picture put together from the texture, not a screenshot from the game.</div>
  </div>
 </div></section>
@@ -508,6 +521,22 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
  <p style="max-width:44em"><b>Not verified:</b> nobody has seen the slab in a game window. Whether an obsidian slab may stand in for obsidian in a portal frame was not asked; it may not.</p>
 </div></section>
 
+<section class="band" id="slice4"><div class="in">
+ <h2>Slice 4 is built: the new End portal</h2>
+ <p class="note" style="max-width:52em"><b>Tested in CI, not checked by a person.</b> 39 unit tests and 19 game tests pass in CI (run 47994474181). {e(S4_RED, quote=False)} This is in version 0.2.0 of the mod. Release 0.1.0 does not contain it.</p>
+ <p class="note" style="max-width:52em"><b>What this does to worlds from before.</b> {e(S4_OLD, quote=False)} <b>Assumed, not from jes:</b> {e(S4_OLD_DEFAULT, quote=False)}</p>
+ <div class="two" style="margin-top:22px">
+  <div><h3>From jes</h3><ul class="plain">{s4_jes}</ul>
+   <h3 style="margin-top:22px">How it is built</h3><ul class="plain">{s4_how}</ul></div>
+  <div><h3>Chosen without jes: assumed</h3><ul class="plain">{li(S4_ASSUMED)}</ul><p style="margin-top:12px;color:var(--soft)">Every one of these is assumed, and changes if jes says otherwise.</p>
+   <h3 style="margin-top:22px">A very rare case, noted for honesty</h3><p>{e(S4_RARE, quote=False)}</p></div>
+ </div>
+ <div class="two" style="margin-top:22px">
+  <div><h3>Tested in CI, each with a control</h3><ul class="plain">{s4_tested}</ul></div>
+  <div><h3>Not verified</h3><ul class="plain">{li(S4_NOT)}</ul></div>
+ </div>
+</div></section>
+
 <section class="band blue" id="pictures"><div class="in">
  <h2>The textures are drawn from scratch</h2>
  <div class="pics">
@@ -517,6 +546,8 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
   <figure><img src="{uri('eye_of_mocker.png')}" width="256" height="256" alt="A round blue eye with a pale cyan iris and a dark slit pupil"><figcaption>Eye of mocker, 16 by 16</figcaption></figure>
   <figure><img src="{uri('mock_stone.png')}" width="256" height="256" alt="A square of purple stone with darker cracks and a few pale flecks"><figcaption>Mock Stone, the Mock's ground, 16 by 16. Built in slice 2. Not yet seen in a game window.</figcaption></figure>
   <figure><img src="{uri('mock_portal.png')}" width="256" height="256" alt="A square swirl of blue turning into purple"><figcaption>The lit portal's surface, 16 by 16 and see-through. Built in slice 2. Not yet seen in a game window.</figcaption></figure>
+  <figure><img src="{uri('mocker_portal_frame_top.png')}" width="256" height="256" alt="A purple square with a darker purple border. In it are a blue square eye with a pale cyan ring and a dark middle, and a blue and cyan bar at the top edge"><figcaption>Mocker Portal Frame from above, 16 by 16, shown with the eye picture laid on top, as when an eye of mocker is in it. Built in slice 4. Not yet seen in a game window.</figcaption></figure>
+  <figure><img src="{uri('mocker_portal_frame_side.png')}" width="256" height="256" alt="A square of purple stone with a paler purple band near the top and darker streaks running down from it"><figcaption>Mocker Portal Frame, side, 16 by 16. Built in slice 4. Not yet seen in a game window.</figcaption></figure>
   <figure class="sheet"><img src="{uri('mocker_dragon_texture.png')}" width="768" height="768" alt="The Mocker Dragon's skin sheet: patches of scaly blue hide, two large purple squares for the wings, purple feet and jaw, small pale spines, and two rows of pale glowing eye pixels on the head"><figcaption>The Mocker Dragon's skin, 256 by 256 pixels, laid out for the Ender Dragon's body shape. This is the flat sheet the game wraps around the model, not how the dragon looks in the game. The eyes are a separate glowing layer, shown here on top. Built in slice 3. Not yet seen in a game window.</figcaption></figure>
  </div>
 </div></section>
@@ -528,8 +559,8 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
 </div></section>
 
 <section class="band deep" id="questions"><div class="in">
- <h2>42 questions: 9 answered, 1 withdrawn, 32 open</h2>
- <p style="max-width:44em">Each default is what is built or planned until an answer says otherwise. Two have no default. Questions marked in yellow are assumptions that something is already built on, or will be: what lights the portal (16), the dragon (22 to 25), old strongholds (37) and the slabs (38 to 41). Answered questions are marked in green with the message that settled them: 12, 14, 17, 26, 27, 28, 33, 34 and 36. Question 35 is withdrawn.</p>
+ <h2>43 questions: 9 answered, 2 withdrawn, 32 open</h2>
+ <p style="max-width:44em">Each default is what is built or planned until an answer says otherwise. Two have no default. Questions marked in yellow are assumptions that something is already built on, or will be: what lights the portal (16), the dragon (22 to 25), the finished End portal (29 and 31), the slabs (38 to 41) and worlds from before version 0.2.0 (43). Answered questions are marked in green with the message that settled them: 12, 14, 17, 26, 27, 28, 33, 34 and 36. Questions 35 and 37 are withdrawn. Question 43 is new, and is the one that most needs jes: it decides whether old worlds can still reach the End.</p>
  <div class="qs">{q_html}</div>
 </div></section>
 </body></html>

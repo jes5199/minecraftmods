@@ -160,16 +160,23 @@ always. The mod adds a new block, a purple frame that holds an eye of mocker. St
 generated with one purple frame at each of the 4 corners, which makes a ring of 16. All 16 eyes
 are needed to open the portal: "you must go through the Mock to reach the End" (21833).
 
-Still open: strongholds that were generated before the mod was added have no purple frames
-(question 37). Nothing of the portal is built yet.
+This is built, in slice 4 and in version 0.2.0 of the mod. See "Slice 4 as built" below.
+
+**In a world whose stronghold was generated before version 0.2.0, the End can no longer be
+reached.** Such a stronghold has no purple frames, and all 16 eyes are needed. This is question
+43, and it is waiting for jes.
 
 ## Slices
 
 1. **The Mockerman** (built, see below): the mob, its spawn egg, and the Mocker pearl.
 2. **The portal and the Mock dimension** (built, see below): the portal works from the Overworld until the Sift exists. Natural spawning and looks are unverified.
 3. **The Mocker Dragon** (built, see below), on the defaults of questions 22 to 25. Nobody has seen it in a game window.
-4. **Obsidian slabs**: built. The slab and its two recipes (21834).
-5. **The new End portal**: after the slabs. Purple frames at the corners of the stronghold's portal, and all 16 eyes needed. The eye of mocker is built. Nothing of the portal itself is built.
+4. **The new End portal** (built, see below): purple frames at the corners of the stronghold's portal, and all 16 eyes needed. Nobody has seen it in a game window. Old strongholds are question 43.
+
+Also built, between slices 3 and 4: **obsidian slabs**, the slab and its two recipes (21834).
+
+All of these are built. Nothing further is planned until jes says. The mod's version is now 0.2.0.
+Release 0.1.0 does not contain the new End portal.
 
 ## Slice 1 as built
 
@@ -185,7 +192,7 @@ From jes:
 Chosen without jes, each one an open question below:
 
 - The pearl is a death drop, 1 in 10 whatever killed the Mockerman, and Looting doesn't change it.
-- The pearl can't be thrown. Since slice 2 it lights the portal to the Mock. The eye of mocker is only an item, yet.
+- The pearl can't be thrown. Since slice 2 it lights the portal to the Mock. Since slice 4 the eye of mocker goes into the purple frames of the End portal.
 - Everything else is the Enderman's: 20 hearts, 3.5 hearts of damage, angry if you look at its face
   (a carved pumpkin on your head stops that), picks up and puts down blocks, hurt by water and rain,
   hates endermites, the Enderman's sounds.
@@ -287,6 +294,51 @@ ours, and that the recipes belong to this mod is assumed too.
 - The slab is in the creative Building Blocks tab and uses the game's own obsidian picture. A double slab drops 2.
 - Not verified: nobody has seen the slab in a game window. Whether an obsidian slab may stand in for obsidian in a portal frame was not asked; it may not.
 
+## Slice 4 as built: the new End portal
+
+39 unit tests and 19 game tests pass in CI (run 47994474181). This is in version 0.2.0 of the mod. Release 0.1.0 does not contain it.
+
+**What this does to worlds from before.** A stronghold whose portal room was generated before version 0.2.0 was added has no purple frames. All 16 eyes are needed, so in such a world the End can no longer be reached at all, unless a player in creative mode places purple frames. This includes worlds made with release 0.1.0, if a stronghold's portal room was already generated there. A portal room that is generated after 0.2.0 is added gets its purple frames, in an old world too. ASSUMED, not from jes: this is accepted, and the new End portal is for new worlds only. Two other ways are offered to jes in question 43: a crafting recipe for purple frames, or purple frames that appear at the corners when a player first uses an eye on an old ring.
+
+From jes:
+
+- The ring is jes's drawing: Eyes of Ender along the sides and an eye of mocker at each corner (21761).
+- It is the stronghold's own portal. The eyes are used on the frames where they stand, and nothing is mined (21808, 21825, 21828).
+- "The corners are purple frames that hold eyes of mocker. this changes the way strongholds are generated" (21832). Built as a new block, the Mocker Portal Frame, which is purple. Every stronghold portal room the game builds from now on gets one at each of the 4 corners of its ring of 12.
+- "Correct: you must go through the Mock to reach the End" (21833). The End portal opens only when all 16 eyes are in: 12 Eyes of Ender and 4 eyes of mocker. The last eye may be either kind.
+
+How it is built:
+
+- The Mocker Portal Frame is the game's End portal frame in every way but its colour and the eye it takes. It faces a way, holds an eye or not, can't be broken and gives no drop. Its item is creative-only, in the Functional Blocks tab.
+- An eye of mocker used on an empty purple frame goes in and is used up. It does not go into the game's own frames, and an Eye of Ender does not go into a purple frame.
+- Two small changes to the game's own code do the rest. One changes what a finished End portal looks like. The other changes what a portal room is built with.
+- The frame's three pictures (top, side and eye) are drawn by `tools/make_textures.py`.
+
+Chosen without jes. Every one of these is ASSUMED, and changes if jes says otherwise:
+
+- The purple frames are generated empty. The game's own frames each have a 1 in 10 chance of starting with an eye.
+- An eye of mocker can't be thrown to find a stronghold (question 31).
+- Dragons can't break purple frames.
+- When the ring is complete the middle 3 by 3 fills with End portal, as in the unmodded game (question 29).
+- Strongholds generated before version 0.2.0 get no purple frames (question 43).
+
+Tested in CI on a real server, each with a control:
+
+- A ring built by hand. An Eye of Ender doesn't go into a purple frame, and an eye of mocker doesn't go into one of the game's frames. All 12 Eyes of Ender go in and the portal stays shut. It stays shut with 1, 2 and 3 eyes of mocker, and opens with the fourth: all 9 blocks of the middle. With the corners full first, the last Eye of Ender opens it, through the game's own code. Controls: with stone at the corners, as in a stronghold from before the mod, 12 Eyes of Ender open nothing. With empty purple frames at the corners they open nothing either.
+- The game's own stronghold code builds a portal room, facing two different ways. Each room has the game's 12 frames and exactly 4 purple frames, at the corners of the same ring 5 by 5, and the purple frames are empty. With all 16 eyes in it opens. Control: with 15 it does not.
+
+Seen to fail (run 47994634125, on a throwaway branch since deleted): with both changes to the game's own code switched off, both in-game tests failed, with "12 Eyes of Ender alone opened the End portal" and "A portal room facing south has 0 purple frames, not 4".
+
+NOT verified:
+
+- Nobody has seen a purple frame in a game window: its colour, its eye, or whether it draws at all.
+- No real stronghold has been found and walked into in a real world. The test calls the game's room-building code directly.
+- Nobody has gone through the opened portal to the End.
+- It has only been run on the test server, not from the released jar in a normal game.
+- Not tried on a world that existed before version 0.2.0. What is said above about old worlds follows from how it is built, and has not been run.
+
+A very rare case, noted for honesty. The game itself opens a portal room's portal when the room is generated, if all 12 of its frames happen to start with eyes. That is about 1 time in a trillion. That check is the game's own and does not look at the corners, so such a portal would be open with no eyes of mocker. The mod does not change this.
+
 ## The design page
 
 jes (21838): "the eye of mocker is displayed with a weird aspect ratio in the artifact". The
@@ -343,9 +395,9 @@ Each has the default that is built or planned until jes says otherwise.
 26. Does it stand upright or lie flat? **Answered by jes (21771, 21825): it lies flat. It is the stronghold's own portal. "Stands up like a normal portal" (21771) is about the portal to the Mock.**
 27. Are the eyes placed as blocks, or put into frame blocks? **Answered by jes (21808, 21832): into frames. Eyes of Ender go into the stronghold's 12 frames as always. Eyes of mocker go into 4 new purple frames at the corners.**
 28. Is an eye of mocker the same thing as a Mocker pearl? **Answered by jes (21770): no. It is crafted like an eye of ender, with a Mocker pearl in place of the ender pearl.**
-29. What happens when the ring is complete? **Default: when all 16 eyes are in, the middle 3 by 3 fills with End portal, and it takes you to the End as usual.**
+29. What happens when the ring is complete? **Assumed, and built: when all 16 eyes are in, the middle 3 by 3 fills with End portal, as in the unmodded game. Going through it to the End has not been tried.**
 30. Does it only work in the Overworld? **Default: it works wherever a stronghold's portal is, which is the Overworld.**
-31. Does an eye of mocker do anything when you use it in the air, the way an eye of ender flies toward a stronghold? **Default: nothing yet.**
+31. Does an eye of mocker do anything when you use it in the air, the way an eye of ender flies toward a stronghold? **Assumed, and built: nothing. It can't be thrown to find a stronghold. It only goes into a purple frame.**
 
 ### Other ways to the Mock
 
@@ -357,7 +409,7 @@ Each has the default that is built or planned until jes says otherwise.
 34. A frame in the unmodded game can only hold an Eye of Ender. How does a frame hold an eye of mocker? **Answered by jes (21832): "the corners are purple frames that hold eyes of mocker". The mod adds a new block, a purple frame, and strongholds are generated with one at each of the 4 corners of the portal.**
 35. Frames in the unmodded game only lie flat. How do they sit in a ring that stands up? **Withdrawn. The portal lies flat (question 26), so nothing has to stand up.**
 36. What do the 4 eyes of mocker change? **Answered by jes (21833): "correct: you must go through the Mock to reach the End". All 16 eyes are needed. 12 Eyes of Ender alone no longer open the portal.**
-37. Strongholds generated before the mod was added have no purple frames. What happens there? **Assumed: only newly generated strongholds get them. In an older world the End could then not be reached, so a way to place purple frames may be needed. To be raised with jes when the End portal is built.**
+37. Strongholds generated before the mod was added have no purple frames. What happens there? **Withdrawn. The End portal is now built, and this is asked again as question 43 with what is known.**
 
 ### Obsidian slabs
 
@@ -370,11 +422,16 @@ Each has the default that is built or planned until jes says otherwise.
 
 42. Should the dragon have a boss bar, music, and the Ender Dragon's dissolving and rays of light as it dies? **Default: none of these is built yet.**
 
+### Worlds from before version 0.2.0
+
+43. In a world whose stronghold was generated before version 0.2.0, there are no purple frames, so the End can no longer be reached at all. This includes worlds made with release 0.1.0, if a stronghold's portal room was already generated. Is that acceptable? **Assumed, not from jes: yes. The new End portal is for new worlds only. A player in creative mode can place purple frames. Two other ways, if jes wants one: (a) a crafting recipe for purple frames, or (b) purple frames appear at the corners when a player first uses an eye on an old ring.**
+
 ## Not checked by a person
 
-Sixteen game tests run on a real server in CI. Seven cover slice 1, each beside the game's own
+Nineteen game tests run on a real server in CI. Seven cover slice 1, each beside the game's own
 version of the same thing: speed, no teleporting, staying put in water, arrows, the pearl's 1 in
-10, the spawn egg, and the eye of mocker's recipe. Six cover slice 2 and three cover slice 3. They
-are listed under "Slice 2 as built" and "Slice 3 as built", with what is not verified. Nobody has
-yet looked at a Mockerman, Mock Stone, the portal, the Mock's sky or the Mocker Dragon in a game
-window, so their looks are unverified.
+10, the spawn egg, and the eye of mocker's recipe. Six cover slice 2, three cover slice 3, one
+covers the obsidian slabs and two cover slice 4. They are listed under "Slice 2 as built", "Slice
+3 as built", "Obsidian slabs: built" and "Slice 4 as built", with what is not verified. Nobody has
+yet looked at a Mockerman, Mock Stone, the portal, the Mock's sky, the Mocker Dragon, an obsidian
+slab or a purple frame in a game window, so their looks are unverified.
