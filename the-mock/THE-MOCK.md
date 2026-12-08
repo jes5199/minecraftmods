@@ -28,6 +28,8 @@ The portal diagram from tg 21749, exactly as typed:
 0 0
 0…
 ```
+| tg 21770 | "you craft an eye of mocker the same way you craft an eye of ender but with a mocker pearl not an ender pearl" |
+| tg 21771 | "and the portal stands up like a normal portal" |
 
 The End portal diagram from tg 21761, exactly as typed:
 
@@ -48,6 +50,8 @@ o   o
 - **The Sift** is another place. A portal to the Mock can only be made there (21748).
 - **The portal** is a frame of crying obsidian in the shape of the diagram. The dots may be normal obsidian (21749).
 - **A new End portal** can be made in the Overworld: a ring 5 by 5 with eyes of ender along the sides and an **eye of mocker** at each corner (21761).
+- **An eye of mocker** is its own item, crafted from a Mocker pearl and blaze powder in any arrangement, as an eye of ender is from an ender pearl (21770).
+- **The portal stands upright**, "like a normal portal" (21771). This came straight after the End portal rules, so it is read as being about the new End portal: the ring of eyes stands up like a Nether portal. The portal to the Mock was already upright in the reading above.
 
 ## The portal frame: best reading
 
@@ -86,15 +90,15 @@ M e e e M
 ```
 
 That is 12 eyes of ender and 4 eyes of mocker. The game's own End portal is the same ring without
-the corners. What is uncertain is in the open questions: whether it lies flat, what an eye is when
-it is placed, and whether an eye of mocker is the same thing as a Mocker pearl.
+the corners, lying flat. This one stands upright (21771), so the diagram is the view from the front.
+What is uncertain is in the open questions: mainly what an eye is when it is placed.
 
 ## Slices
 
 1. **The Mockerman** (built, see below): the mob, its spawn egg, and the Mocker pearl.
 2. **The Sift, the portal and the Mock dimension**: waits on jes's answers.
 3. **The Mocker Dragon**: after the dimension.
-4. **The new End portal**: needs the eye of mocker, and jes's answers on how eyes are placed.
+4. **The new End portal**: the eye of mocker is built. The portal itself waits on how eyes are placed.
 
 ## Slice 1 as built
 
@@ -105,11 +109,12 @@ From jes:
 - Twice an Enderman's speed: 0.6 against 0.3 when calm, 0.9 against 0.45 when chasing.
 - Drops a Mocker pearl 1 time in 10.
 - A spawn egg, in the Spawn Eggs tab of the creative inventory. The pearl is in the Ingredients tab.
+- The eye of mocker and its recipe: a Mocker pearl and blaze powder, anywhere in the grid, make one eye.
 
 Chosen without jes, each one an open question below:
 
 - The pearl is a death drop, 1 in 10 whatever killed the Mockerman, and Looting doesn't change it.
-- The pearl is only an item. It can't be thrown or used.
+- The pearl is only an item. It can't be thrown or used. Nor can the eye of mocker, yet.
 - Everything else is the Enderman's: 20 hearts, 3.5 hearts of damage, angry if you look at its face
   (a carved pumpkin on your head stops that), picks up and puts down blocks, hurt by water and rain,
   hates endermites, the Enderman's sounds.
@@ -163,14 +168,16 @@ Each has the default that is built or planned until jes says otherwise.
 
 ### The new End portal
 
-26. Does it stand upright or lie flat? **Default: flat on the ground, like the game's own End portal.**
-27. Are the eyes placed as blocks, or put into frame blocks? **Default: placed straight onto the ground as blocks. Frame blocks can't be got in survival. Using an eye of ender on the ground places it, and using it in the air still throws it.**
-28. Is an eye of mocker the same thing as a Mocker pearl? **Default: no. It is crafted from a Mocker pearl and blaze powder, the way an eye of ender is made from an ender pearl.**
+26. Does it stand upright or lie flat? **Answered by jes (21771): upright, "like a normal portal". Assumed to be about this portal.**
+27. Are the eyes placed as blocks, or put into frame blocks? **Default: placed as blocks, each on top of or against the last, to build the ring standing up. Frame blocks can't be got in survival. Using an eye of ender on a block places it, and using it in the air still throws it.**
+28. Is an eye of mocker the same thing as a Mocker pearl? **Answered by jes (21770): no. It is crafted like an eye of ender, with a Mocker pearl in place of the ender pearl.**
 29. What happens when the ring is complete? **Default: the middle 3 by 3 fills with End portal, and it takes you to the End as usual.**
 30. Does it only work in the Overworld? **Default: yes.**
+31. Does an eye of mocker do anything when you use it in the air, the way an eye of ender flies toward a stronghold? **Default: nothing yet.**
 
 ## Not checked by a person
 
-Six game tests run on a real server in CI and cover the rules, each beside a real Enderman:
-speed, no teleporting, staying put in water, arrows, the pearl's 1 in 10, and the spawn egg. Nobody has yet looked at a Mockerman in
+Seven game tests run on a real server in CI and cover the rules, each beside the game's own
+version of the same thing: speed, no teleporting, staying put in water, arrows, the pearl's 1 in
+10, the spawn egg, and the eye of mocker's recipe. Nobody has yet looked at a Mockerman in
 a game window, so its looks are unverified.

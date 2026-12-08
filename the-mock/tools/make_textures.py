@@ -23,6 +23,7 @@ MOCKERMAN = ASSETS / "entity/mockerman/mockerman.png"
 EYES = ASSETS / "entity/mockerman/mockerman_eyes.png"
 PEARL = ASSETS / "item/mocker_pearl.png"
 EGG = ASSETS / "item/mockerman_spawn_egg.png"
+EYE_OF_MOCKER = ASSETS / "item/eye_of_mocker.png"
 
 SEED = 21742
 CLEAR = (0, 0, 0, 0)
@@ -129,6 +130,39 @@ def pearl():
     })
 
 
+def eye_of_mocker():
+    """The pearl's blue with a pale iris and a slit pupil, so it reads as an eye and not a pearl."""
+    rows = [
+        "................",
+        "................",
+        ".....######.....",
+        "...##llllmm##...",
+        "..#llwwmmmmmd#..",
+        "..#lwmiiiimmd#..",
+        ".#llmiippiimdd#.",
+        ".#lmiiippiiimd#.",
+        ".#mmiiippiiimd#.",
+        ".#mmiiippiiidd#.",
+        ".#mmmiippiiddd#.",
+        "..#mmmiiiiddd#..",
+        "..#dmmmddddds#..",
+        "...##ddddss##...",
+        ".....######.....",
+        "................",
+    ]
+    return from_rows(rows, {
+        ".": CLEAR,
+        "#": (8, 14, 60, 255),
+        "w": (225, 245, 255, 255),
+        "l": (96, 150, 240, 255),
+        "m": (40, 84, 200, 255),
+        "i": (150, 235, 255, 255),
+        "p": (6, 10, 40, 255),
+        "d": (26, 54, 150, 255),
+        "s": (16, 30, 100, 255),
+    })
+
+
 def egg():
     rows = [
         "................",
@@ -187,7 +221,7 @@ def front_view(skin, glow):
 
 
 def main(arguments):
-    textures = {MOCKERMAN: mockerman(), EYES: eyes(), PEARL: pearl(), EGG: egg()}
+    textures = {MOCKERMAN: mockerman(), EYES: eyes(), PEARL: pearl(), EGG: egg(), EYE_OF_MOCKER: eye_of_mocker()}
     for path, image in textures.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         image.save(path, optimize=False)
@@ -201,6 +235,7 @@ def main(arguments):
             "mockerman_texture.png": enlarge(Image.alpha_composite(textures[MOCKERMAN], textures[EYES]), 16),
             "mocker_pearl.png": enlarge(textures[PEARL], 16),
             "mockerman_spawn_egg.png": enlarge(textures[EGG], 16),
+            "eye_of_mocker.png": enlarge(textures[EYE_OF_MOCKER], 16),
         }
         for name, image in previews.items():
             image.save(folder / name)

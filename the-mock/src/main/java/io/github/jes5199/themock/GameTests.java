@@ -26,8 +26,11 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enderman;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -62,6 +65,7 @@ public final class GameTests {
         test("arrows_hurt_a_mockerman", GameTests::arrowsHurtAMockerman);
         test("one_mockerman_in_ten_drops_a_mocker_pearl", GameTests::oneMockermanInTenDropsAMockerPearl);
         test("spawn_egg_holds_a_mockerman", GameTests::spawnEggHoldsAMockerman);
+        test("eye_of_mocker_is_crafted_like_an_eye_of_ender", GameTests::eyeOfMockerIsCraftedLikeAnEyeOfEnder);
     }
 
     private GameTests() {
@@ -283,6 +287,38 @@ public final class GameTests {
             helper.assertTrue(pearls >= 30 && pearls <= 95, mockermen + " Mockermen dropped " + pearls + " Mocker pearls. One in ten would be about 60");
             drops.forEach(Entity::discard);
         }).thenSucceed();
+    }
+
+    /** What two things make in a crafting grid, laid out side by side or one above the other. */
+    private static ItemStack craft(GameTestHelper helper, int width, int height, Item first, Item second) {
+        ServerLevel level = helper.getLevel();
+        CraftingInput grid = CraftingInput.of(width, height, List.of(new ItemStack(first), new ItemStack(second)));
+        return level.recipeAccess().getRecipeFor(RecipeType.CRAFTING, grid, level)
+                .map(recipe -> recipe.value().assemble(grid))
+                .orElse(ItemStack.EMPTY);
+    }
+
+    /**
+     * "you craft an eye of mocker the same way you craft an eye of ender but with a mocker pearl
+     * not an ender pearl". The game's own recipe is tried in the same grids, to show they work.
+     */
+    private static void eyeOfMockerIsCraftedLikeAnEyeOfEnder(GameTestHelper helper) {
+        Item pearl = TheMock.MOCKER_PEARL.get();
+        Item eye = TheMock.EYE_OF_MOCKER.get();
+        for (int[] grid : new int[][] {{2, 1}, {1, 2}}) {
+            String shape = grid[0] + " by " + grid[1];
+            ItemStack ender = craft(helper, grid[0], grid[1], Items.ENDER_PEARL, Items.BLAZE_POWDER);
+            helper.assertTrue(ender.is(Items.ENDER_EYE) && ender.getCount() == 1,
+                    "An ender pearl and blaze powder " + shape + " made " + ender + ", so this test's idea of crafting is wrong");
+            ItemStack made = craft(helper, grid[0], grid[1], pearl, Items.BLAZE_POWDER);
+            helper.assertTrue(made.is(eye) && made.getCount() == 1, "A Mocker pearl and blaze powder " + shape + " made " + made);
+            ItemStack swapped = craft(helper, grid[0], grid[1], Items.BLAZE_POWDER, pearl);
+            helper.assertTrue(swapped.is(eye) && swapped.getCount() == 1, "Blaze powder and a Mocker pearl " + shape + " made " + swapped);
+        }
+        helper.assertTrue(craft(helper, 2, 1, pearl, Items.GUNPOWDER).isEmpty(), "A Mocker pearl and gunpowder made " + craft(helper, 2, 1, pearl, Items.GUNPOWDER));
+        helper.assertTrue(craft(helper, 2, 1, pearl, pearl).isEmpty(), "Two Mocker pearls made " + craft(helper, 2, 1, pearl, pearl));
+        helper.assertFalse(new ItemStack(eye).is(pearl), "An eye of mocker is a Mocker pearl");
+        helper.succeed();
     }
 
     /** The spawn egg is a Mockerman's, and what comes out has an Enderman's 20 hearts. */

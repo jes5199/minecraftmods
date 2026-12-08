@@ -85,7 +85,7 @@ class MockermanRulesTest {
     @Test
     void everyItemHasAModelAPictureAndAName() throws IOException {
         String names = text("/assets/themock/lang/en_us.json");
-        for (String item : new String[] {"mocker_pearl", "mockerman_spawn_egg"}) {
+        for (String item : new String[] {"mocker_pearl", "mockerman_spawn_egg", "eye_of_mocker"}) {
             assertTrue(text("/assets/themock/items/" + item + ".json").contains("\"themock:item/" + item + "\""), item + " has no item model");
             assertTrue(text("/assets/themock/models/item/" + item + ".json").contains("\"themock:item/" + item + "\""), item + "'s model has no picture");
             BufferedImage picture = image("/assets/themock/textures/item/" + item + ".png");
@@ -95,6 +95,14 @@ class MockermanRulesTest {
         }
         assertTrue(names.contains("\"entity.themock.mockerman\": \"Mockerman\""), "The Mockerman has no name");
         assertTrue(names.contains("\"item.themock.mocker_pearl\": \"Mocker Pearl\""), "They're called Mocker pearls");
+    }
+
+    /** The game's eye of ender recipe is an ender pearl and blaze powder, in any arrangement. */
+    @Test
+    void theEyeOfMockerRecipeIsTheEyeOfEnderRecipeWithAMockerPearl() throws IOException {
+        String recipe = text("/data/themock/recipe/eye_of_mocker.json").replaceAll("\\s+", "");
+        assertEquals("{\"type\":\"minecraft:crafting_shapeless\",\"ingredients\":[\"themock:mocker_pearl\",\"minecraft:blaze_powder\"],"
+                + "\"result\":{\"id\":\"themock:eye_of_mocker\"}}", recipe);
     }
 
     private static int count(String text, String part) {
