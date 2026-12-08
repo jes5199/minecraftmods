@@ -34,6 +34,7 @@ RULES = [
  ("21782", "Mocker portal should only work in the Sift"),
  ("21787", "since the Sift doesn't exist yet, we should be able to get to the Mock from the overworld"),
  ("21808", "you place the eyes on other blocks on end portal frames"),
+ ("21823", "they're in the cave structure"),
 ]
 MEANS = [
  ("The Mock", "is the mod's name and also a dimension, \"mostly purple\".", "21742, 21745"),
@@ -47,6 +48,7 @@ MEANS = [
  ("An eye of mocker", "is its own item, crafted from a Mocker pearl and blaze powder in any arrangement, as an eye of ender is from an ender pearl.", "21770"),
  ("The portal stands upright,", "\"like a normal portal\". Read as being about the new End portal: the ring of eyes stands up like a Nether portal.", "21771"),
  ("The eyes go into End portal frames.", "Our reading, not jes's words: the 16 blocks of the upright ring 5 by 5 are End portal frames. The 12 side frames take an Eye of Ender and the 4 corner frames take an eye of mocker, put in the way eyes go into frames in the unmodded game. Eyes are not blocks on their own.", "21808"),
+ ("The frames are \"in the cave structure\".", "jes said this when asked how End portal frames are got in survival. Which structure he means is not yet clear, so question 33 stays open.", "21823"),
 ]
 BUILT = [
  "Blue, on the Enderman's body shape. The texture is drawn by a script in the repo (tools/make_textures.py), not taken from the game's files.",
@@ -117,12 +119,12 @@ QUESTIONS = [
   ("Should worlds also have a way to the Mock with no portal, like a command?", "No. For operators, /execute in themock:the_mock run tp @s ~ ~ ~ already works."),
  ]),
  ("The End portal's frames", [
-  ("End portal frames can't be got in survival. Should the mod add a recipe for them, or is the new End portal creative-only for now?", None),
+  ('End portal frames can\'t be got in survival. How do you get them? jes says (21823): "they\'re in the cave structure". Which structure is not yet clear. It could be the stronghold already in the game, where frames can\'t be picked up; a new cave the mod adds; or some other structure already in the game.', "Proposed: a new underground cave in the Overworld, added by the mod, with the upright ring 5 by 5 of empty frames already standing in it. You find it and add the 12 Eyes of Ender and 4 eyes of mocker. Frames can't be mined or moved in the unmodded game, so a structure only gives you a portal if the ring is already built there, or if the mod makes frames breakable, which would also let players take apart the portals in strongholds. This default has been put to jes and waits for his answer."),
   ('A frame in the unmodded game can only hold an Eye of Ender. How does a frame hold an eye of mocker?', 'Assumed: using an eye of mocker on an empty frame turns it into a new block from the mod, a frame holding an eye of mocker. It looks the same, with a blue eye.'),
   ('Frames in the unmodded game only lie flat. How do they sit in a ring that stands up?', "Assumed: they are stacked with their eyes facing up, not turned to face the opening. Turning them would need the mod's own frame."),
  ]),
 ]
-NO_DEFAULT = {13: "No default. If it is in the unmodded game, the game decides.", 21: "No default. Built so far: nothing else. No water, plants or structures.", 33: 'No default. Asked of jes, waiting for his answer.'}
+NO_DEFAULT = {13: "No default. If it is in the unmodded game, the game decides.", 21: "No default. Built so far: nothing else. No water, plants or structures."}
 PALETTE = [("#1c0f2e","Night ground"),("#2e1a4a","Deep shadow"),("#4a2a78","Mock stone"),("#6b3fa0","Mid purple"),
            ("#8e5cc9","Bright growth"),("#b48be6","Lilac haze"),("#dcc6f7","Mist")]
 assert sum(len(q) for _, q in QUESTIONS) == 35
@@ -319,7 +321,7 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
 <nav aria-label="Sections"><a href="#rules">Rules</a><a href="#sift">The Sift</a><a href="#portal">Mock portal</a><a href="#endportal">End portal</a><a href="#route">Route</a><a href="#built">What is built</a><a href="#slice2">Slice 2</a><a href="#pictures">Pictures</a><a href="#palette">Palette</a><a href="#questions">Open questions</a></nav>
 
 <section class="band deep" id="rules"><div class="in">
- <h2>Nineteen messages set the rules</h2>
+ <h2>Twenty messages set the rules</h2>
  <ol class="rules">{rules_html}</ol>
 </div></section>
 
@@ -392,7 +394,7 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
    <p>This diagram is regular, so the shape is not in doubt. The game's own End portal is the same ring without the corners, lying on the ground. This one stands up like a Nether portal.</p>
    <h3>What is uncertain</h3>
    <ul class="plain">
-    <li>How End portal frames are got in survival, how a frame holds an eye of mocker, and how frames sit in a ring that stands up (questions 33 to 35).</li>
+    <li>Which structure "the cave structure" (tg 21823) is. How End portal frames are got in survival, how a frame holds an eye of mocker, and how frames sit in a ring that stands up (questions 33 to 35).</li>
     <li>What happens when the ring is complete, and whether it only works in the Overworld.</li>
     <li>Whether "the portal stands up" (tg 21771) was meant for this portal. It came straight after the End portal rules.</li>
    </ul>
@@ -462,7 +464,7 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
 
 <section class="band deep" id="questions"><div class="in">
  <h2>35 questions: 6 answered, 29 open</h2>
- <p style="max-width:44em">Each default is what is built or planned until an answer says otherwise. Three have no default. Question 16, what lights the portal, is an assumption that slice 2 is built on. Answered questions are marked in green with the message that settled them.</p>
+ <p style="max-width:44em">Each default is what is built or planned until an answer says otherwise. Two have no default. Question 16, what lights the portal, is an assumption that slice 2 is built on. Answered questions are marked in green with the message that settled them.</p>
  <div class="qs">{q_html}</div>
 </div></section>
 </body></html>

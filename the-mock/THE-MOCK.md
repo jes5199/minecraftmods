@@ -38,6 +38,7 @@ The portal diagram from tg 21749, exactly as typed:
 | tg 21782 | "Mocker portal should only work in the Sift" |
 | tg 21787 | "since the Sift doesn't exist yet, we should be able to get to the Mock from the overworld" |
 | tg 21808 | "you place the eyes on other blocks on end portal frames" |
+| tg 21823 | "they're in the cave structure" |
 
 The End portal diagram from tg 21761, exactly as typed:
 
@@ -62,6 +63,7 @@ o   o
 - **An eye of mocker** is its own item, crafted from a Mocker pearl and blaze powder in any arrangement, as an eye of ender is from an ender pearl (21770).
 - **The portal stands upright**, "like a normal portal" (21771). This came straight after the End portal rules, so it is read as being about the new End portal: the ring of eyes stands up like a Nether portal. The portal to the Mock was already upright in the reading above.
 - **The eyes go into End portal frames** (21808). Our reading, not jes's words: the 16 blocks of the upright ring 5 by 5 are End portal frames. The 12 side frames take an Eye of Ender and the 4 corner frames take an eye of mocker, put in the way eyes go into frames in the unmodded game. Eyes are not blocks on their own.
+- **The frames are "in the cave structure"** (21823). jes said this when asked how End portal frames are got in survival. Which structure he means is not yet clear, so question 33 stays open.
 
 ## The portal frame: confirmed by jes
 
@@ -141,7 +143,8 @@ M e e e M
 That is 12 eyes of ender and 4 eyes of mocker. The game's own End portal is the same ring without
 the corners, lying flat. This one stands upright (21771), so the diagram is the view from the front.
 The eyes go into End portal frames (21808): the ring is 16 frames, each holding an eye. That is our
-reading of the message. What is uncertain is in the open questions: how frames are got in survival,
+reading of the message. The frames are "in the cave structure" (21823); which structure is not yet
+clear. What is uncertain is in the open questions: how frames are got in survival,
 how a frame holds an eye of mocker, and how frames sit in a ring that stands up.
 
 ## Slices
@@ -272,7 +275,7 @@ Each has the default that is built or planned until jes says otherwise.
 
 ### The End portal's frames
 
-33. End portal frames can't be got in survival. Should the mod add a recipe for them, or is the new End portal creative-only for now? **No default. Asked of jes, waiting for his answer.**
+33. End portal frames can't be got in survival. How do you get them? jes says (21823): "they're in the cave structure". Which structure is not yet clear. It could be the stronghold already in the game, where frames can't be picked up; a new cave the mod adds; or some other structure already in the game. Default, proposed: a new underground cave in the Overworld, added by the mod, with the upright ring 5 by 5 of empty frames already standing in it. You find it and add the 12 Eyes of Ender and 4 eyes of mocker. Frames can't be mined or moved in the unmodded game, so a structure only gives you a portal if the ring is already built there, or if the mod makes frames breakable, which would also let players take apart the portals in strongholds. This default has been put to jes and waits for his answer.
 34. A frame in the unmodded game can only hold an Eye of Ender. How does a frame hold an eye of mocker? **Assumed: using an eye of mocker on an empty frame turns it into a new block from the mod, a frame holding an eye of mocker. It looks the same, with a blue eye.**
 35. Frames in the unmodded game only lie flat. How do they sit in a ring that stands up? **Assumed: they are stacked with their eyes facing up, not turned to face the opening. Turning them would need the mod's own frame.**
 
