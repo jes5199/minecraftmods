@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "themock:block/mock_portal_ns"
+    },
+    "axis=z": {
+      "model": "themock:block/mock_portal_ew"
+    }
+  }
+}

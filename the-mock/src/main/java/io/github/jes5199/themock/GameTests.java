@@ -3,12 +3,14 @@ package io.github.jes5199.themock;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Consumer;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Vec3i;
 import net.minecraft.gametest.framework.FunctionGameTestInstance;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestData;
@@ -16,10 +18,14 @@ import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -30,11 +36,18 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -66,6 +79,12 @@ public final class GameTests {
         test("one_mockerman_in_ten_drops_a_mocker_pearl", GameTests::oneMockermanInTenDropsAMockerPearl);
         test("spawn_egg_holds_a_mockerman", GameTests::spawnEggHoldsAMockerman);
         test("eye_of_mocker_is_crafted_like_an_eye_of_ender", GameTests::eyeOfMockerIsCraftedLikeAnEyeOfEnder);
+        test("a_mocker_pearl_lights_a_correct_frame", GameTests::aMockerPearlLightsACorrectFrame);
+        test("plain_obsidian_where_crying_is_required_does_not_light", GameTests::plainObsidianWhereCryingIsRequiredDoesNotLight);
+        test("the_portal_goes_out_when_its_frame_breaks", GameTests::thePortalGoesOutWhenItsFrameBreaks);
+        test("a_frame_in_the_nether_does_not_light", GameTests::aFrameInTheNetherDoesNotLight);
+        test("the_mock_is_made_of_mock_stone_and_home_to_mockermen", GameTests::theMockIsMadeOfMockStoneAndHomeToMockermen);
+        test("the_portal_leads_to_the_mock_and_back", 400, GameTests::thePortalLeadsToTheMockAndBack);
     }
 
     private GameTests() {
@@ -143,7 +162,244 @@ public final class GameTests {
         helper.setBlock(feet, Blocks.WATER);
     }
 
+    /**
+     * Builds a frame in a level, at real positions. Where jes's drawing allows plain obsidian it
+     * uses plain obsidian, unless asked for crying obsidian all round.
+     */
+    private static MockPortals.Frame frame(Level level, BlockPos corner, Direction across, boolean allCrying) {
+        MockPortals.Frame frame = new MockPortals.Frame(corner, across);
+        for (int[] place : PortalFrame.frameCells()) {
+            boolean crying = allCrying || PortalFrame.mustBeCrying(place[0], place[1]);
+            level.setBlock(frame.at(place[0], place[1]), (crying ? Blocks.CRYING_OBSIDIAN : Blocks.OBSIDIAN).defaultBlockState(), Block.UPDATE_ALL);
+        }
+        return frame;
+    }
+
+    /** The same, at a place in the test's own space. */
+    private static MockPortals.Frame frame(GameTestHelper helper, BlockPos corner, Direction across, boolean allCrying) {
+        return frame(helper.getLevel(), helper.absolutePos(corner), across, allCrying);
+    }
+
+    private static int portalBlocks(Level level, MockPortals.Frame frame) {
+        int found = 0;
+        for (int[] place : PortalFrame.openingCells()) {
+            if (level.getBlockState(frame.at(place[0], place[1])).is(TheMock.MOCK_PORTAL.get())) {
+                found++;
+            }
+        }
+        return found;
+    }
+
+    /** A player uses one Mocker pearl on a block. Returns how many pearls are left in the hand: 0 if it was used up. */
+    private static int usePearlOn(GameTestHelper helper, BlockPos absolute) {
+        FakePlayer player = FakePlayerFactory.getMinecraft(helper.getLevel());
+        ItemStack pearl = new ItemStack(TheMock.MOCKER_PEARL.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, pearl);
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(absolute), Direction.UP, absolute, false);
+        InteractionResult result = pearl.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+        int left = player.getItemInHand(InteractionHand.MAIN_HAND).getCount();
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        helper.assertTrue(result.consumesAction() == (left == 0), "Using a pearl gave " + result + " and left " + left + " in the hand");
+        return left;
+    }
+
     // The tests
+
+    /**
+     * A frame as jes drew it lights when a Mocker pearl is used on it, and the pearl is used up:
+     * with plain obsidian wherever the drawing allows it, with crying obsidian all round, facing
+     * the other way so that it is the mirror image, and turned a quarter turn.
+     */
+    private static void aMockerPearlLightsACorrectFrame(GameTestHelper helper) {
+        floor(helper);
+        ServerLevel level = helper.getLevel();
+        MockPortals.Frame plain = frame(helper, new BlockPos(1, 1, 1), Direction.EAST, false);
+        MockPortals.Frame crying = frame(helper, new BlockPos(6, 1, 4), Direction.WEST, true);
+        MockPortals.Frame turned = frame(helper, new BlockPos(8, 1, 5), Direction.NORTH, false);
+
+        helper.assertTrue(portalBlocks(level, plain) == 0, "A frame was lit before anyone used a pearl on it");
+        helper.assertTrue(usePearlOn(helper, plain.at(0, 0)) == 0, "Lighting a frame didn't use up the pearl");
+        helper.assertTrue(portalBlocks(level, plain) == 6, "A correct frame has " + portalBlocks(level, plain) + " portal blocks, not 6");
+        helper.assertTrue(level.getBlockState(plain.at(1, 1)).getValue(MockPortalBlock.AXIS) == Direction.Axis.X, "A portal running east to west doesn't know it");
+
+        // Used on a block at the far side of the frame this time.
+        helper.assertTrue(usePearlOn(helper, crying.at(3, 4)) == 0, "Lighting a frame of all crying obsidian didn't use up the pearl");
+        helper.assertTrue(portalBlocks(level, crying) == 6, "A frame of all crying obsidian, facing the other way, has " + portalBlocks(level, crying) + " portal blocks");
+
+        helper.assertTrue(usePearlOn(helper, turned.at(2, 0)) == 0, "Lighting a frame turned a quarter turn didn't use up the pearl");
+        helper.assertTrue(portalBlocks(level, turned) == 6, "A frame turned a quarter turn has " + portalBlocks(level, turned) + " portal blocks");
+        helper.assertTrue(level.getBlockState(turned.at(1, 1)).getValue(MockPortalBlock.AXIS) == Direction.Axis.Z, "A portal running north to south doesn't know it");
+
+        // A pearl used on a lit frame, or on a rock, is kept.
+        helper.assertTrue(usePearlOn(helper, plain.at(0, 0)) == 1, "A pearl used on a frame that is already lit was used up");
+        helper.assertTrue(usePearlOn(helper, helper.absolutePos(new BlockPos(0, 0, 8))) == 1, "A pearl used on stone was used up");
+        helper.succeed();
+    }
+
+    /**
+     * "the 0s must be crying obsidian". Each of the 8 places that must be crying obsidian is
+     * tried with plain obsidian in it, and the frame doesn't light. Put right, the same frame does.
+     */
+    private static void plainObsidianWhereCryingIsRequiredDoesNotLight(GameTestHelper helper) {
+        floor(helper);
+        ServerLevel level = helper.getLevel();
+        MockPortals.Frame frame = frame(helper, new BlockPos(2, 1, 4), Direction.EAST, false);
+        int tried = 0;
+        for (int[] place : PortalFrame.frameCells()) {
+            if (!PortalFrame.mustBeCrying(place[0], place[1])) {
+                continue;
+            }
+            tried++;
+            BlockPos wrong = frame.at(place[0], place[1]);
+            level.setBlock(wrong, Blocks.OBSIDIAN.defaultBlockState(), Block.UPDATE_ALL);
+            // The pearl is used on a different block of the frame each time, never the wrong one itself.
+            BlockPos used = place[0] == 0 && place[1] == 2 ? frame.at(3, 2) : frame.at(0, 2);
+            String where = "plain obsidian " + (place[0] + 1) + " across and " + (place[1] + 1) + " up";
+            helper.assertTrue(usePearlOn(helper, used) == 1, "A pearl was used up on a frame with " + where);
+            helper.assertTrue(portalBlocks(level, frame) == 0, "A frame with " + where + " lit");
+            helper.assertTrue(usePearlOn(helper, wrong) == 1 && portalBlocks(level, frame) == 0, "A frame with " + where + " lit when the pearl was used on that block");
+            level.setBlock(wrong, Blocks.CRYING_OBSIDIAN.defaultBlockState(), Block.UPDATE_ALL);
+        }
+        helper.assertTrue(tried == 8, tried + " places were tried, not the 8 that must be crying obsidian");
+
+        level.setBlock(frame.at(1, 2), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        helper.assertTrue(usePearlOn(helper, frame.at(0, 0)) == 1 && portalBlocks(level, frame) == 0, "A frame with a stone in its opening lit");
+        level.setBlock(frame.at(1, 2), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+
+        level.setBlock(frame.at(2, 0), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        helper.assertTrue(usePearlOn(helper, frame.at(0, 0)) == 1 && portalBlocks(level, frame) == 0, "A frame with a block missing lit");
+        level.setBlock(frame.at(2, 0), Blocks.OBSIDIAN.defaultBlockState(), Block.UPDATE_ALL);
+
+        helper.assertTrue(usePearlOn(helper, frame.at(0, 0)) == 0 && portalBlocks(level, frame) == 6,
+                "The frame put right didn't light, so this test proves nothing: it has " + portalBlocks(level, frame) + " portal blocks");
+        helper.succeed();
+    }
+
+    /** Breaking any block of a lit frame puts the whole portal out, as with a Nether portal. */
+    private static void thePortalGoesOutWhenItsFrameBreaks(GameTestHelper helper) {
+        floor(helper);
+        ServerLevel level = helper.getLevel();
+        MockPortals.Frame frame = frame(helper, new BlockPos(2, 1, 4), Direction.EAST, false);
+        helper.assertTrue(usePearlOn(helper, frame.at(0, 0)) == 0 && portalBlocks(level, frame) == 6, "The frame didn't light");
+        level.setBlock(frame.at(3, 3), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        helper.startSequence().thenIdle(2).thenExecute(() ->
+                helper.assertTrue(portalBlocks(level, frame) == 0, "With a frame block gone, " + portalBlocks(level, frame) + " portal blocks are still lit")).thenSucceed();
+    }
+
+    /**
+     * "Mocker portal should only work in the Sift", and until the Sift exists, the Overworld. The
+     * same frame that lights here is built in the Nether, where it doesn't.
+     */
+    private static void aFrameInTheNetherDoesNotLight(GameTestHelper helper) {
+        ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
+        helper.assertTrue(nether != null, "There is no Nether to test in");
+        helper.assertTrue(MockPortalRules.PORTAL_WORKS_IN.equals(MockPortals.dimension(helper.getLevel())),
+                "The tests run in " + MockPortals.dimension(helper.getLevel()) + ", and portals are made in " + MockPortalRules.PORTAL_WORKS_IN);
+        // Above the Nether's roof, where nothing is in the way.
+        MockPortals.Frame frame = frame(nether, new BlockPos(0, 200, 0), Direction.EAST, false);
+        try {
+            helper.assertTrue(MockPortals.frameAround(nether, frame.at(0, 0)).isPresent(), "The frame built in the Nether isn't a correct frame, so this test proves nothing");
+            helper.assertFalse(MockPortals.light(nether, frame.at(0, 0)), "A frame in the Nether lit");
+            helper.assertTrue(portalBlocks(nether, frame) == 0, "A frame in the Nether has " + portalBlocks(nether, frame) + " portal blocks");
+        } finally {
+            for (int[] place : PortalFrame.frameCells()) {
+                nether.setBlock(frame.at(place[0], place[1]), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            }
+        }
+        helper.succeed();
+    }
+
+    private static ServerLevel theMock(GameTestHelper helper) {
+        ServerLevel mock = helper.getLevel().getServer().getLevel(ResourceKey.create(Registries.DIMENSION, Identifier.parse(MockPortalRules.THE_MOCK)));
+        helper.assertTrue(mock != null, "There is no dimension called " + MockPortalRules.THE_MOCK);
+        return mock;
+    }
+
+    /**
+     * The Mock is there, its land is Mock Stone and nothing else, and its biome asks for
+     * Mockermen. This looks at a patch 64 blocks square around the middle of the Mock.
+     */
+    private static void theMockIsMadeOfMockStoneAndHomeToMockermen(GameTestHelper helper) {
+        ServerLevel mock = theMock(helper);
+        int stone = 0;
+        int air = 0;
+        String other = null;
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int x = -32; x < 32; x += 4) {
+            for (int z = -32; z < 32; z += 4) {
+                for (int y = mock.getMinY(); y < mock.getMinY() + mock.getHeight(); y++) {
+                    BlockState state = mock.getBlockState(at.set(x, y, z));
+                    if (state.is(TheMock.MOCK_STONE.get())) {
+                        stone++;
+                    } else if (state.isAir()) {
+                        air++;
+                    } else if (other == null) {
+                        other = state + " at " + at.toShortString();
+                    }
+                }
+            }
+        }
+        TheMock.LOGGER.info("The Mock near its middle: {} Mock Stone and {} air in the columns looked at", stone, air);
+        helper.assertTrue(stone > 100, "Only " + stone + " blocks of Mock Stone were found near the middle of the Mock");
+        helper.assertTrue(air > stone, "The Mock isn't islands in the air: " + stone + " Mock Stone and " + air + " air");
+        helper.assertTrue(other == null, "The Mock has something that isn't Mock Stone: " + other);
+
+        String monsters = mock.environmentAttributes().getValue(EnvironmentAttributes.NATURAL_MOB_SPAWNS, new BlockPos(0, 100, 0))
+                .getMobsInCategory(MobCategory.MONSTER).toString();
+        helper.assertTrue(monsters.contains("mockerman"), "The monsters that spawn in the Mock are " + monsters);
+        String here = helper.getLevel().environmentAttributes().getValue(EnvironmentAttributes.NATURAL_MOB_SPAWNS, helper.absolutePos(new BlockPos(0, 1, 0)))
+                .getMobsInCategory(MobCategory.MONSTER).toString();
+        helper.assertFalse(here.contains("mockerman"), "Mockermen spawn in the Overworld too: " + here);
+        helper.succeed();
+    }
+
+    /**
+     * A pig walks into a lit portal. It comes out in the Mock, in a portal built for it on a floor
+     * of Mock Stone. Sent through that one, it comes back out of the portal it first went into.
+     */
+    private static void thePortalLeadsToTheMockAndBack(GameTestHelper helper) {
+        floor(helper);
+        ServerLevel here = helper.getLevel();
+        ServerLevel mock = theMock(helper);
+        MockPortals.Frame frame = frame(helper, new BlockPos(2, 1, 4), Direction.EAST, false);
+        helper.assertTrue(usePearlOn(helper, frame.at(0, 0)) == 0 && portalBlocks(here, frame) == 6, "The frame didn't light");
+        BlockPos entrance = frame.at(1, 1);
+        Pig pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, entrance.subtract(helper.absolutePos(BlockPos.ZERO)));
+        pig.setPersistenceRequired();
+        UUID id = pig.getUUID();
+
+        // 0: on its way to the Mock. 1: on its way back. 2: back.
+        int[] stage = {0};
+        int[] ticks = {0};
+        helper.onEachTick(() -> {
+            ticks[0]++;
+            if (stage[0] == 0 && mock.getEntity(id) instanceof Pig arrived) {
+                BlockPos at = arrived.blockPosition();
+                helper.assertTrue(mock.getBlockState(at).is(TheMock.MOCK_PORTAL.get()), "The pig arrived in the Mock at " + at.toShortString() + ", which isn't in a portal");
+                helper.assertTrue(at.getX() == entrance.getX() && at.getZ() == entrance.getZ(),
+                        "The pig went in at " + entrance.toShortString() + " and arrived in the Mock at " + at.toShortString());
+                int portal = 0;
+                int floor = 0;
+                for (BlockPos near : BlockPos.betweenClosed(at.offset(-3, -2, -3), at.offset(3, 4, 3))) {
+                    BlockState state = mock.getBlockState(near);
+                    portal += state.is(TheMock.MOCK_PORTAL.get()) ? 1 : 0;
+                    floor += near.getY() == at.getY() - 1 && state.is(TheMock.MOCK_STONE.get()) ? 1 : 0;
+                }
+                helper.assertTrue(portal == 6, "The portal built in the Mock has " + portal + " portal blocks, not 6");
+                helper.assertTrue(floor >= 20, "The portal built in the Mock stands on " + floor + " blocks of Mock Stone");
+                // A traveller who has just arrived can't go straight back. This pig is let off the wait.
+                arrived.setPortalCooldown(0);
+                stage[0] = 1;
+            } else if (stage[0] == 1 && here.getEntity(id) instanceof Pig returned && returned.isAlive()) {
+                BlockPos at = returned.blockPosition();
+                helper.assertTrue(at.equals(entrance), "The pig went in at " + entrance.toShortString() + " and came back at " + at.toShortString());
+                returned.discard();
+                stage[0] = 2;
+            }
+        });
+        helper.succeedWhen(() -> helper.assertTrue(stage[0] == 2, stage[0] == 0
+                ? "After " + ticks[0] + " ticks the pig hasn't arrived in the Mock" : "After " + ticks[0] + " ticks the pig hasn't come back from the Mock"));
+    }
 
     /** "move twice as fast as an Enderman": when calm, and when chasing something. */
     private static void mockermanIsTwiceAsFastAsAnEnderman(GameTestHelper helper) {

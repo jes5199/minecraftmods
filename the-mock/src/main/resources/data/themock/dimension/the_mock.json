@@ -1,0 +1,11 @@
+{
+  "type": "themock:the_mock",
+  "generator": {
+    "type": "minecraft:noise",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "themock:the_mock"
+    },
+    "settings": "themock:the_mock"
+  }
+}

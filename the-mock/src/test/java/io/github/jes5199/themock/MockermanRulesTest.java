@@ -105,6 +105,49 @@ class MockermanRulesTest {
                 + "\"result\":{\"id\":\"themock:eye_of_mocker\"}}", recipe);
     }
 
+    @Test
+    void theMocksBlocksHaveTheirLooks() throws IOException {
+        assertTrue(text("/assets/themock/items/mock_stone.json").contains("\"themock:block/mock_stone\""), "Mock Stone has no item model");
+        assertTrue(text("/assets/themock/blockstates/mock_stone.json").contains("\"themock:block/mock_stone\""), "Mock Stone has no block model");
+        assertTrue(text("/assets/themock/models/block/mock_stone.json").contains("\"themock:block/mock_stone\""), "Mock Stone's model has no picture");
+        String portal = text("/assets/themock/blockstates/mock_portal.json");
+        assertTrue(portal.contains("\"axis=x\"") && portal.contains("\"axis=z\""), "The portal needs a look for each way it can face");
+        for (String model : new String[] {"mock_portal_ns", "mock_portal_ew"}) {
+            assertTrue(portal.contains("\"themock:block/" + model + "\""), "The portal doesn't use " + model);
+            assertTrue(text("/assets/themock/models/block/" + model + ".json").contains("themock:block/mock_portal"), model + " has no picture");
+        }
+        BufferedImage stone = image("/assets/themock/textures/block/mock_stone.png");
+        BufferedImage swirl = image("/assets/themock/textures/block/mock_portal.png");
+        for (int y = 0; y < 16; y++) {
+            for (int x = 0; x < 16; x++) {
+                int rock = stone.getRGB(x, y);
+                assertEquals(255, rock >>> 24, "Mock Stone is see-through at " + x + ", " + y);
+                assertTrue(((rock >> 16) & 0xFF) > ((rock >> 8) & 0xFF) && (rock & 0xFF) > ((rock >> 8) & 0xFF), "Mock Stone isn't purple at " + x + ", " + y);
+                int alpha = swirl.getRGB(x, y) >>> 24;
+                assertTrue(alpha > 0 && alpha < 255, "The portal should be half see-through at " + x + ", " + y + ", and its alpha is " + alpha);
+            }
+        }
+        String names = text("/assets/themock/lang/en_us.json");
+        assertTrue(names.contains("\"block.themock.mock_stone\": \"Mock Stone\""), "Mock Stone has no name");
+        assertTrue(names.contains("\"block.themock.mock_portal\": \"Mock Portal\""), "The portal has no name");
+    }
+
+    /** The files that make the dimension name each other correctly. */
+    @Test
+    void theMocksDimensionFilesAgree() throws IOException {
+        String dimension = text("/data/themock/dimension/the_mock.json");
+        assertTrue(dimension.contains("\"type\": \"themock:the_mock\""), "The dimension doesn't use the Mock's dimension type");
+        assertTrue(dimension.contains("\"biome\": \"themock:the_mock\""), "The dimension doesn't use the Mock's biome");
+        assertTrue(dimension.contains("\"settings\": \"themock:the_mock\""), "The dimension doesn't use the Mock's land");
+        assertNotNull(MockermanRulesTest.class.getResource("/data/themock/dimension_type/the_mock.json"), "There is no dimension type");
+        String land = text("/data/themock/worldgen/noise_settings/the_mock.json");
+        assertTrue(land.contains("\"default_block\": \"themock:mock_stone\""), "The Mock's land isn't Mock Stone");
+        assertTrue(land.contains("\"material_rule\": \"themock:the_mock\""), "The Mock's land uses another dimension's surface");
+        assertTrue(text("/data/themock/worldgen/material_rule/the_mock.json").contains("themock:mock_stone"), "The Mock's surface isn't Mock Stone");
+        assertTrue(text("/data/themock/worldgen/biome/the_mock.json").contains("\"type\": \"themock:mockerman\""), "Mockermen don't spawn in the Mock's biome");
+        assertEquals("themock:the_mock", MockPortalRules.THE_MOCK);
+    }
+
     private static int count(String text, String part) {
         int found = 0;
         for (int at = text.indexOf(part); at >= 0; at = text.indexOf(part, at + 1)) {

@@ -36,6 +36,7 @@ The portal diagram from tg 21749, exactly as typed:
 | tg 21779 | "yes" (to the Mock portal grid below, sent to him as 4 wide, 5 tall, opening 2 by 3) |
 | tg 21781 | ""the Sift" is a recent addition to unmodded minecraft" |
 | tg 21782 | "Mocker portal should only work in the Sift" |
+| tg 21787 | "since the Sift doesn't exist yet, we should be able to get to the Mock from the overworld" |
 
 The End portal diagram from tg 21761, exactly as typed:
 
@@ -54,6 +55,7 @@ o   o
 - **Mocker pearls** are a new item. A Mockerman gives one 1 time in 10 (21744, 21746).
 - **The Mocker Dragon** is a boss. Beating it gives 2 Mocker pearls, or 3 pearls 1 time in 10 (21747).
 - **The Sift** is another place. A portal to the Mock can only be made there, and only works there (21748, 21782). jes says it is part of the unmodded game (21781). It is not in the version this mod is built for: see below.
+- **Until the Sift exists**, you get to the Mock from the Overworld (21787).
 - **The portal** is a frame of crying obsidian in the shape of the diagram. The dots may be normal obsidian (21749).
 - **A new End portal** can be made in the Overworld: a ring 5 by 5 with eyes of ender along the sides and an **eye of mocker** at each corner (21761).
 - **An eye of mocker** is its own item, crafted from a Mocker pearl and blaze powder in any arrangement, as an eye of ender is from an ender pearl (21770).
@@ -69,7 +71,7 @@ Nether portal. The diagram shows the pattern, not the size.
 jes gave the pattern in words (21775): the bottom row may be obsidian except its leftmost block,
 and the right wall may be obsidian except the block second from the bottom. The grid below
 follows that rule at the corrected size, and jes said "yes" to it (21779). His yes covers the
-grid only. The portal is still not built: it waits on what the Sift is and on what lights it.
+grid only. The portal is being built in slice 2. What lights it is still an assumption.
 
 `C` must be crying obsidian. `o` may be obsidian or crying obsidian. `·` is the opening.
 
@@ -113,13 +115,13 @@ Dungeons II and "scheduled to release in 2027", and that it "has not appeared in
 versions yet". It describes mostly salmon or orange land and a new mob called the blub. It gives
 no name the game's files would use and no way of getting there.
 
-So no version of the game can yet tell the mod that a player is in the Sift. The choices put to
-jes (tg 21785), with no answer yet:
+So no version of the game can yet tell the mod that a player is in the Sift. jes was asked what to
+do until it exists, and answered (21787): "since the Sift doesn't exist yet, we should be able to
+get to the Mock from the overworld".
 
-- (a) Build the Mock dimension and the Mocker Dragon now, reached by a command, and add the portal
-  when the real Sift is released. **This is the default.**
-- (b) Make a stand-in Sift of our own.
-- (c) Pause.
+So for now the portal to the Mock works in the Overworld. Where it works is one constant in the
+code, `MockPortalRules.PORTAL_WORKS_IN`. When the Sift is released, changing that one line moves
+the portal to the Sift, as jes's rule says (21748, 21782).
 
 ## The new End portal: best reading
 
@@ -141,7 +143,7 @@ What is uncertain is in the open questions: mainly what an eye is when it is pla
 ## Slices
 
 1. **The Mockerman** (built, see below): the mob, its spawn egg, and the Mocker pearl.
-2. **The Sift, the portal and the Mock dimension**: waits on jes's answers.
+2. **The portal and the Mock dimension**: in progress, see below. The portal works from the Overworld until the Sift exists.
 3. **The Mocker Dragon**: after the dimension.
 4. **The new End portal**: the eye of mocker is built. The portal itself waits on how eyes are placed.
 
@@ -167,6 +169,20 @@ Chosen without jes, each one an open question below:
 - It doesn't spawn on its own anywhere. It only comes from the spawn egg.
 - No ender pearl drop.
 
+## Slice 2: in progress
+
+This is the plan. None of it is built or tested yet.
+
+- **The portal.** The confirmed frame, 4 wide and 5 tall, built in the Overworld. Using a Mocker
+  pearl on any block of the frame lights it and uses up the pearl. That a pearl lights it is
+  assumed, not jes's rule (question 16). The frame may face either way, and its mirror image
+  works too, since a standing frame seen from behind is its own mirror image.
+- **The Mock.** A new dimension: floating islands of a new purple block, Mock Stone, under a
+  purple sky. Mockermen spawn there.
+- **Arriving and getting back.** Going through builds a return portal on a small platform where
+  you arrive, unless one is already nearby.
+- **Later.** The Mocker Dragon and the new End portal are not part of this slice.
+
 ## Open questions for jes
 
 Each has the default that is built or planned until jes says otherwise.
@@ -187,14 +203,14 @@ Each has the default that is built or planned until jes says otherwise.
 
 ### The Sift
 
-12. What is the Sift: a dimension, a biome, a structure? **A dimension announced for the unmodded game and not yet released, by the fan wiki. It is not in Minecraft 26.3. What should the mod do until it exists? Default: build the Mock and the Dragon now, reached by a command, and add the portal when the Sift is released.**
+12. What is the Sift, and what should the mod do until it exists? **Answered by jes (21787): the Sift doesn't exist yet, so you get to the Mock from the Overworld. The portal works in the Overworld until the Sift is released. One constant, `MockPortalRules.PORTAL_WORKS_IN`, switches it later.**
 13. How do you get to the Sift? **No default. If it is in the unmodded game, the game decides.**
 
 ### The portal
 
 14. Is the frame reading above right? **Answered by jes (21779): yes, to the grid above, 4 wide and 5 tall.**
-15. Can the frame be mirrored, so the same shape facing the other way works? **Default: yes, and it can face any of the four directions, standing upright.**
-16. What lights the portal? **Default: a Mocker pearl used on the frame.**
+15. Can the frame be mirrored, so the same shape facing the other way works? **Default: yes. It can face either way, standing upright, and the mirror image works, since a standing frame seen from behind is its mirror image.**
+16. What lights the portal? **Assumed, not from jes: a Mocker pearl used on any block of the frame, which uses up the pearl.**
 17. Does a frame built outside the Sift do nothing at all? **Answered by jes (21782): "Mocker portal should only work in the Sift".**
 18. How do you get back from the Mock? **Default: a portal appears where you arrive, as with the Nether.**
 

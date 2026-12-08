@@ -32,6 +32,7 @@ RULES = [
  ("21779", "YES"),
  ("21781", '"the Sift" is a recent addition to unmodded minecraft'),
  ("21782", "Mocker portal should only work in the Sift"),
+ ("21787", "since the Sift doesn't exist yet, we should be able to get to the Mock from the overworld"),
 ]
 MEANS = [
  ("The Mock", "is the mod's name and also a dimension, \"mostly purple\".", "21742, 21745"),
@@ -39,6 +40,7 @@ MEANS = [
  ("Mocker pearls", "are a new item. A Mockerman gives one 1 time in 10.", "21744, 21746"),
  ("The Mocker Dragon", "is a boss. Beating it gives 2 Mocker pearls, or 3 pearls 1 time in 10.", "21747"),
  ("The Sift", "is another place. A portal to the Mock can only be made there, and only works there. jes says it is part of the unmodded game. It has been announced but not released, so it is not in Minecraft 26.3, the version this mod is built for.", "21748, 21781, 21782"),
+ ("Until the Sift exists,", "you get to the Mock from the Overworld.", "21787"),
  ("The portal", "is a frame of crying obsidian in the pattern of the diagram, 4 wide and 5 tall. The bottom row may be obsidian except its leftmost block, and the right wall except the block second from the bottom.", "21749, 21774, 21775, 21777, 21779"),
  ("A new End portal", "can be made in the Overworld: a ring 5 by 5 with eyes of ender along the sides and an eye of mocker at each corner.", "21761"),
  ("An eye of mocker", "is its own item, crafted from a Mocker pearl and blaze powder in any arrangement, as an eye of ender is from an ender pearl.", "21770"),
@@ -75,13 +77,13 @@ QUESTIONS = [
   ("Does it also drop ender pearls?", "No."),
  ]),
  ("The Sift", [
-  ("What is the Sift: a dimension, a biome, a structure?", None),
+  ("What is the Sift, and what should the mod do until it exists?", ("21787", "the Sift doesn't exist yet, so you get to the Mock from the Overworld. The portal works in the Overworld until the Sift is released. One constant, MockPortalRules.PORTAL_WORKS_IN, switches it later.")),
   ("How do you get to the Sift?", None),
  ]),
  ("The portal", [
   ("Is the frame reading on this page right?", ("21779", "yes, to the grid on this page, 4 wide and 5 tall.")),
-  ("Can the frame be mirrored, so the same shape facing the other way works?", "Yes, and it can face any of the four directions, standing upright."),
-  ("What lights the portal?", "A Mocker pearl used on the frame."),
+  ("Can the frame be mirrored, so the same shape facing the other way works?", "Yes. It can face either way, standing upright, and the mirror image works, since a standing frame seen from behind is its mirror image."),
+  ("What lights the portal?", "ASSUMED:A Mocker pearl used on any block of the frame, which uses up the pearl."),
   ("Does a frame built outside the Sift do nothing at all?", ("21782", "\"Mocker portal should only work in the Sift\".")),
   ("How do you get back from the Mock?", "A portal appears where you arrive, as with the Nether."),
  ]),
@@ -105,8 +107,7 @@ QUESTIONS = [
   ("Does an eye of mocker do anything when you use it in the air, the way an eye of ender flies toward a stronghold?", "Nothing yet."),
  ]),
 ]
-NO_DEFAULT = {12: "A dimension announced for the unmodded game and not yet released, by the fan wiki. It is not in Minecraft 26.3. What should the mod do until it exists? Default: build the Mock and the Dragon now, reached by a command, and add the portal when the Sift is released.",
-              13: "No default. If it is in the unmodded game, the game decides.", 21: "No default."}
+NO_DEFAULT = {13: "No default. If it is in the unmodded game, the game decides.", 21: "No default."}
 PALETTE = [("#1c0f2e","Night ground"),("#2e1a4a","Deep shadow"),("#4a2a78","Mock stone"),("#6b3fa0","Mid purple"),
            ("#8e5cc9","Bright growth"),("#b48be6","Lilac haze"),("#dcc6f7","Mist")]
 assert sum(len(q) for _, q in QUESTIONS) == 31
@@ -177,6 +178,8 @@ for group, qs in QUESTIONS:
             rows += f'<li value="{n}" class="answered partly"><p class="q">{e(q, quote=False)}</p><p class="d ans"><b>Partly answered (tg {d[0]}):</b> {e(d[1], quote=False)}</p><p class="d"><b>Default for the rest:</b> {e(d[2], quote=False)}</p></li>'
         elif isinstance(d, tuple):
             rows += f'<li value="{n}" class="answered"><p class="q">{e(q, quote=False)}</p><p class="d ans"><b>Answered (tg {d[0]}):</b> {e(d[1], quote=False)}</p></li>'
+        elif d.startswith("ASSUMED:"):
+            rows += f'<li value="{n}" class="assumed"><p class="q">{e(q, quote=False)}</p><p class="d"><b>Assumed, not from jes:</b> {e(d[8:], quote=False)}</p></li>'
         else:
             rows += f'<li value="{n}"><p class="q">{e(q, quote=False)}</p><p class="d"><b>Default:</b> {e(d, quote=False)}</p></li>'
     q_html += f'<section class="qg"><h3>{group}</h3><ol>{rows}</ol></section>'
@@ -263,6 +266,7 @@ ul.plain{{padding-left:1.2em;margin:0;display:grid;gap:8px}}
 .d.none b{{color:#ffb3c7}}
 .d.ans b{{color:#9fe8b0}}
 li.answered{{border-left:3px solid #9fe8b0;padding-left:8px}}
+li.assumed{{border-left:3px dashed #ffd27a;padding-left:8px}}li.assumed .d b{{color:#ffd27a}}
 li.partly{{border-left-style:dashed}}
 .sift{{background:#3a1230;border-block:3px solid #ffb3c7}}
 .sift .src{{font-size:.9em;border-left:3px solid #ffb3c7;padding-left:10px}}
@@ -295,15 +299,15 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
   <figure>{portal_svg}<figcaption>The portal to the Mock, as read. C must be crying obsidian.</figcaption></figure>
  </div>
 </div></header>
-<nav aria-label="Sections"><a href="#rules">Rules</a><a href="#sift">The Sift</a><a href="#portal">Mock portal</a><a href="#endportal">End portal</a><a href="#route">Route</a><a href="#built">What is built</a><a href="#pictures">Pictures</a><a href="#palette">Palette</a><a href="#questions">Open questions</a></nav>
+<nav aria-label="Sections"><a href="#rules">Rules</a><a href="#sift">The Sift</a><a href="#portal">Mock portal</a><a href="#endportal">End portal</a><a href="#route">Route</a><a href="#built">What is built</a><a href="#slice2">Slice 2</a><a href="#pictures">Pictures</a><a href="#palette">Palette</a><a href="#questions">Open questions</a></nav>
 
 <section class="band deep" id="rules"><div class="in">
- <h2>Seventeen messages set the rules</h2>
+ <h2>Eighteen messages set the rules</h2>
  <ol class="rules">{rules_html}</ol>
 </div></section>
 
 <section class="band sift" id="sift"><div class="in">
- <h2>Main blocker: the Sift is announced, but not in the game yet</h2>
+ <h2>The Sift is not in the game yet, so the portal works from the Overworld for now</h2>
  <div class="two">
   <div>
    <p>jes says the Sift is "a recent addition to unmodded minecraft" (tg 21781). This mod is built for Minecraft 26.3 (the game's own <code>version.json</code>: id 26.3, built 2026-09-15, data pack format 121), and nothing in that version is called the Sift.</p>
@@ -330,20 +334,17 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
    <p><b>So no version of the game can yet tell the mod that a player is in the Sift.</b></p>
   </div>
   <div>
-   <h3>What to do until it exists <span class="wait">waiting for jes</span></h3>
-   <p>The choices put to jes (boss-clod's question, tg 21785), with no answer yet:</p>
-   <ol class="choices" type="a">
-    <li><b>Build the Mock dimension and the Mocker Dragon now</b>, reached by a command, and add the portal when the real Sift is released. <span class="dflt">Default</span></li>
-    <li><b>Make a stand-in Sift</b> of our own.</li>
-    <li><b>Pause.</b></li>
-   </ol>
+   <h3>Until it exists: from the Overworld <span class="dflt">answered by jes</span></h3>
+   <p>jes was asked what to do until the Sift exists, and answered (tg 21787): "since the Sift doesn't exist yet, we should be able to get to the Mock from the overworld".</p>
+   <p><b>So for now the portal to the Mock works in the Overworld.</b></p>
+   <p>Where it works is one constant in the code, <code>MockPortalRules.PORTAL_WORKS_IN</code>. When the Sift is released, changing that one line moves the portal to the Sift, as jes's rule says (tg 21748, 21782).</p>
   </div>
  </div>
 </div></section>
 
 <section class="band" id="portal"><div class="in">
  <h2>The portal to the Mock: confirmed by jes</h2>
- <p style="max-width:44em">This is the portal built in the Sift that leads to the Mock (tg 21748, 21749, 21774, 21775, 21777, 21779). It only works in the Sift (tg 21782). The new End portal is a different thing, further down.</p>
+ <p style="max-width:44em">This is the portal that leads to the Mock (tg 21748, 21749, 21774, 21775, 21777, 21779). By jes's rule it only works in the Sift (tg 21782). Until the Sift exists it works in the Overworld (tg 21787). The new End portal is a different thing, further down.</p>
  <div class="portal">
   <figure>{portal_svg}<figcaption>A frame 4 wide and 5 tall around an opening 2 wide and 3 tall, the size of a Nether portal: 8 blocks that must be crying obsidian and 6 that may be either.</figcaption></figure>
   <div>
@@ -354,7 +355,7 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
    </ul>
    <p>The first reading took the typed diagram at its own size, 3 wide and 4 tall. That was too small: "it should be 5x6" (tg 21774). Drawn at 5 wide and 6 tall, he said "now it's too big by one in each direction" (tg 21777). So the frame is 4 wide and 5 tall, the size of a Nether portal, and the typed diagram gives the pattern, not the size. jes gave the pattern in words (tg 21775): the bottom row may be obsidian except its leftmost block, and the right wall may be obsidian except the block second from the bottom. This grid follows that rule at the corrected size: the whole left side and the top are crying obsidian except the top right corner, and the right side has one crying block, second from the bottom.</p>
    <p><b>Confirmed.</b> jes said "yes" to this grid (tg 21779). Settled by his yes: the frame is 4 wide and 5 tall, the top right corner may be obsidian, and the spaces are the opening you walk through.</p>
-   <p>His yes covers the grid only. The portal is still not built: it waits on what the Sift is (questions 12 and 13) and on what lights it (question 16).</p>
+   <p>His yes covers the grid only. The portal is being built in slice 2 and is not built yet. What lights it is assumed, not jes's rule (question 16): a Mocker pearl used on any block of the frame.</p>
   </div>
  </div>
 </div></section>
@@ -387,8 +388,8 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
 <section class="band deep" id="route"><div class="in">
  <h2>The route runs from the Sift to the pearls</h2>
  <ol class="route">
-  <li><b>The Sift</b><span class="how guess">Announced for the unmodded game, not released yet</span><small>The only place a portal to the Mock can be made, and the only place it works (tg 21748, 21782). jes says it is part of the unmodded game (tg 21781), so it is not ours to design.</small></li>
-  <li><b>The portal</b><span class="how">Build it in the Sift</span><small>A crying obsidian frame in the shape above (tg 21749). What lights it is an open question.</small></li>
+  <li><b>The Sift</b><span class="how guess">Not released yet: the Overworld stands in</span><small>By jes's rule the only place a portal to the Mock can be made and works (tg 21748, 21782). It is part of the unmodded game (tg 21781) and not ours to design. Until it exists, you start from the Overworld (tg 21787).</small></li>
+  <li><b>The portal</b><span class="how">Build it in the Overworld, for now</span><small>A crying obsidian frame in the shape above (tg 21749, 21779). That a Mocker pearl lights it is assumed.</small></li>
   <li><b>The Mock</b><span class="how">Step through</span><small>A new dimension that is mostly purple (tg 21745).</small></li>
   <li><b>The Mocker Dragon</b><span class="how guess">Assumed to live in the Mock</span><small>A boss to beat (tg 21747). Where it lives has not been said.</small></li>
   <li><b>Mocker pearls</b><span class="how">Beat the dragon</span><small>2 pearls, or 3 pearls 1 time in 10 (tg 21747).</small></li>
@@ -404,9 +405,20 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
   <div><h3>Chosen without being told</h3><ul class="plain">{li(CHOSEN)}</ul><p style="margin-top:12px;color:var(--soft)">Each of these is an open question below, and changes if the answer does.</p></div>
  </div>
  <div class="two" style="margin-top:22px">
-  <div><h3>Slices</h3><ol class="plain"><li><b>The Mockerman:</b> the mob, its spawn egg and the Mocker pearl.</li><li><b>The Sift, the portal and the Mock dimension:</b> the portal's frame is confirmed. Building waits on jes's choice of what to do until the Sift is released, and on what lights the portal.</li><li><b>The Mocker Dragon:</b> after the dimension.</li><li><b>The new End portal:</b> the eye of mocker is built. The portal itself waits on how eyes are placed.</li></ol></div>
+  <div><h3>Slices</h3><ol class="plain"><li><b>The Mockerman:</b> the mob, its spawn egg and the Mocker pearl.</li><li><b>The portal and the Mock dimension:</b> in progress, not built yet. The portal works from the Overworld until the Sift exists.</li><li><b>The Mocker Dragon:</b> after the dimension.</li><li><b>The new End portal:</b> the eye of mocker is built. The portal itself waits on how eyes are placed.</li></ol></div>
   <div class="note" style="margin-top:0"><b>Tested in CI, not checked by a person.</b> The eye of mocker and its recipe are on the main branch. 7 unit tests and 7 game tests pass in CI (run 47978704235). The game tests run on a real server, each beside the game's own version of the same thing: speed, no teleporting, staying put in water, arrows, the pearl's 1 in 10, the spawn egg, and the eye of mocker's recipe. In one run 600 Mockermen dropped 65 pearls. Each game test has also been seen to fail when its rule is broken on purpose: the six Mockerman tests with every rule broken, and the recipe test with a wrong recipe (run 47978204231). Nobody has yet looked at a Mockerman in a game window, so its looks are unverified. The front view on this page is a flat picture put together from the texture, not a screenshot from the game.</div>
  </div>
+</div></section>
+
+<section class="band deep" id="slice2"><div class="in">
+ <h2>Slice 2 is in progress: the portal and the Mock</h2>
+ <p class="note" style="max-width:44em"><b>This is the plan. None of it is built or tested yet.</b></p>
+ <ul class="plain" style="max-width:52em;margin-top:14px">
+  <li><b>The portal.</b> The confirmed frame, 4 wide and 5 tall, built in the Overworld. Using a Mocker pearl on any block of the frame lights it and uses up the pearl. That a pearl lights it is assumed, not jes's rule (question 16). The frame may face either way, and its mirror image works too, since a standing frame seen from behind is its own mirror image.</li>
+  <li><b>The Mock.</b> A new dimension: floating islands of a new purple block, Mock Stone, under a purple sky. Mockermen spawn there.</li>
+  <li><b>Arriving and getting back.</b> Going through builds a return portal on a small platform where you arrive, unless one is already nearby.</li>
+  <li><b>Later.</b> The Mocker Dragon and the new End portal are not part of this slice.</li>
+ </ul>
 </div></section>
 
 <section class="band blue" id="pictures"><div class="in">
@@ -416,18 +428,20 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
   <figure><img src="{uri('mocker_pearl.png')}" width="256" height="256" alt="A round blue pearl with a white highlight"><figcaption>Mocker pearl, 16 by 16</figcaption></figure>
   <figure><img src="{uri('mockerman_spawn_egg.png')}" width="256" height="256" alt="A blue egg with pale cyan spots"><figcaption>Mockerman spawn egg, 16 by 16</figcaption></figure>
   <figure><img src="{uri('eye_of_mocker.png')}" width="256" height="256" alt="A round blue eye with a pale cyan iris and a dark slit pupil"><figcaption>Eye of mocker, 16 by 16</figcaption></figure>
+  <figure><img src="{uri('mock_stone.png')}" width="256" height="256" alt="A square of purple stone with darker cracks and a few pale flecks"><figcaption>Mock Stone, the Mock's ground, 16 by 16. For slice 2, not in the game yet.</figcaption></figure>
+  <figure><img src="{uri('mock_portal.png')}" width="256" height="256" alt="A square swirl of blue turning into purple"><figcaption>The lit portal's surface, 16 by 16 and see-through. For slice 2, not in the game yet.</figcaption></figure>
  </div>
 </div></section>
 
 <section class="band" id="palette"><div class="in">
  <h2>A purple palette for the Mock, as a proposal</h2>
- <p style="max-width:44em">The only rule is "mostly purple" (tg 21745). These seven purples are a suggestion to react to, not a decision. Nothing in the mod uses them yet.</p>
+ <p style="max-width:44em">The only rule is "mostly purple" (tg 21745). These seven purples are a suggestion to react to, not a decision. The Mock Stone texture for slice 2 is drawn around the third, #4a2a78.</p>
  <ul class="pal">{pal_html}</ul>
 </div></section>
 
 <section class="band deep" id="questions"><div class="in">
- <h2>31 questions: 4 answered, 27 open</h2>
- <p style="max-width:44em">Each default is what is built or planned until an answer says otherwise. What the mod does until the Sift exists, question 12, is the main blocker, and two others have no default. Answered questions are marked in green with the message that settled them.</p>
+ <h2>31 questions: 5 answered, 26 open</h2>
+ <p style="max-width:44em">Each default is what is built or planned until an answer says otherwise. Two have no default. Question 16, what lights the portal, is an assumption that slice 2 is being built on. Answered questions are marked in green with the message that settled them.</p>
  <div class="qs">{q_html}</div>
 </div></section>
 </body></html>

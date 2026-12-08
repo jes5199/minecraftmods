@@ -1,4 +1,6 @@
 {
+  "block.themock.mock_portal": "Mock Portal",
+  "block.themock.mock_stone": "Mock Stone",
   "entity.themock.mockerman": "Mockerman",
   "item.themock.eye_of_mocker": "Eye of Mocker",
   "item.themock.mocker_pearl": "Mocker Pearl",

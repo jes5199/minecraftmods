@@ -6,20 +6,30 @@ import com.mojang.logging.LogUtils;
 
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.SpawnPlacementTypes;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
+import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * The Mock. So far it adds the Mockerman, its spawn egg, the Mocker pearl it sometimes drops, and
- * the eye of mocker made from the pearl.
+ * The Mock: a purple dimension of floating islands, reached through a frame of crying obsidian
+ * lit with a Mocker pearl. Mockermen live there and sometimes drop the pearls.
  * THE-MOCK.md holds the rules as jes gave them and what is still undecided.
  */
 @Mod(TheMock.MODID)
@@ -35,22 +45,41 @@ public class TheMock {
             Mockerman::new, MobCategory.MONSTER,
             builder -> builder.sized(0.6F, 2.9F).eyeHeight(2.55F).passengerAttachments(2.80625F).clientTrackingRange(8));
 
-    public static final DeferredItem<Item> MOCKER_PEARL = ITEMS.registerSimpleItem("mocker_pearl");
+    public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MODID);
+
+    /** What the Mock's islands are made of. */
+    public static final DeferredBlock<Block> MOCK_STONE = BLOCKS.registerBlock("mock_stone", Block::new,
+            properties -> properties.mapColor(MapColor.COLOR_PURPLE).requiresCorrectToolForDrops().strength(1.5F, 6.0F));
+    public static final DeferredItem<BlockItem> MOCK_STONE_ITEM = ITEMS.registerSimpleBlockItem("mock_stone", MOCK_STONE);
+    /** Can't be broken by hand or pushed, and gives off a Nether portal's light. It has no item. */
+    public static final DeferredBlock<MockPortalBlock> MOCK_PORTAL = BLOCKS.registerBlock("mock_portal", MockPortalBlock::new,
+            properties -> properties.mapColor(MapColor.COLOR_PURPLE).noCollision().strength(-1.0F).sound(SoundType.GLASS)
+                    .lightLevel(state -> 11).pushReaction(PushReaction.BLOCK).noLootTable());
+
+    public static final DeferredItem<MockerPearlItem> MOCKER_PEARL = ITEMS.registerItem("mocker_pearl", MockerPearlItem::new);
     /** Crafted like an eye of ender, from a Mocker pearl in place of the ender pearl. */
     public static final DeferredItem<Item> EYE_OF_MOCKER = ITEMS.registerSimpleItem("eye_of_mocker");
     public static final DeferredItem<SpawnEggItem> MOCKERMAN_SPAWN_EGG = ITEMS.registerItem("mockerman_spawn_egg", SpawnEggItem::new,
             properties -> properties.spawnEgg(MOCKERMAN.get()));
 
     public TheMock(IEventBus modBus) {
+        BLOCKS.register(modBus);
         ENTITIES.register(modBus);
         ITEMS.register(modBus);
         GameTests.register(modBus);
         modBus.addListener(this::addAttributes);
         modBus.addListener(this::addToCreativeTabs);
+        modBus.addListener(this::addSpawnRules);
     }
 
     private void addAttributes(EntityAttributeCreationEvent event) {
         event.put(MOCKERMAN.get(), Mockerman.createAttributes().build());
+    }
+
+    /** Mockermen appear on the ground in any light, as Endermen do in the End. The Mock's biome asks for them. */
+    private void addSpawnRules(RegisterSpawnPlacementsEvent event) {
+        event.register(MOCKERMAN.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                Monster::checkAnyLightMonsterSpawnRules, RegisterSpawnPlacementsEvent.Operation.AND);
     }
 
     private void addToCreativeTabs(BuildCreativeModeTabContentsEvent event) {
@@ -59,6 +88,8 @@ public class TheMock {
         } else if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
             event.accept(MOCKER_PEARL);
             event.accept(EYE_OF_MOCKER);
+        } else if (event.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
+            event.accept(MOCK_STONE_ITEM);
         }
     }
 }

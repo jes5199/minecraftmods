@@ -5,7 +5,7 @@ Every pixel is made here, from numbers. Nothing is copied from the game's files.
 uses the Enderman's body shape, so its texture follows that shape's layout: which part of the
 picture wraps which box of the model.
 
-    python3 tools/make_textures.py                 writes the four textures into src/main/resources
+    python3 tools/make_textures.py                 writes the textures into src/main/resources
     python3 tools/make_textures.py --preview DIR   also writes enlarged pictures into DIR, to look at
 
 Running it again writes the same files, byte for byte: the noise comes from a fixed seed.
@@ -24,6 +24,8 @@ EYES = ASSETS / "entity/mockerman/mockerman_eyes.png"
 PEARL = ASSETS / "item/mocker_pearl.png"
 EGG = ASSETS / "item/mockerman_spawn_egg.png"
 EYE_OF_MOCKER = ASSETS / "item/eye_of_mocker.png"
+MOCK_STONE = ASSETS / "block/mock_stone.png"
+MOCK_PORTAL = ASSETS / "block/mock_portal.png"
 
 SEED = 21742
 CLEAR = (0, 0, 0, 0)
@@ -192,6 +194,45 @@ def egg():
     })
 
 
+def mock_stone():
+    """The Mock's ground: purple stone, with darker cracks and a few pale flecks."""
+    rng = random.Random(SEED + 1)
+    base = (74, 42, 120)
+    image = Image.new("RGBA", (16, 16), CLEAR)
+    for y in range(16):
+        for x in range(16):
+            image.putpixel((x, y), shade(base, rng.uniform(0.86, 1.14)) + (255,))
+    # Cracks wander across the block. They wrap at the edges, so blocks side by side join up.
+    for start_x, start_y, length in ((2, 3, 7), (9, 10, 8), (12, 1, 5)):
+        x, y = start_x, start_y
+        for _ in range(length):
+            image.putpixel((x % 16, y % 16), shade(base, 0.6) + (255,))
+            image.putpixel((x % 16, (y + 1) % 16), shade(base, 1.22) + (255,))
+            x += 1
+            y += rng.choice((0, 0, 1, -1))
+    for _ in range(6):
+        image.putpixel((rng.randrange(16), rng.randrange(16)), (142, 92, 201, 255))
+    return image
+
+
+def mock_portal():
+    """The lit portal's surface: blue turning into purple around the middle, and see-through."""
+    import math
+    rng = random.Random(SEED + 2)
+    blue, purple = (60, 110, 235), (150, 70, 215)
+    image = Image.new("RGBA", (16, 16), CLEAR)
+    for y in range(16):
+        for x in range(16):
+            dx, dy = x - 7.5, y - 7.5
+            turn = math.atan2(dy, dx) + math.hypot(dx, dy) * 0.55
+            mix = (math.sin(turn * 2) + 1) / 2
+            colour = tuple(round(b + (p - b) * mix) for b, p in zip(blue, purple))
+            colour = shade(colour, rng.uniform(0.9, 1.12))
+            alpha = round(150 + 50 * mix)
+            image.putpixel((x, y), colour + (alpha,))
+    return image
+
+
 def enlarge(image, times):
     return image.resize((image.width * times, image.height * times), Image.NEAREST)
 
@@ -221,7 +262,8 @@ def front_view(skin, glow):
 
 
 def main(arguments):
-    textures = {MOCKERMAN: mockerman(), EYES: eyes(), PEARL: pearl(), EGG: egg(), EYE_OF_MOCKER: eye_of_mocker()}
+    textures = {MOCKERMAN: mockerman(), EYES: eyes(), PEARL: pearl(), EGG: egg(), EYE_OF_MOCKER: eye_of_mocker(),
+                MOCK_STONE: mock_stone(), MOCK_PORTAL: mock_portal()}
     for path, image in textures.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         image.save(path, optimize=False)
@@ -236,6 +278,8 @@ def main(arguments):
             "mocker_pearl.png": enlarge(textures[PEARL], 16),
             "mockerman_spawn_egg.png": enlarge(textures[EGG], 16),
             "eye_of_mocker.png": enlarge(textures[EYE_OF_MOCKER], 16),
+            "mock_stone.png": enlarge(textures[MOCK_STONE], 16),
+            "mock_portal.png": enlarge(textures[MOCK_PORTAL], 16),
         }
         for name, image in previews.items():
             image.save(folder / name)
