@@ -54,7 +54,7 @@ public class TheMock {
     /** Can't be broken by hand or pushed, and gives off a Nether portal's light. It has no item. */
     public static final DeferredBlock<MockPortalBlock> MOCK_PORTAL = BLOCKS.registerBlock("mock_portal", MockPortalBlock::new,
             properties -> properties.mapColor(MapColor.COLOR_PURPLE).noCollision().strength(-1.0F).sound(SoundType.GLASS)
-                    .lightLevel(state -> 11).pushReaction(PushReaction.BLOCK).noLootTable());
+                    .lightLevel(state -> 11).pushReaction(PushReaction.IMMOVEABLE).noLootTable());
 
     public static final DeferredItem<MockerPearlItem> MOCKER_PEARL = ITEMS.registerItem("mocker_pearl", MockerPearlItem::new);
     /** Crafted like an eye of ender, from a Mocker pearl in place of the ender pearl. */
