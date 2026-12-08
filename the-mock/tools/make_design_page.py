@@ -30,13 +30,15 @@ RULES = [
  ("21775", "the rule for the mock portal is that the whole bottom row is allowed to be obsidian except the leftmost. the right wall can be all obsidian except the second from the bottom"),
  ("21777", "correction. now it's too big by one in each direction"),
  ("21779", "YES"),
+ ("21781", '"the Sift" is a recent addition to unmodded minecraft'),
+ ("21782", "Mocker portal should only work in the Sift"),
 ]
 MEANS = [
  ("The Mock", "is the mod's name and also a dimension, \"mostly purple\".", "21742, 21745"),
  ("Mockermen", "are like Endermen, but blue. They never teleport. They move twice as fast as an Enderman.", "21742"),
  ("Mocker pearls", "are a new item. A Mockerman gives one 1 time in 10.", "21744, 21746"),
  ("The Mocker Dragon", "is a boss. Beating it gives 2 Mocker pearls, or 3 pearls 1 time in 10.", "21747"),
- ("The Sift", "is another place. A portal to the Mock can only be made there.", "21748"),
+ ("The Sift", "is another place. A portal to the Mock can only be made there, and only works there. jes says it is part of the unmodded game. It is not in Minecraft 26.3, the version this mod is built for.", "21748, 21781, 21782"),
  ("The portal", "is a frame of crying obsidian in the pattern of the diagram, 4 wide and 5 tall. The bottom row may be obsidian except its leftmost block, and the right wall except the block second from the bottom.", "21749, 21774, 21775, 21777, 21779"),
  ("A new End portal", "can be made in the Overworld: a ring 5 by 5 with eyes of ender along the sides and an eye of mocker at each corner.", "21761"),
  ("An eye of mocker", "is its own item, crafted from a Mocker pearl and blaze powder in any arrangement, as an eye of ender is from an ender pearl.", "21770"),
@@ -80,7 +82,7 @@ QUESTIONS = [
   ("Is the frame reading on this page right?", ("21779", "yes, to the grid on this page, 4 wide and 5 tall.")),
   ("Can the frame be mirrored, so the same shape facing the other way works?", "Yes, and it can face any of the four directions, standing upright."),
   ("What lights the portal?", "A Mocker pearl used on the frame."),
-  ("Does a frame built outside the Sift do nothing at all?", "Nothing happens."),
+  ("Does a frame built outside the Sift do nothing at all?", ("21782", "\"Mocker portal should only work in the Sift\".")),
   ("How do you get back from the Mock?", "A portal appears where you arrive, as with the Nether."),
  ]),
  ("The Mock", [
@@ -103,7 +105,8 @@ QUESTIONS = [
   ("Does an eye of mocker do anything when you use it in the air, the way an eye of ender flies toward a stronghold?", "Nothing yet."),
  ]),
 ]
-NO_DEFAULT = {12: "No default. This blocks the portal.", 13: "No default.", 21: "No default."}
+NO_DEFAULT = {12: "jes says it is in the unmodded game (tg 21781). It is not in Minecraft 26.3, which this mod is built for. Which version has it, or what is it called in the game? This still blocks the portal.",
+              13: "No default. If it is in the unmodded game, the game decides.", 21: "No default."}
 PALETTE = [("#1c0f2e","Night ground"),("#2e1a4a","Deep shadow"),("#4a2a78","Mock stone"),("#6b3fa0","Mid purple"),
            ("#8e5cc9","Bright growth"),("#b48be6","Lilac haze"),("#dcc6f7","Mist")]
 assert sum(len(q) for _, q in QUESTIONS) == 31
@@ -261,6 +264,12 @@ ul.plain{{padding-left:1.2em;margin:0;display:grid;gap:8px}}
 .d.ans b{{color:#9fe8b0}}
 li.answered{{border-left:3px solid #9fe8b0;padding-left:8px}}
 li.partly{{border-left-style:dashed}}
+.sift{{background:#3a1230;border-block:3px solid #ffb3c7}}
+table{{border-collapse:collapse;width:100%;background:var(--bg);border-radius:4px}}
+th,td{{text-align:left;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.14);vertical-align:top}}
+th{{font-family:"Pixelify Sans",sans-serif;font-weight:500;color:var(--cyan)}}
+td.zero{{color:#ffb3c7;font-weight:700;font-size:20px}}
+td:nth-child(n+2),th:nth-child(n+2){{white-space:nowrap;font-variant-numeric:tabular-nums}}
 .recipes{{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:18px}}
 .recipe{{margin:0}}
 .rrow{{display:flex;align-items:center;gap:10px;flex-wrap:wrap}}
@@ -282,16 +291,37 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
   <figure>{portal_svg}<figcaption>The portal to the Mock, as read. C must be crying obsidian.</figcaption></figure>
  </div>
 </div></header>
-<nav aria-label="Sections"><a href="#rules">Rules</a><a href="#portal">Mock portal</a><a href="#endportal">End portal</a><a href="#route">Route</a><a href="#built">What is built</a><a href="#pictures">Pictures</a><a href="#palette">Palette</a><a href="#questions">Open questions</a></nav>
+<nav aria-label="Sections"><a href="#rules">Rules</a><a href="#sift">The Sift</a><a href="#portal">Mock portal</a><a href="#endportal">End portal</a><a href="#route">Route</a><a href="#built">What is built</a><a href="#pictures">Pictures</a><a href="#palette">Palette</a><a href="#questions">Open questions</a></nav>
 
 <section class="band deep" id="rules"><div class="in">
- <h2>Fifteen messages set the rules</h2>
+ <h2>Seventeen messages set the rules</h2>
  <ol class="rules">{rules_html}</ol>
+</div></section>
+
+<section class="band sift" id="sift"><div class="in">
+ <h2>Main blocker: the Sift is not in Minecraft 26.3</h2>
+ <div class="two">
+  <div>
+   <p>jes says the Sift is "a recent addition to unmodded minecraft" (tg 21781). This mod is built for Minecraft 26.3 (the game's own <code>version.json</code>: id 26.3, built 2026-09-15, data pack format 121), and nothing in that version is called the Sift.</p>
+   <p>Searched on 2026-12-08, in the game jar that the build uses (<code>minecraft_26.3_client.jar</code>, 34,227 files), without regard to upper or lower case. The same search for "nether" is beside each count, to show the search works.</p>
+   <p>The dimension types in 26.3 are <code>overworld</code>, <code>overworld_caves</code>, <code>the_nether</code> and <code>the_end</code>. Its 66 biomes and 51 structures were listed too, and none has a name like it.</p>
+   <p><b>So either the Sift arrived in a version newer than 26.3, or it goes by another name in the game's files.</b> Until jes says which, the mod can't tell when a player is in the Sift, and the portal to the Mock can't be built.</p>
+  </div>
+  <div class="scroll"><table>
+   <thead><tr><th>Searched</th><th>"sift"</th><th>"nether"</th></tr></thead>
+   <tbody>
+    <tr><td>File names, all 34,227</td><td class="zero">0</td><td>451</td></tr>
+    <tr><td>English names of everything (<code>assets/minecraft/lang/en_us.json</code>)</td><td class="zero">0</td><td>116 lines</td></tr>
+    <tr><td>Contents of every data file (10,449 under <code>data/</code>)</td><td class="zero">0</td><td>262 files</td></tr>
+    <tr><td>Text inside every compiled class (11,383)</td><td class="zero">0</td><td>183 classes</td></tr>
+   </tbody>
+  </table></div>
+ </div>
 </div></section>
 
 <section class="band" id="portal"><div class="in">
  <h2>The portal to the Mock: confirmed by jes</h2>
- <p style="max-width:44em">This is the portal built in the Sift that leads to the Mock (tg 21748, 21749, 21774, 21775, 21777, 21779). The new End portal is a different thing, further down.</p>
+ <p style="max-width:44em">This is the portal built in the Sift that leads to the Mock (tg 21748, 21749, 21774, 21775, 21777, 21779). It only works in the Sift (tg 21782). The new End portal is a different thing, further down.</p>
  <div class="portal">
   <figure>{portal_svg}<figcaption>A frame 4 wide and 5 tall around an opening 2 wide and 3 tall, the size of a Nether portal: 8 blocks that must be crying obsidian and 6 that may be either.</figcaption></figure>
   <div>
@@ -335,7 +365,7 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
 <section class="band deep" id="route"><div class="in">
  <h2>The route runs from the Sift to the pearls</h2>
  <ol class="route">
-  <li><b>The Sift</b><span class="how guess">How you get here is not known</span><small>The only place a portal to the Mock can be made (tg 21748). What the Sift is has not been said.</small></li>
+  <li><b>The Sift</b><span class="how guess">In the unmodded game per jes; not found in 26.3</span><small>The only place a portal to the Mock can be made, and the only place it works (tg 21748, 21782). jes says it is part of the unmodded game (tg 21781), so it is not ours to design.</small></li>
   <li><b>The portal</b><span class="how">Build it in the Sift</span><small>A crying obsidian frame in the shape above (tg 21749). What lights it is an open question.</small></li>
   <li><b>The Mock</b><span class="how">Step through</span><small>A new dimension that is mostly purple (tg 21745).</small></li>
   <li><b>The Mocker Dragon</b><span class="how guess">Assumed to live in the Mock</span><small>A boss to beat (tg 21747). Where it lives has not been said.</small></li>
@@ -352,8 +382,8 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
   <div><h3>Chosen without being told</h3><ul class="plain">{li(CHOSEN)}</ul><p style="margin-top:12px;color:var(--soft)">Each of these is an open question below, and changes if the answer does.</p></div>
  </div>
  <div class="two" style="margin-top:22px">
-  <div><h3>Slices</h3><ol class="plain"><li><b>The Mockerman:</b> the mob, its spawn egg and the Mocker pearl.</li><li><b>The Sift, the portal and the Mock dimension:</b> waits on answers.</li><li><b>The Mocker Dragon:</b> after the dimension.</li><li><b>The new End portal:</b> the eye of mocker is built. The portal itself waits on how eyes are placed.</li></ol></div>
-  <div class="note" style="margin-top:0"><b>Tested in CI, not checked by a person.</b> 7 unit tests and 7 game tests pass in CI (run 47977996709). The game tests run on a real server, each beside the game's own version of the same thing: speed, no teleporting, staying put in water, arrows, the pearl's 1 in 10, the spawn egg, and the eye of mocker's recipe. In one run 600 Mockermen dropped 65 pearls. Each game test has also been seen to fail when its rule is broken on purpose: the six Mockerman tests with every rule broken, and the recipe test with a wrong recipe (run 47978204231). Nobody has yet looked at a Mockerman in a game window, so its looks are unverified. The front view on this page is a flat picture put together from the texture, not a screenshot from the game.</div>
+  <div><h3>Slices</h3><ol class="plain"><li><b>The Mockerman:</b> the mob, its spawn egg and the Mocker pearl.</li><li><b>The Sift, the portal and the Mock dimension:</b> the portal's frame is confirmed. Building waits on finding the Sift in the game and on what lights the portal.</li><li><b>The Mocker Dragon:</b> after the dimension.</li><li><b>The new End portal:</b> the eye of mocker is built. The portal itself waits on how eyes are placed.</li></ol></div>
+  <div class="note" style="margin-top:0"><b>Tested in CI, not checked by a person.</b> The eye of mocker and its recipe are on the main branch. 7 unit tests and 7 game tests pass in CI (run 47978704235). The game tests run on a real server, each beside the game's own version of the same thing: speed, no teleporting, staying put in water, arrows, the pearl's 1 in 10, the spawn egg, and the eye of mocker's recipe. In one run 600 Mockermen dropped 65 pearls. Each game test has also been seen to fail when its rule is broken on purpose: the six Mockerman tests with every rule broken, and the recipe test with a wrong recipe (run 47978204231). Nobody has yet looked at a Mockerman in a game window, so its looks are unverified. The front view on this page is a flat picture put together from the texture, not a screenshot from the game.</div>
  </div>
 </div></section>
 
@@ -374,8 +404,8 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
 </div></section>
 
 <section class="band deep" id="questions"><div class="in">
- <h2>31 questions: 3 answered, 28 open</h2>
- <p style="max-width:44em">Each default is what is built or planned until an answer says otherwise. Three have no default. Answered questions are marked in green with the message that settled them.</p>
+ <h2>31 questions: 4 answered, 27 open</h2>
+ <p style="max-width:44em">Each default is what is built or planned until an answer says otherwise. Three have no default; the first of them, what the Sift is, is the main blocker. Answered questions are marked in green with the message that settled them.</p>
  <div class="qs">{q_html}</div>
 </div></section>
 </body></html>

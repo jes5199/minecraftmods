@@ -34,6 +34,8 @@ The portal diagram from tg 21749, exactly as typed:
 | tg 21775 | "the rule for the mock portal is that the whole bottom row is allowed to be obsidian except the leftmost. the right wall can be all obsidian except the second from the bottom" |
 | tg 21777 | "correction. now it's too big by one in each direction" |
 | tg 21779 | "yes" (to the Mock portal grid below, sent to him as 4 wide, 5 tall, opening 2 by 3) |
+| tg 21781 | ""the Sift" is a recent addition to unmodded minecraft" |
+| tg 21782 | "Mocker portal should only work in the Sift" |
 
 The End portal diagram from tg 21761, exactly as typed:
 
@@ -51,7 +53,7 @@ o   o
 - **Mockermen** are like Endermen, but blue. They never teleport. They move twice as fast as an Enderman (21742).
 - **Mocker pearls** are a new item. A Mockerman gives one 1 time in 10 (21744, 21746).
 - **The Mocker Dragon** is a boss. Beating it gives 2 Mocker pearls, or 3 pearls 1 time in 10 (21747).
-- **The Sift** is another place. A portal to the Mock can only be made there (21748).
+- **The Sift** is another place. A portal to the Mock can only be made there, and only works there (21748, 21782). jes says it is part of the unmodded game (21781). It is not in the version this mod is built for: see below.
 - **The portal** is a frame of crying obsidian in the shape of the diagram. The dots may be normal obsidian (21749).
 - **A new End portal** can be made in the Overworld: a ring 5 by 5 with eyes of ender along the sides and an **eye of mocker** at each corner (21761).
 - **An eye of mocker** is its own item, crafted from a Mocker pearl and blaze powder in any arrangement, as an eye of ender is from an ender pearl (21770).
@@ -86,6 +88,26 @@ the bottom.
 
 Settled by his yes: the frame is 4 wide and 5 tall, the top right corner may be obsidian, and the
 spaces are the opening you walk through.
+
+## The Sift: not in Minecraft 26.3
+
+jes says the Sift is "a recent addition to unmodded minecraft" (21781). This mod is built for
+Minecraft 26.3 (the game's own `version.json`: id 26.3, built 2026-09-15, data pack format 121),
+and nothing in that version is called the Sift. Searched on 2026-12-08, in the game jar that the
+build uses (`minecraft_26.3_client.jar`, 34,227 files), without regard to upper or lower case:
+
+| Searched | Matches for "sift" | The same search for "nether", to show it works |
+|----------|--------------------|-----------------------------------------------|
+| File names, all 34,227 | 0 | 451 |
+| English names of everything (`assets/minecraft/lang/en_us.json`) | 0 | 116 lines |
+| Contents of every data file (10,449 under `data/`) | 0 | 262 files |
+| Text inside every compiled class (11,383) | 0 | 183 classes |
+
+The dimension types in 26.3 are `overworld`, `overworld_caves`, `the_nether` and `the_end`. Its 66
+biomes and 51 structures were listed too, and none has a name like it.
+
+So either the Sift arrived in a version newer than 26.3, or it goes by another name in the game's
+files. Until jes says which, the mod can't tell when a player is in the Sift.
 
 ## The new End portal: best reading
 
@@ -153,15 +175,15 @@ Each has the default that is built or planned until jes says otherwise.
 
 ### The Sift
 
-12. What is the Sift: a dimension, a biome, a structure? **No default. This blocks the portal.**
-13. How do you get to the Sift? **No default.**
+12. What is the Sift: a dimension, a biome, a structure? **jes says it is in the unmodded game (21781). It is not in Minecraft 26.3, which this mod is built for. Which version has it, or what is it called in the game? This still blocks the portal.**
+13. How do you get to the Sift? **No default. If it is in the unmodded game, the game decides.**
 
 ### The portal
 
 14. Is the frame reading above right? **Answered by jes (21779): yes, to the grid above, 4 wide and 5 tall.**
 15. Can the frame be mirrored, so the same shape facing the other way works? **Default: yes, and it can face any of the four directions, standing upright.**
 16. What lights the portal? **Default: a Mocker pearl used on the frame.**
-17. Does a frame built outside the Sift do nothing at all? **Default: nothing happens.**
+17. Does a frame built outside the Sift do nothing at all? **Answered by jes (21782): "Mocker portal should only work in the Sift".**
 18. How do you get back from the Mock? **Default: a portal appears where you arrive, as with the Nether.**
 
 ### The Mock
