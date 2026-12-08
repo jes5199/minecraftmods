@@ -15,6 +15,7 @@ Every rule is quoted exactly as jes wrote it, with the id of the Telegram messag
 | tg 21748 | "you have to be in the Sift to make a portal to the Mock" |
 | tg 21749 | "the portal must be made of crying obsidian like so:" (diagram below) "dots can be normal obsidian but the 0s must be crying obsidian" |
 | tg 21750 | "I want a claude artifact with decisions and diagrams and images about this mod" |
+| tg 21761 | "new portal to the End from the Overworld is this shape:" (diagram below) "where o is eye of ender and * is eye of mocker" |
 
 The portal diagram from tg 21749, exactly as typed:
 
@@ -25,6 +26,16 @@ The portal diagram from tg 21749, exactly as typed:
 0…
 ```
 
+The End portal diagram from tg 21761, exactly as typed:
+
+```
+*ooo*
+o   o
+o   o
+o   o
+*ooo*
+```
+
 ## What each rule means for the mod
 
 - **The Mock** is the mod's name and also a dimension, "mostly purple" (21742, 21745).
@@ -33,6 +44,7 @@ The portal diagram from tg 21749, exactly as typed:
 - **The Mocker Dragon** is a boss. Beating it gives 2 Mocker pearls, or 3 pearls 1 time in 10 (21747).
 - **The Sift** is another place. A portal to the Mock can only be made there (21748).
 - **The portal** is a frame of crying obsidian in the shape of the diagram. The dots may be normal obsidian (21749).
+- **A new End portal** can be made in the Overworld: a ring 5 by 5 with eyes of ender along the sides and an **eye of mocker** at each corner (21761).
 
 ## The portal frame: best reading
 
@@ -57,11 +69,29 @@ What is uncertain:
   the others. If it stands for three dots, the bottom row is 4 wide and sticks out to one side.
 - The spaces are read as the opening you walk through, not as "any block".
 
+## The new End portal: best reading
+
+This diagram is regular, so the shape is not in doubt: a ring 5 by 5 around a middle 3 by 3.
+`M` is an eye of mocker, `e` is an eye of ender, `·` is the middle.
+
+```
+M e e e M
+e · · · e
+e · · · e
+e · · · e
+M e e e M
+```
+
+That is 12 eyes of ender and 4 eyes of mocker. The game's own End portal is the same ring without
+the corners. What is uncertain is in the open questions: whether it lies flat, what an eye is when
+it is placed, and whether an eye of mocker is the same thing as a Mocker pearl.
+
 ## Slices
 
 1. **The Mockerman** (built, see below): the mob, its spawn egg, and the Mocker pearl.
 2. **The Sift, the portal and the Mock dimension**: waits on jes's answers.
 3. **The Mocker Dragon**: after the dimension.
+4. **The new End portal**: needs the eye of mocker, and jes's answers on how eyes are placed.
 
 ## Slice 1 as built
 
@@ -128,7 +158,16 @@ Each has the default that is built or planned until jes says otherwise.
 24. Is it an Ender Dragon recoloured, or its own shape? **Default: the Ender Dragon's shape, blue and purple.**
 25. Do the pearls drop on the ground or go to the player who won? **Default: they drop where it dies.**
 
+### The new End portal
+
+26. Does it stand upright or lie flat? **Default: flat on the ground, like the game's own End portal.**
+27. Are the eyes placed as blocks, or put into frame blocks? **Default: placed straight onto the ground as blocks. Frame blocks can't be got in survival. Using an eye of ender on the ground places it, and using it in the air still throws it.**
+28. Is an eye of mocker the same thing as a Mocker pearl? **Default: no. It is crafted from a Mocker pearl and blaze powder, the way an eye of ender is made from an ender pearl.**
+29. What happens when the ring is complete? **Default: the middle 3 by 3 fills with End portal, and it takes you to the End as usual.**
+30. Does it only work in the Overworld? **Default: yes.**
+
 ## Not checked by a person
 
-Game tests run on a real server in CI and cover the rules. Nobody has yet looked at a Mockerman in
+Six game tests run on a real server in CI and cover the rules, each beside a real Enderman:
+speed, no teleporting, staying put in water, arrows, the pearl's 1 in 10, and the spawn egg. Nobody has yet looked at a Mockerman in
 a game window, so its looks are unverified.
