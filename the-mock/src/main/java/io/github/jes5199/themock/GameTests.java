@@ -92,6 +92,7 @@ public final class GameTests {
         test("the_mock_is_made_of_mock_stone_and_home_to_mockermen", GameTests::theMockIsMadeOfMockStoneAndHomeToMockermen);
         // The test server runs ticks as fast as it can, and the Mock's land takes real time to make.
         test("the_portal_leads_to_the_mock_and_back", 12000, GameTests::thePortalLeadsToTheMockAndBack);
+        test("obsidian_slabs_are_crafted_and_three_make_crying_obsidian", GameTests::obsidianSlabsAreCraftedAndThreeMakeCryingObsidian);
         test("a_beaten_mocker_dragon_drops_two_pearls_and_one_in_ten_a_third", 12000, GameTests::aBeatenMockerDragonDropsTwoPearlsAndOneInTenAThird);
         test("pearls_hang_in_the_air_when_a_dragon_dies_over_nothing", 12000, GameTests::pearlsHangInTheAirWhenADragonDiesOverNothing);
         test("one_mocker_dragon_waits_in_the_middle_and_can_be_called_back", 12000, GameTests::oneMockerDragonWaitsInTheMiddleAndCanBeCalledBack);
@@ -574,6 +575,19 @@ public final class GameTests {
     }
 
     /** What two things make in a crafting grid, laid out side by side or one above the other. */
+    /** What a crafting grid of this shape makes, filled row by row with these items. Empty if nothing. */
+    private static ItemStack craft(GameTestHelper helper, int width, int height, Item first, Item second, Item third, Item... more) {
+        ServerLevel level = helper.getLevel();
+        List<ItemStack> stacks = new ArrayList<>(List.of(new ItemStack(first), new ItemStack(second), new ItemStack(third)));
+        for (Item item : more) {
+            stacks.add(new ItemStack(item));
+        }
+        CraftingInput grid = CraftingInput.of(width, height, stacks);
+        return level.recipeAccess().getRecipeFor(RecipeType.CRAFTING, grid, level)
+                .map(recipe -> recipe.value().assemble(grid))
+                .orElse(ItemStack.EMPTY);
+    }
+
     private static ItemStack craft(GameTestHelper helper, int width, int height, Item first, Item second) {
         ServerLevel level = helper.getLevel();
         CraftingInput grid = CraftingInput.of(width, height, List.of(new ItemStack(first), new ItemStack(second)));
@@ -619,6 +633,41 @@ public final class GameTests {
                 "A Mockerman has " + mockerman.getHealth() + " of " + mockerman.getMaxHealth() + " health and an Enderman has " + enderman.getHealth());
         helper.assertTrue(same(mockerman.getAttributeValue(Attributes.ATTACK_DAMAGE), enderman.getAttributeValue(Attributes.ATTACK_DAMAGE)),
                 "A Mockerman hits for " + mockerman.getAttributeValue(Attributes.ATTACK_DAMAGE));
+        helper.succeed();
+    }
+
+    /**
+     * "there should be two new crafting recipes: 1. obsidian slabs 2. crying obsidian from 3
+     * obsidian slabs on top of each other". Read as: 3 obsidian in a row make 6 slabs, as for any
+     * slab, and 3 slabs in a column make 1 crying obsidian.
+     */
+    private static void obsidianSlabsAreCraftedAndThreeMakeCryingObsidian(GameTestHelper helper) {
+        Item obsidian = Items.OBSIDIAN;
+        Item slab = TheMock.OBSIDIAN_SLAB_ITEM.get();
+        ItemStack slabs = craft(helper, 3, 1, obsidian, obsidian, obsidian);
+        helper.assertTrue(slabs.is(slab) && slabs.getCount() == 6, "3 obsidian in a row made " + slabs + ", not 6 obsidian slabs");
+        helper.assertTrue(craft(helper, 2, 1, obsidian, obsidian).isEmpty(), "2 obsidian in a row made " + craft(helper, 2, 1, obsidian, obsidian));
+        helper.assertTrue(craft(helper, 1, 3, obsidian, obsidian, obsidian).isEmpty(), "3 obsidian in a column made something");
+        ItemStack stone = craft(helper, 3, 1, Items.STONE, Items.STONE, Items.STONE);
+        helper.assertTrue(stone.is(Items.STONE_SLAB), "3 stone in a row made " + stone + ", so the crafting table in this test isn't working");
+
+        ItemStack crying = craft(helper, 1, 3, slab, slab, slab);
+        helper.assertTrue(crying.is(Items.CRYING_OBSIDIAN) && crying.getCount() == 1, "3 obsidian slabs in a column made " + crying + ", not 1 crying obsidian");
+        helper.assertTrue(craft(helper, 1, 2, slab, slab).isEmpty(), "2 obsidian slabs in a column made " + craft(helper, 1, 2, slab, slab));
+        helper.assertTrue(craft(helper, 3, 1, slab, slab, slab).isEmpty(), "3 obsidian slabs in a row made " + craft(helper, 3, 1, slab, slab, slab));
+        helper.assertTrue(craft(helper, 1, 3, Items.STONE_SLAB, Items.STONE_SLAB, Items.STONE_SLAB).is(Items.CRYING_OBSIDIAN) == false, "3 stone slabs in a column made crying obsidian");
+        helper.assertTrue(craft(helper, 1, 3, slab, Items.STONE_SLAB, slab).isEmpty(), "2 obsidian slabs with a stone slab between made something");
+
+        // The slab is obsidian in everything but height: as hard to break, proof against blasts and dragons, and it counts as land.
+        BlockState placed = TheMock.OBSIDIAN_SLAB.get().defaultBlockState();
+        BlockPos at = helper.absolutePos(new BlockPos(4, 1, 4));
+        ServerLevel level = helper.getLevel();
+        helper.assertTrue(placed.getDestroySpeed(level, at) == Blocks.OBSIDIAN.defaultBlockState().getDestroySpeed(level, at),
+                "An obsidian slab's hardness is " + placed.getDestroySpeed(level, at));
+        helper.assertTrue(TheMock.OBSIDIAN_SLAB.get().getExplosionResistance() == Blocks.OBSIDIAN.getExplosionResistance(),
+                "An obsidian slab's blast resistance is " + TheMock.OBSIDIAN_SLAB.get().getExplosionResistance() + " and obsidian's is " + Blocks.OBSIDIAN.getExplosionResistance());
+        helper.assertTrue(placed.is(BlockTags.DRAGON_IMMUNE) && placed.is(BlockTags.BLOCKS_MOTION_IN_HEIGHTMAP) && placed.is(BlockTags.NEEDS_DIAMOND_TOOL),
+                "An obsidian slab should be dragon-proof, count as land and need a diamond pickaxe");
         helper.succeed();
     }
 

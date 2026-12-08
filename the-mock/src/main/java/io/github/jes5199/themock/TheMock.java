@@ -16,6 +16,7 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.MapColor;
@@ -68,6 +69,11 @@ public class TheMock {
     public static final DeferredBlock<Block> MOCK_STONE = BLOCKS.registerBlock("mock_stone", Block::new,
             properties -> properties.mapColor(MapColor.COLOR_PURPLE).requiresCorrectToolForDrops().strength(1.5F, 6.0F));
     public static final DeferredItem<BlockItem> MOCK_STONE_ITEM = ITEMS.registerSimpleBlockItem("mock_stone", MOCK_STONE);
+    /** Half a block of obsidian, as hard and as blast-proof as the whole. Three of them make crying obsidian. */
+    public static final DeferredBlock<SlabBlock> OBSIDIAN_SLAB = BLOCKS.registerBlock("obsidian_slab", SlabBlock::new,
+            properties -> properties.mapColor(MapColor.COLOR_BLACK).requiresCorrectToolForDrops().strength(50.0F, 1200.0F));
+    public static final DeferredItem<BlockItem> OBSIDIAN_SLAB_ITEM = ITEMS.registerSimpleBlockItem("obsidian_slab", OBSIDIAN_SLAB);
+
     /** Can't be broken by hand or pushed, and gives off a Nether portal's light. It has no item. */
     public static final DeferredBlock<MockPortalBlock> MOCK_PORTAL = BLOCKS.registerBlock("mock_portal", MockPortalBlock::new,
             properties -> properties.mapColor(MapColor.COLOR_PURPLE).noCollision().strength(-1.0F).sound(SoundType.GLASS)
@@ -110,6 +116,8 @@ public class TheMock {
             event.accept(EYE_OF_MOCKER);
         } else if (event.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
             event.accept(MOCK_STONE_ITEM);
+        } else if (event.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS) {
+            event.accept(OBSIDIAN_SLAB_ITEM);
         }
     }
 }

@@ -101,6 +101,29 @@ class MockerDragonRulesTest {
         assertFalse(land.contains("\"replace\""), "The tag would replace the game's own list of blocks that count as land");
     }
 
+    /** jes's two recipes (21834), and the files an obsidian slab needs to look, drop and be mined like obsidian. */
+    @Test
+    void obsidianSlabsHaveTheirRecipesAndFiles() throws IOException {
+        String slabs = text("/data/themock/recipe/obsidian_slab.json").replaceAll("\\s+", "");
+        assertTrue(slabs.contains("\"pattern\":[\"###\"]") && slabs.contains("\"#\":\"minecraft:obsidian\""), "Slabs should be made from 3 obsidian in a row");
+        assertTrue(slabs.contains("\"count\":6") && slabs.contains("\"id\":\"themock:obsidian_slab\""), "3 obsidian should make 6 obsidian slabs");
+        String crying = text("/data/themock/recipe/crying_obsidian_from_slabs.json").replaceAll("\\s+", "");
+        assertTrue(crying.contains("\"pattern\":[\"#\",\"#\",\"#\"]") && crying.contains("\"#\":\"themock:obsidian_slab\""), "Crying obsidian should be made from 3 slabs on top of each other");
+        assertTrue(crying.contains("\"count\":1") && crying.contains("\"id\":\"minecraft:crying_obsidian\""), "3 slabs should make 1 crying obsidian");
+        for (String tag : new String[] {"block/slabs", "item/slabs", "block/mineable/pickaxe", "block/needs_diamond_tool", "block/dragon_immune"}) {
+            String listed = text("/data/minecraft/tags/" + tag + ".json");
+            assertTrue(listed.contains("\"themock:obsidian_slab\""), "The obsidian slab is missing from the tag " + tag);
+            assertFalse(listed.contains("\"replace\""), "The tag " + tag + " would replace the game's own list");
+        }
+        String looks = text("/assets/themock/blockstates/obsidian_slab.json");
+        assertTrue(looks.contains("type=bottom") && looks.contains("type=top") && looks.contains("type=double"), "The slab needs a look for each of its three forms");
+        assertTrue(text("/assets/themock/models/block/obsidian_slab.json").contains("minecraft:block/obsidian"), "The slab should use the game's obsidian picture");
+        assertTrue(text("/assets/themock/models/block/obsidian_slab_top.json").contains("minecraft:block/slab_top"), "The upper slab has no shape");
+        assertTrue(text("/assets/themock/items/obsidian_slab.json").contains("themock:block/obsidian_slab"), "The slab has no item model");
+        assertTrue(text("/data/themock/loot_table/blocks/obsidian_slab.json").replaceAll("\\s+", "").contains("\"count\":2"), "A double slab should drop 2 slabs");
+        assertTrue(text("/assets/themock/lang/en_us.json").contains("\"block.themock.obsidian_slab\": \"Obsidian Slab\""), "The slab has no name");
+    }
+
     private static String text(String path) throws IOException {
         try (InputStream in = MockerDragonRulesTest.class.getResourceAsStream(path)) {
             assertTrue(in != null, "Missing file " + path);

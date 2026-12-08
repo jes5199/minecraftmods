@@ -1,6 +1,7 @@
 {
   "values": [
     "themock:mock_stone",
-    "themock:mock_portal"
+    "themock:mock_portal",
+    "themock:obsidian_slab"
   ]
 }
