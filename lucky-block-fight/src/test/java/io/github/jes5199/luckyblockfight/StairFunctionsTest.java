@@ -173,4 +173,13 @@ class StairFunctionsTest {
             assertTrue(found > 0, tag + " names no stairs");
         }
     }
+
+    /** In this version of the game, only blocks listed here count as solid ground and stop flowing water. */
+    @Test
+    void theLuckyBlockIsListedAsSolidGround() throws IOException {
+        String land = resource("/data/minecraft/tags/block/blocks_motion_no_leaves.json");
+        assertTrue(land.contains("\"luckyblockfight:lucky_block\""), "The game wouldn't count a Lucky Block as solid ground");
+        assertFalse(land.contains("\"replace\""), "The tag would replace the game's own list of solid blocks");
+        assertFalse(land.contains("button"), "Buttons aren't solid ground");
+    }
 }

@@ -23,6 +23,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
@@ -89,6 +90,7 @@ public final class GameTests {
         test("storage_stairs_hold_and_spill", GameTests::storageStairsHoldAndSpill);
         test("dispenser_stairs_fire_out_of_the_low_side", GameTests::dispenserStairsFireOutOfTheLowSide);
         test("dropper_stairs_drop_items", GameTests::dropperStairsDropItems);
+        test("lucky_block_counts_as_land_and_stops_water", GameTests::luckyBlockCountsAsLandAndStopsWater);
     }
 
     private GameTests() {
@@ -392,6 +394,45 @@ public final class GameTests {
                     helper.assertTrue(kept == 2, "Power changed the note to " + kept);
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * In this version of the game a block only counts as solid ground, and only stops flowing
+     * water, if it is listed in the game's "blocks motion" tags. A Lucky Block must be: water
+     * flows up to it and stops, as it does at stone. A torch on the other side of the same water
+     * is washed away, which shows the water was flowing.
+     */
+    private static void luckyBlockCountsAsLandAndStopsWater(GameTestHelper helper) {
+        BlockState lucky = LuckyBlockFight.LUCKY_BLOCK.get().defaultBlockState();
+        helper.assertTrue(lucky.is(BlockTags.BLOCKS_MOTION_IN_HEIGHTMAP), "The game doesn't count a Lucky Block as solid ground");
+        helper.assertFalse(LuckyBlockFight.RESET_BUTTON.get().defaultBlockState().is(BlockTags.BLOCKS_MOTION_IN_HEIGHTMAP),
+                "The game counts a button as solid ground, so the check on the Lucky Block proves nothing");
+
+        // A stone trough one block wide: Lucky Block, a gap, the water, a gap, a torch.
+        for (int x = 0; x < SIZE; x++) {
+            for (int z = 0; z < SIZE; z++) {
+                helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+                if (z != 2) {
+                    helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+                }
+            }
+        }
+        BlockPos block = new BlockPos(0, 1, 2);
+        BlockPos beside = new BlockPos(1, 1, 2);
+        BlockPos source = new BlockPos(2, 1, 2);
+        BlockPos torch = new BlockPos(4, 1, 2);
+        helper.setBlock(block, lucky);
+        helper.setBlock(torch, Blocks.TORCH);
+        helper.assertTrue(helper.getBlockState(torch).is(Blocks.TORCH), "The torch wasn't placed, so this test proves nothing");
+        helper.setBlock(source, Blocks.WATER);
+
+        helper.startSequence().thenIdle(60).thenExecute(() -> {
+            helper.assertTrue(helper.getBlockState(beside).is(Blocks.WATER), "The water didn't flow up to the Lucky Block: beside it is " + helper.getBlockState(beside));
+            helper.assertTrue(helper.getBlockState(torch).is(Blocks.WATER), "The water didn't wash the torch away, so it wasn't flowing: there is " + helper.getBlockState(torch));
+            BlockState after = helper.getBlockState(block);
+            helper.assertTrue(after.is(LuckyBlockFight.LUCKY_BLOCK.get()), "Water flowing against a Lucky Block left " + after + " in its place");
+            helper.assertTrue(after.getFluidState().isEmpty(), "There is water inside the Lucky Block");
+        }).thenSucceed();
     }
 
     /** Sponge stairs beside water turn wet, facing the same way, and the water is gone. */
