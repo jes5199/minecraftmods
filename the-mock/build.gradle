@@ -26,6 +26,13 @@ sourceSets.main.resources {
     exclude("src/generated/**/.cache") // datagen cache files
 }
 
+// The game test server makes its own world from the game's "flat, all dimensions" preset, and
+// leaves out dimensions that mods add. This folder adds the Mock to that preset so the tests can
+// go there. It is part of the mod when Gradle runs the game, and is never put in the jar.
+sourceSets {
+    gametest
+}
+
 repositories {
     // For JUnit.
     mavenCentral()
@@ -99,6 +106,7 @@ neoForge {
         // multi mod projects should define one per mod
         "${mod_id}" {
             sourceSet(sourceSets.main)
+            sourceSet(sourceSets.gametest)
         }
     }
 }

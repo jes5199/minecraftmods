@@ -2,12 +2,15 @@ package io.github.jes5199.themock;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -146,6 +149,19 @@ class MockermanRulesTest {
         assertTrue(text("/data/themock/worldgen/material_rule/the_mock.json").contains("themock:mock_stone"), "The Mock's surface isn't Mock Stone");
         assertTrue(text("/data/themock/worldgen/biome/the_mock.json").contains("\"type\": \"themock:mockerman\""), "Mockermen don't spawn in the Mock's biome");
         assertEquals("themock:the_mock", MockPortalRules.THE_MOCK);
+    }
+
+    /**
+     * The game test server only has the Mock because a test-only file adds it to the world it
+     * makes. That file must describe the same dimension that players get.
+     */
+    @Test
+    void theTestWorldsMockIsTheRealOne() throws IOException {
+        String real = text("/data/themock/dimension/the_mock.json").replaceAll("\\s+", "");
+        String testWorld = Files.readString(Path.of("src/gametest/resources/data/minecraft/worldgen/world_preset/flat_all_dimensions.json")).replaceAll("\\s+", "");
+        assertTrue(testWorld.contains("\"themock:the_mock\":" + real), "The test world's Mock is not the dimension in data/themock/dimension/the_mock.json");
+        assertNull(MockermanRulesTest.class.getResource("/data/minecraft/worldgen/world_preset/flat_all_dimensions.json"),
+                "The test-only world preset has ended up among the mod's own files");
     }
 
     private static int count(String text, String part) {
