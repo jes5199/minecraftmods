@@ -24,6 +24,12 @@ RULES = [
  ("21749", None),
  ("21750", "I want a claude artifact with decisions and diagrams and images about this mod"),
  ("21761", "END"),
+ ("21770", "you craft an eye of mocker the same way you craft an eye of ender but with a mocker pearl not an ender pearl"),
+ ("21771", "and the portal stands up like a normal portal"),
+ ("21774", "the mock portal is too small, it should be 5x6"),
+ ("21775", "the rule for the mock portal is that the whole bottom row is allowed to be obsidian except the leftmost. the right wall can be all obsidian except the second from the bottom"),
+ ("21777", "correction. now it's too big by one in each direction"),
+ ("21779", "YES"),
 ]
 MEANS = [
  ("The Mock", "is the mod's name and also a dimension, \"mostly purple\".", "21742, 21745"),
@@ -31,8 +37,10 @@ MEANS = [
  ("Mocker pearls", "are a new item. A Mockerman gives one 1 time in 10.", "21744, 21746"),
  ("The Mocker Dragon", "is a boss. Beating it gives 2 Mocker pearls, or 3 pearls 1 time in 10.", "21747"),
  ("The Sift", "is another place. A portal to the Mock can only be made there.", "21748"),
- ("The portal", "is a frame of crying obsidian in the shape of the diagram. The dots may be normal obsidian.", "21749"),
+ ("The portal", "is a frame of crying obsidian in the pattern of the diagram, 4 wide and 5 tall. The bottom row may be obsidian except its leftmost block, and the right wall except the block second from the bottom.", "21749, 21774, 21775, 21777, 21779"),
  ("A new End portal", "can be made in the Overworld: a ring 5 by 5 with eyes of ender along the sides and an eye of mocker at each corner.", "21761"),
+ ("An eye of mocker", "is its own item, crafted from a Mocker pearl and blaze powder in any arrangement, as an eye of ender is from an ender pearl.", "21770"),
+ ("The portal stands upright,", "\"like a normal portal\". Read as being about the new End portal: the ring of eyes stands up like a Nether portal.", "21771"),
 ]
 BUILT = [
  "Blue, on the Enderman's body shape. The texture is drawn by a script in the repo (tools/make_textures.py), not taken from the game's files.",
@@ -40,10 +48,11 @@ BUILT = [
  "Twice an Enderman's speed: 0.6 against 0.3 when calm, 0.9 against 0.45 when chasing.",
  "Drops a Mocker pearl 1 time in 10.",
  "A spawn egg, in the Spawn Eggs tab of the creative inventory. The pearl is in the Ingredients tab.",
+ "The eye of mocker and its recipe: a Mocker pearl and blaze powder, anywhere in the grid, make one eye.",
 ]
 CHOSEN = [
  "The pearl is a death drop, 1 in 10 whatever killed the Mockerman, and Looting doesn't change it.",
- "The pearl is only an item. It can't be thrown or used.",
+ "The pearl is only an item. It can't be thrown or used. Nor can the eye of mocker, yet.",
  "Everything else is the Enderman's: 20 hearts, 3.5 hearts of damage, angry if you look at its face (a carved pumpkin on your head stops that), picks up and puts down blocks, hurt by water and rain, hates endermites, the Enderman's sounds.",
  "Arrows hurt it. An Enderman only escapes arrows by teleporting, and a Mockerman can't.",
  "It doesn't spawn on its own anywhere. It only comes from the spawn egg.",
@@ -68,7 +77,7 @@ QUESTIONS = [
   ("How do you get to the Sift?", None),
  ]),
  ("The portal", [
-  ("Is the frame reading on this page right?", "3 wide, 4 tall, opening 1 wide and 2 tall."),
+  ("Is the frame reading on this page right?", ("21779", "yes, to the grid on this page, 4 wide and 5 tall.")),
   ("Can the frame be mirrored, so the same shape facing the other way works?", "Yes, and it can face any of the four directions, standing upright."),
   ("What lights the portal?", "A Mocker pearl used on the frame."),
   ("Does a frame built outside the Sift do nothing at all?", "Nothing happens."),
@@ -86,20 +95,22 @@ QUESTIONS = [
   ("Do the pearls drop on the ground or go to the player who won?", "They drop where it dies."),
  ]),
  ("The new End portal", [
-  ("Does it stand upright or lie flat?", "Flat on the ground, like the game's own End portal."),
-  ("Are the eyes placed as blocks, or put into frame blocks?", "Placed straight onto the ground as blocks. Frame blocks can't be got in survival. Using an eye of ender on the ground places it, and using it in the air still throws it."),
-  ("Is an eye of mocker the same thing as a Mocker pearl?", "No. It is crafted from a Mocker pearl and blaze powder, the way an eye of ender is made from an ender pearl."),
+  ("Does it stand upright or lie flat?", ("21771", "Upright, \"like a normal portal\". Assumed to be about this portal.")),
+  ("Are the eyes placed as blocks, or put into frame blocks?", "Placed as blocks, each on top of or against the last, to build the ring standing up. Frame blocks can't be got in survival. Using an eye of ender on a block places it, and using it in the air still throws it."),
+  ("Is an eye of mocker the same thing as a Mocker pearl?", ("21770", "No. It is crafted like an eye of ender, with a Mocker pearl in place of the ender pearl.")),
   ("What happens when the ring is complete?", "The middle 3 by 3 fills with End portal, and it takes you to the End as usual."),
   ("Does it only work in the Overworld?", "Yes."),
+  ("Does an eye of mocker do anything when you use it in the air, the way an eye of ender flies toward a stronghold?", "Nothing yet."),
  ]),
 ]
 NO_DEFAULT = {12: "No default. This blocks the portal.", 13: "No default.", 21: "No default."}
 PALETTE = [("#1c0f2e","Night ground"),("#2e1a4a","Deep shadow"),("#4a2a78","Mock stone"),("#6b3fa0","Mid purple"),
            ("#8e5cc9","Bright growth"),("#b48be6","Lilac haze"),("#dcc6f7","Mist")]
-assert sum(len(q) for _, q in QUESTIONS) == 30
+assert sum(len(q) for _, q in QUESTIONS) == 31
 
 # The portal frame reading: C must be crying obsidian, o may be either, . is the opening.
-GRID = ["CCo", "C.o", "C.C", "Coo"]
+GRID = ["CCCo", "C..o", "C..o", "C..C", "Cooo"]
+assert sum(r.count("C") for r in GRID) == 8 and sum(r.count("o") for r in GRID) == 6 and sum(r.count(".") for r in GRID) == 6
 S, G = 64, 6
 def cell(kind, x, y):
     if kind == "C":
@@ -109,8 +120,8 @@ def cell(kind, x, y):
         return f'<rect x="{x}" y="{y}" width="{S}" height="{S}" fill="#120a1c" stroke="#9a8fb0" stroke-width="2" stroke-dasharray="6 5"/><text x="{x+S-11}" y="{y+18}" text-anchor="middle" font-size="14" font-weight="700" fill="#cfc4e0">o</text>'
     return f'<rect x="{x}" y="{y}" width="{S}" height="{S}" fill="#8fe8ff" fill-opacity=".16" stroke="#8fe8ff" stroke-width="1.5"/>'
 cells = "".join(cell(k, G + c*(S+G), G + r*(S+G)) for r, row in enumerate(GRID) for c, k in enumerate(row))
-W, H = G + 3*(S+G), G + 4*(S+G)
-portal_svg = f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="Portal frame, 3 blocks wide and 4 tall. Left column all crying obsidian. Top row: crying, crying, either. Second row: crying, opening, either. Third row: crying, opening, crying. Bottom row: crying, either, either.">{cells}<text x="{G+S+G+S/2}" y="{G+2*(S+G)+2}" text-anchor="middle" font-size="13" fill="#d9f6ff">opening</text></svg>'
+W, H = G + 4*(S+G), G + 5*(S+G)
+portal_svg = f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="Portal frame, 4 blocks wide and 5 tall, around an opening 2 wide and 3 tall. Left column all crying obsidian. Top row: three crying, then either at the right corner. Right column from the top: either, either, either, crying, either. Bottom row: crying at the left corner, then three either.">{cells}<text x="{W/2}" y="{G+2.5*(S+G)+2}" text-anchor="middle" font-size="15" fill="#d9f6ff">opening</text></svg>'
 
 # The new End portal: M eye of mocker, e eye of ender, . the middle. Round eyes, so it can't be taken for the Mock's frame.
 EGRID = ["MeeeM", "e...e", "e...e", "e...e", "MeeeM"]
@@ -127,12 +138,27 @@ EW = EG + 5*(ES+EG)
 end_svg = f'<svg viewBox="0 0 {EW} {EW}" role="img" aria-label="The new End portal, a ring 5 by 5. An eye of mocker at each of the 4 corners, 3 eyes of ender along each side, and an empty middle 3 by 3.">{ecells}<text x="{EW/2}" y="{EW/2+5}" text-anchor="middle" font-size="14" fill="#cdbde6">middle 3 by 3</text></svg>'
 END_PRE = "*ooo*\no   o\no   o\no   o\n*ooo*"
 
+# The two recipes side by side. Blaze powder and the ender items are plain labelled tiles, not the game's art.
+def tile(label, colour):
+    return f'<span class="tile" style="border-color:{colour};color:{colour}">{label}</span>'
+def pic(name, alt):
+    return f'<img class="tile" src="{uri(name)}" width="64" height="64" alt="{alt}">'
+def recipe(first, second, result, caption):
+    return f'<figure class="recipe"><div class="rrow">{first}<b>+</b>{second}<b>&rarr;</b>{result}</div><figcaption>{caption}</figcaption></figure>'
+recipe_html = (
+    recipe(pic("mocker_pearl.png", "Mocker pearl"), tile("blaze powder", "#ffc46b"), pic("eye_of_mocker.png", "Eye of mocker"),
+           "Mocker pearl + blaze powder, in any arrangement, makes 1 eye of mocker (tg 21770).")
+    + recipe(tile("ender pearl", "#9fd6a8"), tile("blaze powder", "#ffc46b"), tile("eye of ender", "#9fd6a8"),
+             "For comparison, the game's own recipe: ender pearl + blaze powder makes 1 eye of ender."))
+
 rules_html = ""
 for tid, text in RULES:
     if text is None:
         body = '<blockquote>the portal must be made of crying obsidian like so:</blockquote><div class="scroll"><pre aria-label="The portal diagram exactly as typed">00.\n0 .\n0 0\n0…</pre></div><blockquote>dots can be normal obsidian but the 0s must be crying obsidian</blockquote>'
     elif text == "END":
         body = '<blockquote>new portal to the End from the Overworld is this shape:</blockquote><div class="scroll"><pre aria-label="The End portal diagram exactly as typed">' + END_PRE + '</pre></div><blockquote>where o is eye of ender<br>and * is eye of mocker</blockquote>'
+    elif text == "YES":
+        body = '<blockquote>yes</blockquote><p class="src">To the Mock portal grid on this page, sent to him as 4 wide, 5 tall, opening 2 by 3.</p>'
     else:
         body = f"<blockquote>{e(text, quote=False)}</blockquote>"
     rules_html += f'<li id="tg-{tid}"><span class="tg">tg {tid}</span><div>{body}</div></li>'
@@ -144,6 +170,10 @@ for group, qs in QUESTIONS:
         n += 1
         if d is None:
             rows += f'<li value="{n}"><p class="q">{e(q, quote=False)}</p><p class="d none"><b>{NO_DEFAULT[n]}</b></p></li>'
+        elif isinstance(d, tuple) and len(d) == 3:
+            rows += f'<li value="{n}" class="answered partly"><p class="q">{e(q, quote=False)}</p><p class="d ans"><b>Partly answered (tg {d[0]}):</b> {e(d[1], quote=False)}</p><p class="d"><b>Default for the rest:</b> {e(d[2], quote=False)}</p></li>'
+        elif isinstance(d, tuple):
+            rows += f'<li value="{n}" class="answered"><p class="q">{e(q, quote=False)}</p><p class="d ans"><b>Answered (tg {d[0]}):</b> {e(d[1], quote=False)}</p></li>'
         else:
             rows += f'<li value="{n}"><p class="q">{e(q, quote=False)}</p><p class="d"><b>Default:</b> {e(d, quote=False)}</p></li>'
     q_html += f'<section class="qg"><h3>{group}</h3><ol>{rows}</ol></section>'
@@ -228,6 +258,15 @@ ul.plain{{padding-left:1.2em;margin:0;display:grid;gap:8px}}
 .d{{margin:0;color:var(--soft)}}
 .d b{{color:var(--ink)}}
 .d.none b{{color:#ffb3c7}}
+.d.ans b{{color:#9fe8b0}}
+li.answered{{border-left:3px solid #9fe8b0;padding-left:8px}}
+li.partly{{border-left-style:dashed}}
+.recipes{{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:18px}}
+.recipe{{margin:0}}
+.rrow{{display:flex;align-items:center;gap:10px;flex-wrap:wrap}}
+.rrow b{{font-size:22px}}
+.tile{{box-sizing:border-box;width:64px;height:64px;display:inline-flex;align-items:center;justify-content:center;text-align:center;font-size:11px;font-weight:700;line-height:1.15;border:2px dashed;background:rgba(0,0,0,.35);image-rendering:pixelated;padding:3px}}
+img.tile{{border:2px solid #8fe8ff;padding:4px}}
 @media(max-width:900px){{.route{{grid-template-columns:repeat(2,minmax(0,1fr))}}.pal{{grid-template-columns:repeat(4,minmax(0,1fr))}}}}
 @media(max-width:760px){{.hero,.two,.portal{{grid-template-columns:minmax(0,1fr)}}.qs{{columns:1}}.pics{{grid-template-columns:repeat(2,minmax(0,1fr))}}.pics figure:first-child{{grid-column:1/-1}}.portal svg{{max-width:260px}}}}
 @media(max-width:600px){{.rules li{{grid-template-columns:minmax(0,1fr);gap:4px}}.stage img{{height:300px}}.route{{grid-template-columns:minmax(0,1fr)}}.pal{{grid-template-columns:repeat(2,minmax(0,1fr))}}.sw{{height:56px}}}}
@@ -246,34 +285,31 @@ ul.plain{{padding-left:1.2em;margin:0;display:grid;gap:8px}}
 <nav aria-label="Sections"><a href="#rules">Rules</a><a href="#portal">Mock portal</a><a href="#endportal">End portal</a><a href="#route">Route</a><a href="#built">What is built</a><a href="#pictures">Pictures</a><a href="#palette">Palette</a><a href="#questions">Open questions</a></nav>
 
 <section class="band deep" id="rules"><div class="in">
- <h2>Nine messages set the rules</h2>
+ <h2>Fifteen messages set the rules</h2>
  <ol class="rules">{rules_html}</ol>
 </div></section>
 
 <section class="band" id="portal"><div class="in">
- <h2>The portal to the Mock: a reading, not yet a rule</h2>
- <p style="max-width:44em">This is the portal built in the Sift that leads to the Mock (tg 21748, 21749). The new End portal is a different thing, further down.</p>
+ <h2>The portal to the Mock: confirmed by jes</h2>
+ <p style="max-width:44em">This is the portal built in the Sift that leads to the Mock (tg 21748, 21749, 21774, 21775, 21777, 21779). The new End portal is a different thing, further down.</p>
  <div class="portal">
-  <figure>{portal_svg}<figcaption>A frame 3 wide and 4 tall around an opening 1 wide and 2 tall: 6 blocks that must be crying obsidian and 4 that may be either.</figcaption></figure>
+  <figure>{portal_svg}<figcaption>A frame 4 wide and 5 tall around an opening 2 wide and 3 tall, the size of a Nether portal: 8 blocks that must be crying obsidian and 6 that may be either.</figcaption></figure>
   <div>
    <ul class="key">
     <li><i class="kc"></i><span><b>C</b> must be crying obsidian (the 0s in the message)</span></li>
     <li><i class="ko"></i><span><b>o</b> may be obsidian or crying obsidian (the dots)</span></li>
     <li><i class="kh"></i><span>The opening you walk through (the spaces)</span></li>
    </ul>
-   <p>The diagram's rows are not all the same width, so this is the best reading of it. The frame has been sent back for confirmation. Nothing in the mod checks for a portal until it is confirmed.</p>
-   <h3>What is uncertain</h3>
-   <ul class="plain">
-    <li>The last row was typed as <code>0…</code>. The reading takes the <code>…</code> as two dots, giving a row of 3 like the others. If it stands for three dots, the bottom row is 4 wide and sticks out to one side.</li>
-    <li>The spaces are read as the opening you walk through, not as "any block".</li>
-   </ul>
+   <p>The first reading took the typed diagram at its own size, 3 wide and 4 tall. That was too small: "it should be 5x6" (tg 21774). Drawn at 5 wide and 6 tall, he said "now it's too big by one in each direction" (tg 21777). So the frame is 4 wide and 5 tall, the size of a Nether portal, and the typed diagram gives the pattern, not the size. jes gave the pattern in words (tg 21775): the bottom row may be obsidian except its leftmost block, and the right wall may be obsidian except the block second from the bottom. This grid follows that rule at the corrected size: the whole left side and the top are crying obsidian except the top right corner, and the right side has one crying block, second from the bottom.</p>
+   <p><b>Confirmed.</b> jes said "yes" to this grid (tg 21779). Settled by his yes: the frame is 4 wide and 5 tall, the top right corner may be obsidian, and the spaces are the opening you walk through.</p>
+   <p>His yes covers the grid only. The portal is still not built: it waits on what the Sift is (questions 12 and 13) and on what lights it (question 16).</p>
   </div>
  </div>
 </div></section>
 
 <section class="band blue" id="endportal"><div class="in">
  <h2>The new End portal: Overworld to the End</h2>
- <p style="max-width:44em">A second portal, separate from the one to the Mock. It is made in the Overworld and leads to the End (tg 21761).</p>
+ <p style="max-width:44em">A second portal, separate from the one to the Mock. It is made in the Overworld and leads to the End (tg 21761). It stands upright, "like a normal portal" (tg 21771, assumed to be about this portal), so the diagram is the view from the front.</p>
  <div class="portal">
   <figure>{end_svg}<figcaption>A ring 5 by 5 around a middle 3 by 3: 12 eyes of ender and 4 eyes of mocker.</figcaption></figure>
   <div>
@@ -282,16 +318,18 @@ ul.plain{{padding-left:1.2em;margin:0;display:grid;gap:8px}}
     <li><i class="ke"></i><span><b>e</b> is an eye of ender (the o in the message), 3 along each side</span></li>
     <li><i class="kmid"></i><span>The middle 3 by 3 (the spaces)</span></li>
    </ul>
-   <p>This diagram is regular, so the shape is not in doubt. The game's own End portal is the same ring without the corners.</p>
+   <p>This diagram is regular, so the shape is not in doubt. The game's own End portal is the same ring without the corners, lying on the ground. This one stands up like a Nether portal.</p>
    <h3>What is uncertain</h3>
    <ul class="plain">
-    <li>Whether it lies flat or stands upright.</li>
     <li>What an eye is when it is placed: a block of its own, or an eye put into a frame block.</li>
-    <li>Whether an eye of mocker is the same thing as a Mocker pearl, or something made from one.</li>
+    <li>What happens when the ring is complete, and whether it only works in the Overworld.</li>
+    <li>Whether "the portal stands up" (tg 21771) was meant for this portal. It came straight after the End portal rules.</li>
    </ul>
-   <p style="margin-top:12px;color:var(--soft)">These are open questions 26 to 30. Nothing of this portal is built.</p>
+   <p style="margin-top:12px;color:var(--soft)">See questions 26 to 31. The eye of mocker and its recipe are built. The portal itself is not.</p>
   </div>
  </div>
+ <h3 style="margin-top:26px">The eye of mocker is crafted like an eye of ender</h3>
+ <div class="recipes">{recipe_html}</div>
 </div></section>
 
 <section class="band deep" id="route"><div class="in">
@@ -304,18 +342,18 @@ ul.plain{{padding-left:1.2em;margin:0;display:grid;gap:8px}}
   <li><b>Mocker pearls</b><span class="how">Beat the dragon</span><small>2 pearls, or 3 pearls 1 time in 10 (tg 21747).</small></li>
  </ol>
  <div class="side"><b>The other way to a pearl:</b> a Mockerman gives one 1 time in 10 (tg 21744, 21746). <small>Steps in italics are guesses or gaps, listed under open questions. The rest come from the messages.</small></div>
- <div class="side"><b>Not on this route:</b> the new End portal goes from the Overworld to the End (tg 21761). Its corners take an eye of mocker. <small>Whether an eye of mocker is a Mocker pearl or is made from one is open question 28.</small></div>
+ <div class="side"><b>Not on this route:</b> the new End portal goes from the Overworld to the End (tg 21761). Its corners take an eye of mocker, which is made from a Mocker pearl and blaze powder (tg 21770).</div>
 </div></section>
 
 <section class="band" id="built"><div class="in">
- <h2>Slice 1 is the Mockerman, its spawn egg and the pearl</h2>
+ <h2>Built so far: the Mockerman, its spawn egg, the pearl and the eye of mocker</h2>
  <div class="two">
   <div><h3>From the rules</h3><ul class="plain">{li(BUILT)}</ul></div>
   <div><h3>Chosen without being told</h3><ul class="plain">{li(CHOSEN)}</ul><p style="margin-top:12px;color:var(--soft)">Each of these is an open question below, and changes if the answer does.</p></div>
  </div>
  <div class="two" style="margin-top:22px">
-  <div><h3>Slices</h3><ol class="plain"><li><b>The Mockerman:</b> the mob, its spawn egg and the Mocker pearl.</li><li><b>The Sift, the portal and the Mock dimension:</b> waits on answers.</li><li><b>The Mocker Dragon:</b> after the dimension.</li><li><b>The new End portal:</b> needs the eye of mocker, and answers on how eyes are placed.</li></ol></div>
-  <div class="note" style="margin-top:0"><b>Compiled and tested, not checked by a person.</b> Slice 1 builds in CI, where 6 unit tests and 6 game tests on a real server pass. The game tests cover the rules, each beside a real Enderman: speed, no teleporting, staying put in water, arrows, the pearl's 1 in 10, and the spawn egg. In one run 600 Mockermen dropped 65 pearls. Nobody has yet looked at a Mockerman in a game window, so its looks are unverified. The front view on this page is a flat picture put together from the texture, not a screenshot from the game.</div>
+  <div><h3>Slices</h3><ol class="plain"><li><b>The Mockerman:</b> the mob, its spawn egg and the Mocker pearl.</li><li><b>The Sift, the portal and the Mock dimension:</b> waits on answers.</li><li><b>The Mocker Dragon:</b> after the dimension.</li><li><b>The new End portal:</b> the eye of mocker is built. The portal itself waits on how eyes are placed.</li></ol></div>
+  <div class="note" style="margin-top:0"><b>Tested in CI, not checked by a person.</b> 7 unit tests and 7 game tests pass in CI (run 47977996709). The game tests run on a real server, each beside the game's own version of the same thing: speed, no teleporting, staying put in water, arrows, the pearl's 1 in 10, the spawn egg, and the eye of mocker's recipe. In one run 600 Mockermen dropped 65 pearls. Each game test has also been seen to fail when its rule is broken on purpose: the six Mockerman tests with every rule broken, and the recipe test with a wrong recipe (run 47978204231). Nobody has yet looked at a Mockerman in a game window, so its looks are unverified. The front view on this page is a flat picture put together from the texture, not a screenshot from the game.</div>
  </div>
 </div></section>
 
@@ -325,6 +363,7 @@ ul.plain{{padding-left:1.2em;margin:0;display:grid;gap:8px}}
   <figure><img src="{uri('mockerman_texture.png')}" width="1024" height="512" alt="The Mockerman's texture sheet: blue patches for the head, body and limbs, with two pale cyan eyes on the face"><figcaption>The Mockerman's texture, 64 by 32 pixels, laid out for the Enderman's body shape. The eyes are a separate glowing layer, shown here on top.</figcaption></figure>
   <figure><img src="{uri('mocker_pearl.png')}" width="256" height="256" alt="A round blue pearl with a white highlight"><figcaption>Mocker pearl, 16 by 16</figcaption></figure>
   <figure><img src="{uri('mockerman_spawn_egg.png')}" width="256" height="256" alt="A blue egg with pale cyan spots"><figcaption>Mockerman spawn egg, 16 by 16</figcaption></figure>
+  <figure><img src="{uri('eye_of_mocker.png')}" width="256" height="256" alt="A round blue eye with a pale cyan iris and a dark slit pupil"><figcaption>Eye of mocker, 16 by 16</figcaption></figure>
  </div>
 </div></section>
 
@@ -335,8 +374,8 @@ ul.plain{{padding-left:1.2em;margin:0;display:grid;gap:8px}}
 </div></section>
 
 <section class="band deep" id="questions"><div class="in">
- <h2>30 questions are open</h2>
- <p style="max-width:44em">Each default is what is built or planned until an answer says otherwise. Three have no default.</p>
+ <h2>31 questions: 3 answered, 28 open</h2>
+ <p style="max-width:44em">Each default is what is built or planned until an answer says otherwise. Three have no default. Answered questions are marked in green with the message that settled them.</p>
  <div class="qs">{q_html}</div>
 </div></section>
 </body></html>

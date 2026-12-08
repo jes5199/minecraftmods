@@ -30,6 +30,10 @@ The portal diagram from tg 21749, exactly as typed:
 ```
 | tg 21770 | "you craft an eye of mocker the same way you craft an eye of ender but with a mocker pearl not an ender pearl" |
 | tg 21771 | "and the portal stands up like a normal portal" |
+| tg 21774 | "the mock portal is too small, it should be 5x6" |
+| tg 21775 | "the rule for the mock portal is that the whole bottom row is allowed to be obsidian except the leftmost. the right wall can be all obsidian except the second from the bottom" |
+| tg 21777 | "correction. now it's too big by one in each direction" |
+| tg 21779 | "yes" (to the Mock portal grid below, sent to him as 4 wide, 5 tall, opening 2 by 3) |
 
 The End portal diagram from tg 21761, exactly as typed:
 
@@ -53,28 +57,35 @@ o   o
 - **An eye of mocker** is its own item, crafted from a Mocker pearl and blaze powder in any arrangement, as an eye of ender is from an ender pearl (21770).
 - **The portal stands upright**, "like a normal portal" (21771). This came straight after the End portal rules, so it is read as being about the new End portal: the ring of eyes stands up like a Nether portal. The portal to the Mock was already upright in the reading above.
 
-## The portal frame: best reading
+## The portal frame: confirmed by jes
 
-The diagram's rows are not all the same width, so this is a reading, not yet a rule. jes has been
-asked to confirm it. Nothing checks for a portal until he does.
+The size took three steps. The first reading took the diagram at its own size, 3 wide and 4 tall.
+jes said that was too small: "it should be 5x6" (21774). Drawn at 5 wide and 6 tall, he said "now
+it's too big by one in each direction" (21777). So the frame is 4 wide and 5 tall, the size of a
+Nether portal. The diagram shows the pattern, not the size.
+
+jes gave the pattern in words (21775): the bottom row may be obsidian except its leftmost block,
+and the right wall may be obsidian except the block second from the bottom. The grid below
+follows that rule at the corrected size, and jes said "yes" to it (21779). His yes covers the
+grid only. The portal is still not built: it waits on what the Sift is and on what lights it.
 
 `C` must be crying obsidian. `o` may be obsidian or crying obsidian. `·` is the opening.
 
 ```
-C C o
-C · o
-C · C
-C o o
+C C C o
+C · · o
+C · · o
+C · · C
+C o o o
 ```
 
-That is a frame 3 wide and 4 tall around an opening 1 wide and 2 tall: 6 blocks that must be
-crying obsidian and 4 that may be either.
+That is a frame 4 wide and 5 tall around an opening 2 wide and 3 tall: 8 blocks that must be
+crying obsidian and 6 that may be either. As in the diagram, the whole left side and the top are
+crying obsidian except the top right corner, and the right side has one crying block, second from
+the bottom.
 
-What is uncertain:
-
-- The last row was typed as `0…`. The reading takes the `…` as two dots, giving a row of 3 like
-  the others. If it stands for three dots, the bottom row is 4 wide and sticks out to one side.
-- The spaces are read as the opening you walk through, not as "any block".
+Settled by his yes: the frame is 4 wide and 5 tall, the top right corner may be obsidian, and the
+spaces are the opening you walk through.
 
 ## The new End portal: best reading
 
@@ -147,7 +158,7 @@ Each has the default that is built or planned until jes says otherwise.
 
 ### The portal
 
-14. Is the frame reading above right? **Default: 3 wide, 4 tall, opening 1 wide and 2 tall.**
+14. Is the frame reading above right? **Answered by jes (21779): yes, to the grid above, 4 wide and 5 tall.**
 15. Can the frame be mirrored, so the same shape facing the other way works? **Default: yes, and it can face any of the four directions, standing upright.**
 16. What lights the portal? **Default: a Mocker pearl used on the frame.**
 17. Does a frame built outside the Sift do nothing at all? **Default: nothing happens.**
