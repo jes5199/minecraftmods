@@ -430,7 +430,7 @@ Each has the default that is built or planned until jes says otherwise.
 
 ### Lighting the portal to the Mock
 
-44. Should flint and steel light the portal to the Mock? (jes asked, 21852: in creative mode, should we be able to make a portal and activate it with a flint and steel.) **Answered by jes (21855): "yes we should allow flint and steel as well". Flint and steel lights a correct frame, in any game mode, as well as a Mocker pearl. It wears by one use and sets no fire. The same frame rules apply. A Nether portal's frame still makes a Nether portal. Assumed: that it works outside creative mode too.**
+44. Should flint and steel light the portal to the Mock? (jes asked, 21852: in creative mode, should we be able to make a portal and activate it with a flint and steel.) **Answered by jes (21855): "yes we should allow flint and steel as well". Flint and steel lights a correct frame, in any game mode, as well as a Mocker pearl. It wears by one use and sets no fire. The same frame rules apply. A Nether portal's frame still makes a Nether portal. Assumed: that it works outside creative mode too. Built and tested in the game (CI run 47995456938: 39 unit tests, 20 in-game tests): a correct frame lights and no fire is set, a frame with one wrong block only gets a fire, and a Nether portal's frame still makes a Nether portal. With the change switched off on purpose the test failed (run 47995649061). Not seen in a game window.**
 
 ## Not checked by a person
 
