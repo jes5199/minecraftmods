@@ -44,9 +44,10 @@ RULES = [
  ("21838", "the eye of mocker is displayed with a weird aspect ratio in the artifact"),
  ("21852", "in creative mode should we be able to make a portal and activate it with a flint and steel"),
  ("21855", "yes we should allow flint and steel as well"),
+ ("21860", "minecraft: we should add mockerite versions of netherite weapons"),
 ]
 # A line under a message, where it needs one.
-RULE_NOTES = {"21852": "A question from jes. boss-clod answered that a Mocker pearl lights it as built, and asked whether flint and steel should too.", "21838": "About this page, not the mod. Fixed: every picture now keeps its own shape, with square pixels."}
+RULE_NOTES = {"21860": "Not built. Four questions are with jes first: 45 to 48.", "21852": "A question from jes. boss-clod answered that a Mocker pearl lights it as built, and asked whether flint and steel should too.", "21838": "About this page, not the mod. Fixed: every picture now keeps its own shape, with square pixels."}
 MEANS = [
  ("The Mock", "is the mod's name and also a dimension, \"mostly purple\".", "21742, 21745"),
  ("Mockermen", "are like Endermen, but blue. They never teleport. They move twice as fast as an Enderman.", "21742"),
@@ -172,12 +173,18 @@ QUESTIONS = [
  ("Lighting the portal to the Mock", [
   ('Should flint and steel light the portal to the Mock? (jes asked, 21852: in creative mode, should we be able to make a portal and activate it with a flint and steel.)', ("21855", '"yes we should allow flint and steel as well". Flint and steel lights a correct frame, in any game mode, as well as a Mocker pearl. It wears by one use and sets no fire. The same frame rules apply. A Nether portal\'s frame still makes a Nether portal. Assumed: that it works outside creative mode too. Built and tested in the game (CI run 47995456938: 39 unit tests, 20 in-game tests): a correct frame lights and no fire is set, a frame with one wrong block only gets a fire, and a Nether portal\'s frame still makes a Nether portal. With the change switched off on purpose the test failed (run 47995649061). Not seen in a game window.')),
  ]),
+ ("Mockerite", [
+  ('Where does mockerite come from?', 'Proposed, put to jes: Mockerite ingots are made the way netherite ingots are, from a new ore found only in the Mock.'),
+  ('How are mockerite weapons made?', 'Proposed, put to jes: On a smithing table, by upgrading a netherite weapon with a mockerite ingot, as diamond is upgraded to netherite.'),
+  ('How good are they?', 'Proposed, put to jes: One step better than netherite: 1 more damage and more uses before breaking.'),
+  ('Weapons only, or tools and armour too?', 'Proposed, put to jes: The sword and the axe only, for now.'),
+ ]),
 ]
 NO_DEFAULT = {13: "No default. If it is in the unmodded game, the game decides.", 21: "No default. Built so far: nothing else. No water, plants or structures."}
 PALETTE = [("#1c0f2e","Night ground"),("#2e1a4a","Deep shadow"),("#4a2a78","Mock stone"),("#6b3fa0","Mid purple"),
            ("#8e5cc9","Bright growth"),("#b48be6","Lilac haze"),("#dcc6f7","Mist")]
-assert sum(len(q) for _, q in QUESTIONS) == 44
-assert len(RULES) == 29
+assert sum(len(q) for _, q in QUESTIONS) == 48
+assert len(RULES) == 30
 
 # The portal frame reading: C must be crying obsidian, o may be either, . is the opening.
 GRID = ["CCCo", "C..o", "C..o", "C..C", "Cooo"]
@@ -384,7 +391,7 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
 <nav aria-label="Sections"><a href="#rules">Rules</a><a href="#sift">The Sift</a><a href="#portal">Mock portal</a><a href="#endportal">End portal</a><a href="#route">Route</a><a href="#built">What is built</a><a href="#slice2">Slice 2</a><a href="#slice3">The dragon</a><a href="#slabs">Slabs</a><a href="#slice4">Slice 4</a><a href="#pictures">Pictures</a><a href="#palette">Palette</a><a href="#questions">Open questions</a></nav>
 
 <section class="band deep" id="rules"><div class="in">
- <h2>Twenty-nine messages from jes</h2>
+ <h2>Thirty messages from jes</h2>
  <ol class="rules">{rules_html}</ol>
 </div></section>
 
@@ -564,7 +571,7 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
 </div></section>
 
 <section class="band deep" id="questions"><div class="in">
- <h2>44 questions: 10 answered, 2 withdrawn, 32 open</h2>
+ <h2>48 questions: 10 answered, 2 withdrawn, 36 open</h2>
  <p style="max-width:44em">Each default is what is built or planned until an answer says otherwise. Two have no default. Questions marked in yellow are assumptions that something is already built on, or will be: what lights the portal (16), the dragon (22 to 25), the finished End portal (29 and 31), the slabs (38 to 41) and worlds from before version 0.2.0 (43). Answered questions are marked in green with the message that settled them: 12, 14, 17, 26, 27, 28, 33, 34 and 36. Questions 35 and 37 are withdrawn. Question 43 is new, and is the one that most needs jes: it decides whether old worlds can still reach the End.</p>
  <div class="qs">{q_html}</div>
 </div></section>

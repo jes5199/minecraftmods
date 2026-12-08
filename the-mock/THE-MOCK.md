@@ -48,6 +48,7 @@ The portal diagram from tg 21749, exactly as typed:
 | tg 21838 | "the eye of mocker is displayed with a weird aspect ratio in the artifact" (about the page, not the mod; fixed, see below) |
 | tg 21852 | "in creative mode should we be able to make a portal and activate it with a flint and steel" (a question from jes; boss-clod asked back whether flint and steel should light it in place of the pearl or as well) |
 | tg 21855 | "yes we should allow flint and steel as well" |
+| tg 21860 | "minecraft: we should add mockerite versions of netherite weapons" (not built; questions 45 to 48 are with jes first) |
 
 The End portal diagram from tg 21761, exactly as typed:
 
@@ -431,6 +432,15 @@ Each has the default that is built or planned until jes says otherwise.
 ### Lighting the portal to the Mock
 
 44. Should flint and steel light the portal to the Mock? (jes asked, 21852: in creative mode, should we be able to make a portal and activate it with a flint and steel.) **Answered by jes (21855): "yes we should allow flint and steel as well". Flint and steel lights a correct frame, in any game mode, as well as a Mocker pearl. It wears by one use and sets no fire. The same frame rules apply. A Nether portal's frame still makes a Nether portal. Assumed: that it works outside creative mode too. Built and tested in the game (CI run 47995456938: 39 unit tests, 20 in-game tests): a correct frame lights and no fire is set, a frame with one wrong block only gets a fire, and a Nether portal's frame still makes a Nether portal. With the change switched off on purpose the test failed (run 47995649061). Not seen in a game window.**
+
+### Mockerite
+
+jes (21860): "minecraft: we should add mockerite versions of netherite weapons". Nothing is built. These are asked first.
+
+45. Where does mockerite come from? **Default (proposed, put to jes, waiting): mockerite ingots are made the way netherite ingots are, from a new ore found only in the Mock.**
+46. How are mockerite weapons made? **Default (proposed, put to jes, waiting): on a smithing table, by upgrading a netherite weapon with a mockerite ingot, as diamond is upgraded to netherite.**
+47. How good are they? **Default (proposed, put to jes, waiting): one step better than netherite: 1 more damage and more uses before breaking.**
+48. Weapons only, or tools and armour too? **Default (proposed, put to jes, waiting): the sword and the axe only, for now.**
 
 ## Not checked by a person
 
