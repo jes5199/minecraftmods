@@ -37,6 +37,7 @@ The portal diagram from tg 21749, exactly as typed:
 | tg 21781 | ""the Sift" is a recent addition to unmodded minecraft" |
 | tg 21782 | "Mocker portal should only work in the Sift" |
 | tg 21787 | "since the Sift doesn't exist yet, we should be able to get to the Mock from the overworld" |
+| tg 21808 | "you place the eyes on other blocks on end portal frames" |
 
 The End portal diagram from tg 21761, exactly as typed:
 
@@ -60,6 +61,7 @@ o   o
 - **A new End portal** can be made in the Overworld: a ring 5 by 5 with eyes of ender along the sides and an **eye of mocker** at each corner (21761).
 - **An eye of mocker** is its own item, crafted from a Mocker pearl and blaze powder in any arrangement, as an eye of ender is from an ender pearl (21770).
 - **The portal stands upright**, "like a normal portal" (21771). This came straight after the End portal rules, so it is read as being about the new End portal: the ring of eyes stands up like a Nether portal. The portal to the Mock was already upright in the reading above.
+- **The eyes go into End portal frames** (21808). Our reading, not jes's words: the 16 blocks of the upright ring 5 by 5 are End portal frames. The 12 side frames take an Eye of Ender and the 4 corner frames take an eye of mocker, put in the way eyes go into frames in the unmodded game. Eyes are not blocks on their own.
 
 ## The portal frame: confirmed by jes
 
@@ -138,14 +140,16 @@ M e e e M
 
 That is 12 eyes of ender and 4 eyes of mocker. The game's own End portal is the same ring without
 the corners, lying flat. This one stands upright (21771), so the diagram is the view from the front.
-What is uncertain is in the open questions: mainly what an eye is when it is placed.
+The eyes go into End portal frames (21808): the ring is 16 frames, each holding an eye. That is our
+reading of the message. What is uncertain is in the open questions: how frames are got in survival,
+how a frame holds an eye of mocker, and how frames sit in a ring that stands up.
 
 ## Slices
 
 1. **The Mockerman** (built, see below): the mob, its spawn egg, and the Mocker pearl.
 2. **The portal and the Mock dimension** (built, see below): the portal works from the Overworld until the Sift exists. Natural spawning and looks are unverified.
-3. **The Mocker Dragon**: next.
-4. **The new End portal**: after the dragon. The eye of mocker is built. The portal itself waits on how eyes are placed.
+3. **The Mocker Dragon**: next, when jes says.
+4. **The new End portal**: after the dragon. The eye of mocker is built. Nothing of the portal itself is built. How eyes are placed is answered (21808), so it now waits only for jes to say go.
 
 ## Slice 1 as built
 
@@ -256,7 +260,7 @@ Each has the default that is built or planned until jes says otherwise.
 ### The new End portal
 
 26. Does it stand upright or lie flat? **Answered by jes (21771): upright, "like a normal portal". Assumed to be about this portal.**
-27. Are the eyes placed as blocks, or put into frame blocks? **Default: placed as blocks, each on top of or against the last, to build the ring standing up. Frame blocks can't be got in survival. Using an eye of ender on a block places it, and using it in the air still throws it.**
+27. Are the eyes placed as blocks, or put into frame blocks? **Answered by jes (21808): "you place the eyes on other blocks on end portal frames". Our reading, not jes's words: the 16 blocks of the upright ring 5 by 5 are End portal frames. The 12 side frames take an Eye of Ender and the 4 corner frames take an eye of mocker, put in the way eyes go into frames in the unmodded game. Eyes are not blocks on their own.**
 28. Is an eye of mocker the same thing as a Mocker pearl? **Answered by jes (21770): no. It is crafted like an eye of ender, with a Mocker pearl in place of the ender pearl.**
 29. What happens when the ring is complete? **Default: the middle 3 by 3 fills with End portal, and it takes you to the End as usual.**
 30. Does it only work in the Overworld? **Default: yes.**
@@ -265,6 +269,12 @@ Each has the default that is built or planned until jes says otherwise.
 ### Other ways to the Mock
 
 32. Should worlds also have a way to the Mock with no portal, like a command? **Default: no. For operators, `/execute in themock:the_mock run tp @s ~ ~ ~` already works.**
+
+### The End portal's frames
+
+33. End portal frames can't be got in survival. Should the mod add a recipe for them, or is the new End portal creative-only for now? **No default. Asked of jes, waiting for his answer.**
+34. A frame in the unmodded game can only hold an Eye of Ender. How does a frame hold an eye of mocker? **Assumed: using an eye of mocker on an empty frame turns it into a new block from the mod, a frame holding an eye of mocker. It looks the same, with a blue eye.**
+35. Frames in the unmodded game only lie flat. How do they sit in a ring that stands up? **Assumed: they are stacked with their eyes facing up, not turned to face the opening. Turning them would need the mod's own frame.**
 
 ## Not checked by a person
 

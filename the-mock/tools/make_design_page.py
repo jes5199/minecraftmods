@@ -33,6 +33,7 @@ RULES = [
  ("21781", '"the Sift" is a recent addition to unmodded minecraft'),
  ("21782", "Mocker portal should only work in the Sift"),
  ("21787", "since the Sift doesn't exist yet, we should be able to get to the Mock from the overworld"),
+ ("21808", "you place the eyes on other blocks on end portal frames"),
 ]
 MEANS = [
  ("The Mock", "is the mod's name and also a dimension, \"mostly purple\".", "21742, 21745"),
@@ -45,6 +46,7 @@ MEANS = [
  ("A new End portal", "can be made in the Overworld: a ring 5 by 5 with eyes of ender along the sides and an eye of mocker at each corner.", "21761"),
  ("An eye of mocker", "is its own item, crafted from a Mocker pearl and blaze powder in any arrangement, as an eye of ender is from an ender pearl.", "21770"),
  ("The portal stands upright,", "\"like a normal portal\". Read as being about the new End portal: the ring of eyes stands up like a Nether portal.", "21771"),
+ ("The eyes go into End portal frames.", "Our reading, not jes's words: the 16 blocks of the upright ring 5 by 5 are End portal frames. The 12 side frames take an Eye of Ender and the 4 corner frames take an eye of mocker, put in the way eyes go into frames in the unmodded game. Eyes are not blocks on their own.", "21808"),
 ]
 BUILT = [
  "Blue, on the Enderman's body shape. The texture is drawn by a script in the repo (tools/make_textures.py), not taken from the game's files.",
@@ -105,7 +107,7 @@ QUESTIONS = [
  ]),
  ("The new End portal", [
   ("Does it stand upright or lie flat?", ("21771", "Upright, \"like a normal portal\". Assumed to be about this portal.")),
-  ("Are the eyes placed as blocks, or put into frame blocks?", "Placed as blocks, each on top of or against the last, to build the ring standing up. Frame blocks can't be got in survival. Using an eye of ender on a block places it, and using it in the air still throws it."),
+  ("Are the eyes placed as blocks, or put into frame blocks?", ("21808", '"you place the eyes on other blocks on end portal frames". Our reading, not jes\'s words: the 16 blocks of the upright ring 5 by 5 are End portal frames. The 12 side frames take an Eye of Ender and the 4 corner frames take an eye of mocker, put in the way eyes go into frames in the unmodded game. Eyes are not blocks on their own.')),
   ("Is an eye of mocker the same thing as a Mocker pearl?", ("21770", "No. It is crafted like an eye of ender, with a Mocker pearl in place of the ender pearl.")),
   ("What happens when the ring is complete?", "The middle 3 by 3 fills with End portal, and it takes you to the End as usual."),
   ("Does it only work in the Overworld?", "Yes."),
@@ -114,11 +116,16 @@ QUESTIONS = [
  ("Other ways to the Mock", [
   ("Should worlds also have a way to the Mock with no portal, like a command?", "No. For operators, /execute in themock:the_mock run tp @s ~ ~ ~ already works."),
  ]),
+ ("The End portal's frames", [
+  ("End portal frames can't be got in survival. Should the mod add a recipe for them, or is the new End portal creative-only for now?", None),
+  ('A frame in the unmodded game can only hold an Eye of Ender. How does a frame hold an eye of mocker?', 'Assumed: using an eye of mocker on an empty frame turns it into a new block from the mod, a frame holding an eye of mocker. It looks the same, with a blue eye.'),
+  ('Frames in the unmodded game only lie flat. How do they sit in a ring that stands up?', "Assumed: they are stacked with their eyes facing up, not turned to face the opening. Turning them would need the mod's own frame."),
+ ]),
 ]
-NO_DEFAULT = {13: "No default. If it is in the unmodded game, the game decides.", 21: "No default. Built so far: nothing else. No water, plants or structures."}
+NO_DEFAULT = {13: "No default. If it is in the unmodded game, the game decides.", 21: "No default. Built so far: nothing else. No water, plants or structures.", 33: 'No default. Asked of jes, waiting for his answer.'}
 PALETTE = [("#1c0f2e","Night ground"),("#2e1a4a","Deep shadow"),("#4a2a78","Mock stone"),("#6b3fa0","Mid purple"),
            ("#8e5cc9","Bright growth"),("#b48be6","Lilac haze"),("#dcc6f7","Mist")]
-assert sum(len(q) for _, q in QUESTIONS) == 32
+assert sum(len(q) for _, q in QUESTIONS) == 35
 
 # The portal frame reading: C must be crying obsidian, o may be either, . is the opening.
 GRID = ["CCCo", "C..o", "C..o", "C..C", "Cooo"]
@@ -312,7 +319,7 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
 <nav aria-label="Sections"><a href="#rules">Rules</a><a href="#sift">The Sift</a><a href="#portal">Mock portal</a><a href="#endportal">End portal</a><a href="#route">Route</a><a href="#built">What is built</a><a href="#slice2">Slice 2</a><a href="#pictures">Pictures</a><a href="#palette">Palette</a><a href="#questions">Open questions</a></nav>
 
 <section class="band deep" id="rules"><div class="in">
- <h2>Eighteen messages set the rules</h2>
+ <h2>Nineteen messages set the rules</h2>
  <ol class="rules">{rules_html}</ol>
 </div></section>
 
@@ -381,14 +388,15 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
     <li><i class="ke"></i><span><b>e</b> is an eye of ender (the o in the message), 3 along each side</span></li>
     <li><i class="kmid"></i><span>The middle 3 by 3 (the spaces)</span></li>
    </ul>
+   <p>The eyes go into End portal frames (tg 21808): "you place the eyes on other blocks on end portal frames". Our reading, not jes's words: the 16 blocks of the upright ring 5 by 5 are End portal frames. The 12 side frames take an Eye of Ender and the 4 corner frames take an eye of mocker, put in the way eyes go into frames in the unmodded game. Eyes are not blocks on their own.</p>
    <p>This diagram is regular, so the shape is not in doubt. The game's own End portal is the same ring without the corners, lying on the ground. This one stands up like a Nether portal.</p>
    <h3>What is uncertain</h3>
    <ul class="plain">
-    <li>What an eye is when it is placed: a block of its own, or an eye put into a frame block.</li>
+    <li>How End portal frames are got in survival, how a frame holds an eye of mocker, and how frames sit in a ring that stands up (questions 33 to 35).</li>
     <li>What happens when the ring is complete, and whether it only works in the Overworld.</li>
     <li>Whether "the portal stands up" (tg 21771) was meant for this portal. It came straight after the End portal rules.</li>
    </ul>
-   <p style="margin-top:12px;color:var(--soft)">See questions 26 to 31. The eye of mocker and its recipe are built. The portal itself is not.</p>
+   <p style="margin-top:12px;color:var(--soft)">See questions 26 to 31 and 33 to 35. The eye of mocker and its recipe are built. Nothing of the portal itself is built.</p>
   </div>
  </div>
  <h3 style="margin-top:26px">The eye of mocker is crafted like an eye of ender</h3>
@@ -415,7 +423,7 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
   <div><h3>Chosen without being told</h3><ul class="plain">{li(CHOSEN)}</ul><p style="margin-top:12px;color:var(--soft)">Each of these is an open question below, and changes if the answer does.</p></div>
  </div>
  <div class="two" style="margin-top:22px">
-  <div><h3>Slices</h3><ol class="plain"><li><b>The Mockerman:</b> the mob, its spawn egg and the Mocker pearl.</li><li><b>The portal and the Mock dimension:</b> built. The portal works from the Overworld until the Sift exists. Natural spawning and looks are unverified.</li><li><b>The Mocker Dragon:</b> next.</li><li><b>The new End portal:</b> after the dragon. The eye of mocker is built. The portal itself waits on how eyes are placed.</li></ol></div>
+  <div><h3>Slices</h3><ol class="plain"><li><b>The Mockerman:</b> the mob, its spawn egg and the Mocker pearl.</li><li><b>The portal and the Mock dimension:</b> built. The portal works from the Overworld until the Sift exists. Natural spawning and looks are unverified.</li><li><b>The Mocker Dragon:</b> next, when jes says.</li><li><b>The new End portal:</b> after the dragon. The eye of mocker is built. Nothing of the portal itself is built. How eyes are placed is answered (tg 21808), so it now waits only for jes to say go.</li></ol></div>
   <div class="note" style="margin-top:0"><b>Slice 1: tested in CI, not checked by a person.</b> When slice 1 was finished, 7 unit tests and 7 game tests passed in CI (run 47978704235). The game tests run on a real server, each beside the game's own version of the same thing: speed, no teleporting, staying put in water, arrows, the pearl's 1 in 10, the spawn egg, and the eye of mocker's recipe. In one run 600 Mockermen dropped 65 pearls. Each game test has also been seen to fail when its rule is broken on purpose: the six Mockerman tests with every rule broken, and the recipe test with a wrong recipe (run 47978204231). Nobody has yet looked at a Mockerman in a game window, so its looks are unverified. The front view on this page is a flat picture put together from the texture, not a screenshot from the game.</div>
  </div>
 </div></section>
@@ -453,8 +461,8 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
 </div></section>
 
 <section class="band deep" id="questions"><div class="in">
- <h2>32 questions: 5 answered, 27 open</h2>
- <p style="max-width:44em">Each default is what is built or planned until an answer says otherwise. Two have no default. Question 16, what lights the portal, is an assumption that slice 2 is built on. Answered questions are marked in green with the message that settled them.</p>
+ <h2>35 questions: 6 answered, 29 open</h2>
+ <p style="max-width:44em">Each default is what is built or planned until an answer says otherwise. Three have no default. Question 16, what lights the portal, is an assumption that slice 2 is built on. Answered questions are marked in green with the message that settled them.</p>
  <div class="qs">{q_html}</div>
 </div></section>
 </body></html>
