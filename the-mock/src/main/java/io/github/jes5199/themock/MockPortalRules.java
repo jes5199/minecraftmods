@@ -33,4 +33,22 @@ public final class MockPortalRules {
         }
         return null;
     }
+
+    /**
+     * "we want it tile better so it looks like one big pattern" (jes, 22092). The lit surface is
+     * one picture this many blocks across and down, the size of the opening, and each portal
+     * block shows one piece of it.
+     */
+    public static final int PATTERN_ACROSS = 2;
+    public static final int PATTERN_DOWN = 3;
+
+    /** Which column of the pattern a block shows, from where it is along the portal. */
+    public static int patternColumn(int along) {
+        return Math.floorMod(along, PATTERN_ACROSS);
+    }
+
+    /** Which row of the pattern a block shows. Row 0 is the top, so a higher block has a lower row. */
+    public static int patternRow(int height) {
+        return Math.floorMod(-height, PATTERN_DOWN);
+    }
 }

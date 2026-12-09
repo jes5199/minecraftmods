@@ -1,10 +1,40 @@
 {
   "variants": {
-    "axis=x": {
-      "model": "themock:block/mock_portal_ns"
+    "axis=x,column=0,row=0": {
+      "model": "themock:block/mock_portal_ns_0_0"
     },
-    "axis=z": {
-      "model": "themock:block/mock_portal_ew"
+    "axis=x,column=0,row=1": {
+      "model": "themock:block/mock_portal_ns_0_1"
+    },
+    "axis=x,column=0,row=2": {
+      "model": "themock:block/mock_portal_ns_0_2"
+    },
+    "axis=x,column=1,row=0": {
+      "model": "themock:block/mock_portal_ns_1_0"
+    },
+    "axis=x,column=1,row=1": {
+      "model": "themock:block/mock_portal_ns_1_1"
+    },
+    "axis=x,column=1,row=2": {
+      "model": "themock:block/mock_portal_ns_1_2"
+    },
+    "axis=z,column=0,row=0": {
+      "model": "themock:block/mock_portal_ew_0_0"
+    },
+    "axis=z,column=0,row=1": {
+      "model": "themock:block/mock_portal_ew_0_1"
+    },
+    "axis=z,column=0,row=2": {
+      "model": "themock:block/mock_portal_ew_0_2"
+    },
+    "axis=z,column=1,row=0": {
+      "model": "themock:block/mock_portal_ew_1_0"
+    },
+    "axis=z,column=1,row=1": {
+      "model": "themock:block/mock_portal_ew_1_1"
+    },
+    "axis=z,column=1,row=2": {
+      "model": "themock:block/mock_portal_ew_1_2"
     }
   }
 }

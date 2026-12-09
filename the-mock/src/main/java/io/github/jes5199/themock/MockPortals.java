@@ -75,9 +75,9 @@ public final class MockPortals {
     }
 
     private static void fill(Level level, Frame frame) {
-        BlockState portal = TheMock.MOCK_PORTAL.get().defaultBlockState().setValue(MockPortalBlock.AXIS, frame.across().getAxis());
         for (int[] place : PortalFrame.openingCells()) {
-            level.setBlock(frame.at(place[0], place[1]), portal, QUIETLY);
+            BlockPos pos = frame.at(place[0], place[1]);
+            level.setBlock(pos, TheMock.MOCK_PORTAL.get().at(pos, frame.across().getAxis()), QUIETLY);
         }
     }
 

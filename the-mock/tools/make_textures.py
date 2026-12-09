@@ -25,7 +25,13 @@ PEARL = ASSETS / "item/mocker_pearl.png"
 EGG = ASSETS / "item/mockerman_spawn_egg.png"
 EYE_OF_MOCKER = ASSETS / "item/eye_of_mocker.png"
 MOCK_STONE = ASSETS / "block/mock_stone.png"
-MOCK_PORTAL = ASSETS / "block/mock_portal.png"
+
+
+def portal_piece_path(column, row):
+    return ASSETS / f"block/mock_portal_{column}_{row}.png"
+
+
+PORTAL_PIECES = [(column, row) for row in range(3) for column in range(2)]
 FRAME_TOP = ASSETS / "block/mocker_portal_frame_top.png"
 FRAME_SIDE = ASSETS / "block/mocker_portal_frame_side.png"
 FRAME_EYE = ASSETS / "block/mocker_portal_frame_eye.png"
@@ -220,22 +226,97 @@ def mock_stone():
     return image
 
 
-def mock_portal():
-    """The lit portal's surface: blue turning into purple around the middle, and see-through."""
+PORTAL_FRAMES = 32
+PORTAL_FRAME_TIME = 2
+# The pattern is one picture 2 blocks wide and 3 blocks tall: the size of the portal's opening.
+PORTAL_ACROSS, PORTAL_DOWN = 2, 3
+
+
+def portal_pixel(x, y, frame):
+    """
+    One pixel of the lit portal's surface at one moment. The whole pattern is 32 pixels wide and
+    48 tall, the size of the opening, so no block of the portal looks like the one beside it. It
+    is made only of waves that fit a whole number of times into that size and into the 32 frames,
+    so it carries on unbroken past every edge, and from the last frame back into the first. It
+    has no middle: wide bands of blue and purple drift across at a slant and bend as they go.
+    """
     import math
-    rng = random.Random(SEED + 2)
-    blue, purple = (60, 110, 235), (150, 70, 215)
-    image = Image.new("RGBA", (16, 16), CLEAR)
+    u = math.tau * x / (16 * PORTAL_ACROSS)
+    v = math.tau * y / (16 * PORTAL_DOWN)
+    t = math.tau * frame / PORTAL_FRAMES
+    first = math.sin(u + v - t + 1.5 * math.sin(v - u + t))
+    second = math.sin(u - 2 * v + t + 1.2 * math.sin(u + v + 2 * t))
+    third = math.sin(2 * u + v + 2 * t + 0.9 * math.sin(2 * v - u - t))
+    mix = min(1.0, max(0.0, 0.5 + 0.3 * first + 0.2 * second))
+    blue, purple, spark = (50, 100, 235), (150, 64, 215), (150, 235, 255)
+    colour = [b + (p - b) * mix for b, p in zip(blue, purple)]
+    glint = max(0.0, first * third) ** 3
+    colour = [c + (s - c) * 0.7 * glint for c, s in zip(colour, spark)]
+    alpha = 150 + 45 * mix + 30 * glint
+    return tuple(round(c) for c in colour) + (round(alpha),)
+
+
+def portal_whole_frame(frame):
+    """The whole pattern at one moment, 32 by 48."""
+    image = Image.new("RGBA", (16 * PORTAL_ACROSS, 16 * PORTAL_DOWN), CLEAR)
+    for y in range(image.height):
+        for x in range(image.width):
+            image.putpixel((x, y), portal_pixel(x, y, frame))
+    return image
+
+
+def mock_portal_piece(column, row):
+    """One block's piece of the pattern: 32 frames of 16 by 16, one under another."""
+    image = Image.new("RGBA", (16, 16 * PORTAL_FRAMES), CLEAR)
+    for frame in range(PORTAL_FRAMES):
+        image.paste(portal_whole_frame(frame).crop((16 * column, 16 * row, 16 * column + 16, 16 * row + 16)), (0, 16 * frame))
+    return image
+
+
+def tiled(tile, across, down):
+    sheet = Image.new("RGBA", (tile.width * across, tile.height * down), CLEAR)
+    for row in range(down):
+        for column in range(across):
+            sheet.paste(tile, (tile.width * column, tile.height * row))
+    return sheet
+
+
+def portal_area(frame, across, down):
+    """The surface as it shows on a wall of portal blocks this many across and down."""
+    return tiled(portal_whole_frame(frame), across // PORTAL_ACROSS + 1, down // PORTAL_DOWN + 1).crop((0, 0, 16 * across, 16 * down))
+
+
+def stand_in_block(colour, drips):
+    """A plain dark block to stand for obsidian in the previews. Not a picture from the game."""
+    rng = random.Random(SEED + 9 + len(drips))
+    block = Image.new("RGBA", (16, 16), colour + (255,))
     for y in range(16):
         for x in range(16):
-            dx, dy = x - 7.5, y - 7.5
-            turn = math.atan2(dy, dx) + math.hypot(dx, dy) * 0.55
-            mix = (math.sin(turn * 2) + 1) / 2
-            colour = tuple(round(b + (p - b) * mix) for b, p in zip(blue, purple))
-            colour = shade(colour, rng.uniform(0.9, 1.12))
-            alpha = round(150 + 50 * mix)
-            image.putpixel((x, y), colour + (alpha,))
-    return image
+            edge = 0.8 if x in (0, 15) or y in (0, 15) else 1.0
+            block.putpixel((x, y), shade(colour, edge * rng.uniform(0.85, 1.15)) + (255,))
+    for x, top, length in drips:
+        for y in range(top, top + length):
+            block.putpixel((x, y), (130, 60, 220, 255))
+    return block
+
+
+def whole_portal(frame, sky=(118, 160, 214)):
+    """The 4 by 5 frame from jes's drawing with the lit opening inside, over a plain sky."""
+    crying = stand_in_block((34, 14, 58), [(3, 2, 5), (8, 6, 6), (12, 1, 4), (6, 11, 3)])
+    plain = stand_in_block((20, 14, 32), [])
+    rows = ["CCCo", "C..o", "C..o", "C..C", "Cooo"]
+    scene = Image.new("RGBA", (16 * 6, 16 * 7), sky + (255,))
+    for r, row in enumerate(rows):
+        for c, cell in enumerate(row):
+            if cell != ".":
+                scene.paste(crying if cell == "C" else plain, (16 * (c + 1), 16 * (r + 1)))
+    scene.alpha_composite(portal_whole_frame(frame), (32, 32))
+    return scene
+
+
+def save_gif(pictures, path):
+    pictures[0].save(path, save_all=True, append_images=pictures[1:], loop=0,
+                     duration=50 * PORTAL_FRAME_TIME, disposal=1)
 
 
 # The Ender Dragon's boxes, which the Mocker Dragon shares: name -> (u, v, width, height, depth)
@@ -375,12 +456,16 @@ def front_view(skin, glow):
 
 def main(arguments):
     textures = {MOCKERMAN: mockerman(), EYES: eyes(), PEARL: pearl(), EGG: egg(), EYE_OF_MOCKER: eye_of_mocker(),
-                MOCK_STONE: mock_stone(), MOCK_PORTAL: mock_portal(),
+                MOCK_STONE: mock_stone(),
                 FRAME_TOP: frame_top(), FRAME_SIDE: frame_side(), FRAME_EYE: frame_eye(),
                 DRAGON: mocker_dragon(), DRAGON_EYES: mocker_dragon_eyes()}
+    for column, row in PORTAL_PIECES:
+        textures[portal_piece_path(column, row)] = mock_portal_piece(column, row)
     for path, image in textures.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         image.save(path, optimize=False)
+        if path.name.startswith("mock_portal_"):
+            Path(str(path) + ".mcmeta").write_text('{\n  "animation": {\n    "frametime": %d,\n    "interpolate": true\n  }\n}\n' % PORTAL_FRAME_TIME)
         print(f"Wrote {path.relative_to(ASSETS.parents[4])} ({image.width}x{image.height})")
 
     if "--preview" in arguments:
@@ -393,7 +478,9 @@ def main(arguments):
             "mockerman_spawn_egg.png": enlarge(textures[EGG], 16),
             "eye_of_mocker.png": enlarge(textures[EYE_OF_MOCKER], 16),
             "mock_stone.png": enlarge(textures[MOCK_STONE], 16),
-            "mock_portal.png": enlarge(textures[MOCK_PORTAL], 16),
+            "mock_portal.png": enlarge(portal_whole_frame(0), 8),
+            "mock_portal_whole.png": enlarge(whole_portal(0), 8),
+            "mock_portal_tiled_4x5.png": enlarge(Image.alpha_composite(Image.new("RGBA", (64, 80), (16, 10, 28, 255)), portal_area(0, 4, 5)), 8),
             "mocker_portal_frame_top.png": enlarge(Image.alpha_composite(textures[FRAME_TOP], textures[FRAME_EYE]), 16),
             "mocker_portal_frame_side.png": enlarge(textures[FRAME_SIDE], 16),
             "mocker_dragon_texture.png": enlarge(Image.alpha_composite(textures[DRAGON], textures[DRAGON_EYES]), 3),
@@ -401,6 +488,14 @@ def main(arguments):
         for name, image in previews.items():
             image.save(folder / name)
             print(f"Wrote {folder / name} ({image.width}x{image.height})")
+        dark = Image.new("RGBA", (64, 80), (16, 10, 28, 255))
+        films = {
+            "mock_portal_tiled_4x5.gif": [enlarge(Image.alpha_composite(dark, portal_area(f, 4, 5)), 6).convert("RGB") for f in range(PORTAL_FRAMES)],
+            "mock_portal_whole.gif": [enlarge(whole_portal(f), 6).convert("RGB") for f in range(PORTAL_FRAMES)],
+        }
+        for name, pictures in films.items():
+            save_gif(pictures, folder / name)
+            print(f"Wrote {folder / name} ({pictures[0].width}x{pictures[0].height}, {len(pictures)} frames)")
 
 
 if __name__ == "__main__":

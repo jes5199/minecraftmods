@@ -12,7 +12,7 @@ from pathlib import Path
 
 art, out = Path(sys.argv[1]), Path(sys.argv[2])
 e = html.escape
-def uri(name): return "data:image/png;base64," + base64.b64encode((art / name).read_bytes()).decode()
+def uri(name): return "data:image/" + name.rsplit(".", 1)[1] + ";base64," + base64.b64encode((art / name).read_bytes()).decode()
 
 RULES = [
  ("21742", 'minecraft mods: we want to start a new mod called "The Mock". things we know: Mockermen are like Endermen, but they\'re blue, they don\'t teleport, and move twice as fast as an Enderman.'),
@@ -45,9 +45,10 @@ RULES = [
  ("21852", "in creative mode should we be able to make a portal and activate it with a flint and steel"),
  ("21855", "yes we should allow flint and steel as well"),
  ("21860", "minecraft: we should add mockerite versions of netherite weapons"),
+ ("22092", "okay. we want to make an animated version and we want it tile better so it looks like one big pattern"),
 ]
 # A line under a message, where it needs one.
-RULE_NOTES = {"21860": "Not built. Four questions are with jes first: 45 to 48.", "21852": "A question from jes. boss-clod answered that a Mocker pearl lights it as built, and asked whether flint and steel should too.", "21838": "About this page, not the mod. Fixed: every picture now keeps its own shape, with square pixels."}
+RULE_NOTES = {"22092": "About the lit portal's surface. Built: the lit surface is now one picture 2 blocks wide and 3 tall, the size of the opening, and each of the six portal blocks shows its own piece of it. It moves: 32 frames, 2 game ticks each, 3.2 seconds for one round, blended between frames, in the same blues and purples. It has no middle and no seams, and the last frame runs into the first. A block's piece comes from where it stands in the world, so two portals side by side would also fit together. Tests check that there are no seams, that the film loops, and that a lit portal's six blocks show six different pieces. A portal lit with an older version shows the same piece on every block until it is lit again. Seen only as pictures drawn by the same script, not in a game window.", "21860": "Not built. Four questions are with jes first: 45 to 48.", "21852": "A question from jes. boss-clod answered that a Mocker pearl lights it as built, and asked whether flint and steel should too.", "21838": "About this page, not the mod. Fixed: every picture now keeps its own shape, with square pixels."}
 MEANS = [
  ("The Mock", "is the mod's name and also a dimension, \"mostly purple\".", "21742, 21745"),
  ("Mockermen", "are like Endermen, but blue. They never teleport. They move twice as fast as an Enderman.", "21742"),
@@ -184,7 +185,7 @@ NO_DEFAULT = {13: "No default. If it is in the unmodded game, the game decides."
 PALETTE = [("#1c0f2e","Night ground"),("#2e1a4a","Deep shadow"),("#4a2a78","Mock stone"),("#6b3fa0","Mid purple"),
            ("#8e5cc9","Bright growth"),("#b48be6","Lilac haze"),("#dcc6f7","Mist")]
 assert sum(len(q) for _, q in QUESTIONS) == 48
-assert len(RULES) == 30
+assert len(RULES) == 31
 
 # The portal frame reading: C must be crying obsidian, o may be either, . is the opening.
 GRID = ["CCCo", "C..o", "C..o", "C..C", "Cooo"]
@@ -391,7 +392,7 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
 <nav aria-label="Sections"><a href="#rules">Rules</a><a href="#sift">The Sift</a><a href="#portal">Mock portal</a><a href="#endportal">End portal</a><a href="#route">Route</a><a href="#built">What is built</a><a href="#slice2">Slice 2</a><a href="#slice3">The dragon</a><a href="#slabs">Slabs</a><a href="#slice4">Slice 4</a><a href="#pictures">Pictures</a><a href="#palette">Palette</a><a href="#questions">Open questions</a></nav>
 
 <section class="band deep" id="rules"><div class="in">
- <h2>Thirty messages from jes</h2>
+ <h2>Thirty-one messages from jes</h2>
  <ol class="rules">{rules_html}</ol>
 </div></section>
 
@@ -557,7 +558,8 @@ img.tile{{border:2px solid #8fe8ff;padding:4px}}
   <figure><img src="{uri('mockerman_spawn_egg.png')}" width="256" height="256" alt="A blue egg with pale cyan spots"><figcaption>Mockerman spawn egg, 16 by 16</figcaption></figure>
   <figure><img src="{uri('eye_of_mocker.png')}" width="256" height="256" alt="A round blue eye with a pale cyan iris and a dark slit pupil"><figcaption>Eye of mocker, 16 by 16</figcaption></figure>
   <figure><img src="{uri('mock_stone.png')}" width="256" height="256" alt="A square of purple stone with darker cracks and a few pale flecks"><figcaption>Mock Stone, the Mock's ground, 16 by 16. Built in slice 2. Not yet seen in a game window.</figcaption></figure>
-  <figure><img src="{uri('mock_portal.png')}" width="256" height="256" alt="A square swirl of blue turning into purple"><figcaption>The lit portal's surface, 16 by 16 and see-through. Built in slice 2. Not yet seen in a game window.</figcaption></figure>
+  <figure><img src="{uri('mock_portal_whole_small.gif')}" width="288" height="336" alt="A standing frame of dark blocks, some with purple drips, around an opening filled with slow drifting bands of blue and purple with pale cyan glints"><figcaption>The lit portal, moving, as the script draws it: one pattern across the whole opening. The frame blocks here are plain stand-ins, not the game's obsidian. Not yet seen in a game window.</figcaption></figure>
+  <figure><img src="{uri('mock_portal.png')}" width="256" height="384" alt="A tall rectangle of soft blue and purple bands running at a slant, with a few pale cyan glints"><figcaption>The lit portal's surface at one moment, 32 by 48 and see-through: one picture for the whole opening, cut into six pieces of 16 by 16. Not yet seen in a game window.</figcaption></figure>
   <figure><img src="{uri('mocker_portal_frame_top.png')}" width="256" height="256" alt="A purple square with a darker purple border. In it are a blue square eye with a pale cyan ring and a dark middle, and a blue and cyan bar at the top edge"><figcaption>Mocker Portal Frame from above, 16 by 16, shown with the eye picture laid on top, as when an eye of mocker is in it. Built in slice 4. Not yet seen in a game window.</figcaption></figure>
   <figure><img src="{uri('mocker_portal_frame_side.png')}" width="256" height="256" alt="A square of purple stone with a paler purple band near the top and darker streaks running down from it"><figcaption>Mocker Portal Frame, side, 16 by 16. Built in slice 4. Not yet seen in a game window.</figcaption></figure>
   <figure class="sheet"><img src="{uri('mocker_dragon_texture.png')}" width="768" height="768" alt="The Mocker Dragon's skin sheet: patches of scaly blue hide, two large purple squares for the wings, purple feet and jaw, small pale spines, and two rows of pale glowing eye pixels on the head"><figcaption>The Mocker Dragon's skin, 256 by 256 pixels, laid out for the Ender Dragon's body shape. This is the flat sheet the game wraps around the model, not how the dragon looks in the game. The eyes are a separate glowing layer, shown here on top. Built in slice 3. Not yet seen in a game window.</figcaption></figure>

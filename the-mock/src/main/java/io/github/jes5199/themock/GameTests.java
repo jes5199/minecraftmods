@@ -199,6 +199,28 @@ public final class GameTests {
         return frame(helper.getLevel(), helper.absolutePos(corner), across, allCrying);
     }
 
+    /**
+     * "it looks like one big pattern" (jes, 22092): what is wrong with the pieces of the pattern a
+     * lit portal's six blocks show, or null if each shows its own piece and neighbours fit.
+     */
+    private static String wrongWithThePattern(Level level, MockPortals.Frame frame) {
+        java.util.Set<String> pieces = new java.util.HashSet<>();
+        for (int[] place : PortalFrame.openingCells()) {
+            BlockPos pos = frame.at(place[0], place[1]);
+            BlockState state = level.getBlockState(pos);
+            if (!state.is(TheMock.MOCK_PORTAL.get())) {
+                return "no portal block at " + pos.toShortString();
+            }
+            int row = state.getValue(MockPortalBlock.ROW);
+            pieces.add(state.getValue(MockPortalBlock.COLUMN) + "," + row);
+            BlockState under = level.getBlockState(pos.below());
+            if (under.is(TheMock.MOCK_PORTAL.get()) && under.getValue(MockPortalBlock.ROW) != (row + 1) % 3) {
+                return "the block under " + pos.toShortString() + " shows row " + under.getValue(MockPortalBlock.ROW) + " under row " + row;
+            }
+        }
+        return pieces.size() == 6 ? null : "the six blocks show only " + pieces.size() + " different pieces: " + pieces;
+    }
+
     private static int portalBlocks(Level level, MockPortals.Frame frame) {
         int found = 0;
         for (int[] place : PortalFrame.openingCells()) {
@@ -239,11 +261,13 @@ public final class GameTests {
         helper.assertTrue(portalBlocks(level, plain) == 0, "A frame was lit before anyone used a pearl on it");
         helper.assertTrue(usePearlOn(helper, plain.at(0, 0)) == 0, "Lighting a frame didn't use up the pearl");
         helper.assertTrue(portalBlocks(level, plain) == 6, "A correct frame has " + portalBlocks(level, plain) + " portal blocks, not 6");
+        helper.assertTrue(wrongWithThePattern(level, plain) == null, "The lit portal isn't one big pattern: " + wrongWithThePattern(level, plain));
         helper.assertTrue(level.getBlockState(plain.at(1, 1)).getValue(MockPortalBlock.AXIS) == Direction.Axis.X, "A portal running east to west doesn't know it");
 
         // Used on a block at the far side of the frame this time.
         helper.assertTrue(usePearlOn(helper, crying.at(3, 4)) == 0, "Lighting a frame of all crying obsidian didn't use up the pearl");
         helper.assertTrue(portalBlocks(level, crying) == 6, "A frame of all crying obsidian, facing the other way, has " + portalBlocks(level, crying) + " portal blocks");
+        helper.assertTrue(wrongWithThePattern(level, crying) == null, "The lit portal facing the other way isn't one big pattern: " + wrongWithThePattern(level, crying));
 
         helper.assertTrue(usePearlOn(helper, turned.at(2, 0)) == 0, "Lighting a frame turned a quarter turn didn't use up the pearl");
         helper.assertTrue(portalBlocks(level, turned) == 6, "A frame turned a quarter turn has " + portalBlocks(level, turned) + " portal blocks");

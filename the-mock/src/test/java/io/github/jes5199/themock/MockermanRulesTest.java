@@ -114,13 +114,13 @@ class MockermanRulesTest {
         assertTrue(text("/assets/themock/blockstates/mock_stone.json").contains("\"themock:block/mock_stone\""), "Mock Stone has no block model");
         assertTrue(text("/assets/themock/models/block/mock_stone.json").contains("\"themock:block/mock_stone\""), "Mock Stone's model has no picture");
         String portal = text("/assets/themock/blockstates/mock_portal.json");
-        assertTrue(portal.contains("\"axis=x\"") && portal.contains("\"axis=z\""), "The portal needs a look for each way it can face");
-        for (String model : new String[] {"mock_portal_ns", "mock_portal_ew"}) {
+        assertTrue(portal.contains("\"axis=x,") && portal.contains("\"axis=z,"), "The portal needs a look for each way it can face");
+        for (String model : new String[] {"mock_portal_ns_0_0", "mock_portal_ew_1_2"}) {
             assertTrue(portal.contains("\"themock:block/" + model + "\""), "The portal doesn't use " + model);
             assertTrue(text("/assets/themock/models/block/" + model + ".json").contains("themock:block/mock_portal"), model + " has no picture");
         }
         BufferedImage stone = image("/assets/themock/textures/block/mock_stone.png");
-        BufferedImage swirl = image("/assets/themock/textures/block/mock_portal.png");
+        BufferedImage swirl = image("/assets/themock/textures/block/mock_portal_0_0.png");
         for (int y = 0; y < 16; y++) {
             for (int x = 0; x < 16; x++) {
                 int rock = stone.getRGB(x, y);

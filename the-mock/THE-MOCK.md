@@ -49,6 +49,7 @@ The portal diagram from tg 21749, exactly as typed:
 | tg 21852 | "in creative mode should we be able to make a portal and activate it with a flint and steel" (a question from jes; boss-clod asked back whether flint and steel should light it in place of the pearl or as well) |
 | tg 21855 | "yes we should allow flint and steel as well" |
 | tg 21860 | "minecraft: we should add mockerite versions of netherite weapons" (not built; questions 45 to 48 are with jes first) |
+| tg 22092 | "okay. we want to make an animated version and we want it tile better so it looks like one big pattern" (about the lit portal's surface; built, see "The portal's surface") |
 
 The End portal diagram from tg 21761, exactly as typed:
 
@@ -281,6 +282,14 @@ NOT verified:
 - No real fight has been played. The test stands the dragon still for its death, where a real one flies to the middle first.
 - Its flying over floating islands has never been watched. It steers by the height of the land.
 - Where the fight has got to is saved with the world, but saving and loading again has not been tested.
+
+## The portal's surface: moving, and one big pattern
+
+jes (22092): "okay. we want to make an animated version and we want it tile better so it looks like one big pattern".
+
+Built: the lit surface is now one picture 2 blocks wide and 3 tall, the size of the opening, and each of the six portal blocks shows its own piece of it. It moves: 32 frames, 2 game ticks each, 3.2 seconds for one round, blended between frames, in the same blues and purples. It has no middle and no seams, and the last frame runs into the first. A block's piece comes from where it stands in the world, so two portals side by side would also fit together. Tests check that there are no seams, that the film loops, and that a lit portal's six blocks show six different pieces. A portal lit with an older version shows the same piece on every block until it is lit again. Seen only as pictures drawn by the same script, not in a game window.
+
+How it is done: the block has two more settings, column (0 or 1) and row (0 to 2), that change nothing but the look. There are six pictures, `mock_portal_<column>_<row>.png`, each 16 by 512 with a `.mcmeta` file beside it, all drawn by `tools/make_textures.py`. Chosen without jes: the speed, the size of the pattern (the opening's own size), and the look of the bands and glints.
 
 ## Obsidian slabs: built
 

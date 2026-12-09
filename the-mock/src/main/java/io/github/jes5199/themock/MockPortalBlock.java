@@ -22,6 +22,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -34,6 +35,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 public class MockPortalBlock extends Block implements Portal {
     public static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.HORIZONTAL_AXIS;
+    /** Which piece of the surface's one big pattern this block shows. It changes nothing but the look. */
+    public static final IntegerProperty COLUMN = IntegerProperty.create("column", 0, MockPortalRules.PATTERN_ACROSS - 1);
+    public static final IntegerProperty ROW = IntegerProperty.create("row", 0, MockPortalRules.PATTERN_DOWN - 1);
     private static final VoxelShape ALONG_X = Block.box(0.0, 0.0, 6.0, 16.0, 16.0, 10.0);
     private static final VoxelShape ALONG_Z = Block.box(6.0, 0.0, 0.0, 10.0, 16.0, 16.0);
     /** How long a player must stand in the portal, in ticks. Four seconds, as in a Nether portal. */
@@ -41,12 +45,22 @@ public class MockPortalBlock extends Block implements Portal {
 
     public MockPortalBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(AXIS, Direction.Axis.X));
+        registerDefaultState(stateDefinition.any().setValue(AXIS, Direction.Axis.X).setValue(COLUMN, 0).setValue(ROW, 0));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(AXIS);
+        builder.add(AXIS, COLUMN, ROW);
+    }
+
+    /**
+     * The portal block for this place. Its piece of the pattern comes from where it is in the
+     * world, so that neighbours always show neighbouring pieces, whatever frame they are in.
+     */
+    public BlockState at(BlockPos pos, Direction.Axis axis) {
+        int along = axis == Direction.Axis.X ? pos.getX() : pos.getZ();
+        return defaultBlockState().setValue(AXIS, axis)
+                .setValue(COLUMN, MockPortalRules.patternColumn(along)).setValue(ROW, MockPortalRules.patternRow(pos.getY()));
     }
 
     @Override
