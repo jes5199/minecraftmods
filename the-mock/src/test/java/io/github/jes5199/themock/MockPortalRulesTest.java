@@ -68,6 +68,44 @@ class MockPortalRulesTest {
         }
     }
 
+    // "also we want horizontal portals to work!" (jes, 22096).
+
+    @Test
+    void aFlatPortalShowsTheSameBigPattern() throws IOException {
+        for (int place = -7; place <= 7; place++) {
+            int row = MockPortalRules.patternRowFlat(place);
+            assertTrue(row >= 0 && row < 3, "No such row: " + row + " at " + place);
+            assertEquals((row + 1) % 3, MockPortalRules.patternRowFlat(place + 1), "The block after " + place + " doesn't show the next row");
+        }
+        String states = text("/assets/themock/blockstates/mock_portal.json").replaceAll("\\s", "");
+        for (int column = 0; column < 2; column++) {
+            for (int row = 0; row < 3; row++) {
+                String piece = column + "_" + row;
+                for (String[] way : new String[][] {{"false", "flat", "mock_portal_"}, {"true", "turned", "mock_portal_turned_"}}) {
+                    String model = "mock_portal_" + way[1] + "_" + piece;
+                    assertTrue(states.contains("\"axis=y,column=" + column + ",row=" + row + ",turned=" + way[0] + "\":{\"model\":\"themock:block/" + model + "\"}"),
+                            "A flat portal block (turned: " + way[0] + ") showing piece " + piece + " has no look");
+                    String look = text("/assets/themock/models/block/" + model + ".json");
+                    assertTrue(look.contains("\"themock:block/" + way[2] + piece + "\""), model + " doesn't show its piece");
+                    assertTrue(look.contains("\"up\"") && look.contains("\"down\""), model + " must show from above and from below");
+                }
+                // The turned picture is the plain one flipped corner to corner, frame by frame, so
+                // that along the long side of the opening the rows still follow each other.
+                BufferedImage plain = image("/assets/themock/textures/block/mock_portal_" + piece + ".png");
+                BufferedImage turned = image("/assets/themock/textures/block/mock_portal_turned_" + piece + ".png");
+                assertTrue(text("/assets/themock/textures/block/mock_portal_turned_" + piece + ".png.mcmeta").contains("\"animation\""), "Turned piece " + piece + " isn't set to move");
+                assertEquals(16 * FRAMES, turned.getHeight(), "Turned piece " + piece + " has the wrong number of frames");
+                for (int frame = 0; frame < FRAMES; frame++) {
+                    for (int y = 0; y < 16; y++) {
+                        for (int x = 0; x < 16; x++) {
+                            assertEquals(plain.getRGB(y, 16 * frame + x), turned.getRGB(x, 16 * frame + y), "Turned piece " + piece + " is wrong at " + x + ", " + y + " in frame " + frame);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private static final int FRAMES = 32;
 
     /** The whole pattern at one moment, 32 by 48, put together from the six pieces as the game shows them. */

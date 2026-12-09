@@ -1,5 +1,6 @@
 package io.github.jes5199.themock;
 
+import java.util.List;
 import java.util.Optional;
 
 import net.minecraft.core.BlockPos;
@@ -27,10 +28,33 @@ public final class MockPortals {
     private MockPortals() {
     }
 
-    /** A frame in the world: the block at the bottom left as jes drew it, and which way "across" runs. */
-    public record Frame(BlockPos corner, Direction across) {
+    /**
+     * A frame in the world: the block at the bottom left as jes drew it, which way "across" runs,
+     * and which way the drawing's "up" runs. For a frame that stands, that is up. For one lying
+     * flat on the ground it is one of the two ways level with the ground and square to "across".
+     */
+    public record Frame(BlockPos corner, Direction across, Direction up) {
+        /** A frame that stands up. */
+        public Frame(BlockPos corner, Direction across) {
+            this(corner, across, Direction.UP);
+        }
+
         public BlockPos at(int across, int up) {
-            return corner.relative(this.across, across).above(up);
+            return corner.relative(this.across, across).relative(this.up, up);
+        }
+
+        public boolean flat() {
+            return up != Direction.UP;
+        }
+
+        /** What the portal blocks in this frame are told about the way they run. */
+        public Direction.Axis portalAxis() {
+            return flat() ? Direction.Axis.Y : across.getAxis();
+        }
+
+        /** For a flat frame, whether the long side of its opening runs east to west. */
+        public boolean turned() {
+            return flat() && up.getAxis() == Direction.Axis.X;
         }
     }
 
@@ -51,13 +75,19 @@ public final class MockPortals {
     /**
      * The complete frame that this block is part of, if there is one. The frame may face any of
      * the four ways. Seen from behind it is its own mirror image, so that is allowed too.
+     *
+     * <p>"also we want horizontal portals to work!" (jes, 22096). The same frame may lie flat.
+     * Then the top of the drawing may point any of the four ways along the ground, and since a
+     * flat frame can be looked at from above or below, its mirror image is allowed as well.
      */
     public static Optional<Frame> frameAround(Level level, BlockPos part) {
         for (Direction across : Direction.Plane.HORIZONTAL) {
-            for (int[] place : PortalFrame.frameCells()) {
-                Frame frame = new Frame(part.relative(across, -place[0]).below(place[1]), across);
-                if (PortalFrame.matches((a, u) -> cell(level.getBlockState(frame.at(a, u))))) {
-                    return Optional.of(frame);
+            for (Direction up : List.of(Direction.UP, across.getClockWise(), across.getCounterClockWise())) {
+                for (int[] place : PortalFrame.frameCells()) {
+                    Frame frame = new Frame(part.relative(across, -place[0]).relative(up, -place[1]), across, up);
+                    if (PortalFrame.matches((a, u) -> cell(level.getBlockState(frame.at(a, u))))) {
+                        return Optional.of(frame);
+                    }
                 }
             }
         }
@@ -77,7 +107,7 @@ public final class MockPortals {
     private static void fill(Level level, Frame frame) {
         for (int[] place : PortalFrame.openingCells()) {
             BlockPos pos = frame.at(place[0], place[1]);
-            level.setBlock(pos, TheMock.MOCK_PORTAL.get().at(pos, frame.across().getAxis()), QUIETLY);
+            level.setBlock(pos, TheMock.MOCK_PORTAL.get().at(pos, frame.portalAxis(), frame.turned()), QUIETLY);
         }
     }
 
@@ -128,6 +158,9 @@ public final class MockPortals {
 
     /** A lit frame standing in the middle of a small floor, with room to step out on both sides. */
     private static BlockPos build(ServerLevel level, BlockPos from, Direction.Axis axis) {
+        if (axis == Direction.Axis.Y) {
+            return buildFlat(level, from);
+        }
         Direction across = axis == Direction.Axis.X ? Direction.EAST : Direction.SOUTH;
         Direction out = across.getClockWise();
         int bottom = level.getMinY();
@@ -146,6 +179,38 @@ public final class MockPortals {
                 level.setBlock(column, ground_, Block.UPDATE_ALL);
                 for (int up = 1; up < PortalFrame.HEIGHT; up++) {
                     level.setBlock(column.above(up), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                }
+            }
+        }
+        for (int[] place : PortalFrame.frameCells()) {
+            Block block = PortalFrame.mustBeCrying(place[0], place[1]) ? Blocks.CRYING_OBSIDIAN : Blocks.OBSIDIAN;
+            level.setBlock(frame.at(place[0], place[1]), block.defaultBlockState(), Block.UPDATE_ALL);
+        }
+        fill(level, frame);
+        return frame.at(1, 1);
+    }
+
+    /**
+     * A lit frame lying flat, level with the ground, for a traveller who went in through a flat
+     * portal. There is ground under all of it, so the traveller stands in the opening, and clear
+     * air above.
+     */
+    private static BlockPos buildFlat(ServerLevel level, BlockPos from) {
+        int bottom = level.getMinY();
+        int top = bottom + level.getHeight();
+        int ground = topOfLand(level, from.getX(), from.getZ());
+        int floor = ground > bottom ? ground - 1 : from.getY() - 1;
+        floor = Math.max(bottom + 2, Math.min(floor, top - 5));
+        Frame frame = new Frame(new BlockPos(from.getX() - 1, floor, from.getZ() - 1), Direction.EAST, Direction.SOUTH);
+        BlockState ground_ = MockPortalRules.THE_MOCK.equals(dimension(level))
+                ? TheMock.MOCK_STONE.get().defaultBlockState() : Blocks.OBSIDIAN.defaultBlockState();
+        for (int a = -1; a <= PortalFrame.WIDTH; a++) {
+            for (int u = -1; u <= PortalFrame.HEIGHT; u++) {
+                BlockPos column = frame.at(a, u);
+                level.setBlock(column.below(), ground_, Block.UPDATE_ALL);
+                level.setBlock(column, ground_, Block.UPDATE_ALL);
+                for (int over = 1; over <= 3; over++) {
+                    level.setBlock(column.above(over), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
                 }
             }
         }

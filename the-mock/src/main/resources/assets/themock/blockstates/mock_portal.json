@@ -35,6 +35,42 @@
     },
     "axis=z,column=1,row=2": {
       "model": "themock:block/mock_portal_ew_1_2"
+    },
+    "axis=y,column=0,row=0,turned=false": {
+      "model": "themock:block/mock_portal_flat_0_0"
+    },
+    "axis=y,column=0,row=1,turned=false": {
+      "model": "themock:block/mock_portal_flat_0_1"
+    },
+    "axis=y,column=0,row=2,turned=false": {
+      "model": "themock:block/mock_portal_flat_0_2"
+    },
+    "axis=y,column=1,row=0,turned=false": {
+      "model": "themock:block/mock_portal_flat_1_0"
+    },
+    "axis=y,column=1,row=1,turned=false": {
+      "model": "themock:block/mock_portal_flat_1_1"
+    },
+    "axis=y,column=1,row=2,turned=false": {
+      "model": "themock:block/mock_portal_flat_1_2"
+    },
+    "axis=y,column=0,row=0,turned=true": {
+      "model": "themock:block/mock_portal_turned_0_0"
+    },
+    "axis=y,column=0,row=1,turned=true": {
+      "model": "themock:block/mock_portal_turned_0_1"
+    },
+    "axis=y,column=0,row=2,turned=true": {
+      "model": "themock:block/mock_portal_turned_0_2"
+    },
+    "axis=y,column=1,row=0,turned=true": {
+      "model": "themock:block/mock_portal_turned_1_0"
+    },
+    "axis=y,column=1,row=1,turned=true": {
+      "model": "themock:block/mock_portal_turned_1_1"
+    },
+    "axis=y,column=1,row=2,turned=true": {
+      "model": "themock:block/mock_portal_turned_1_2"
     }
   }
 }

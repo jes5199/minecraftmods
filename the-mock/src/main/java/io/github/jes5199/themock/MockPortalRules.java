@@ -47,6 +47,15 @@ public final class MockPortalRules {
         return Math.floorMod(along, PATTERN_ACROSS);
     }
 
+    /**
+     * Which row of the pattern a block of a portal lying flat shows, from where it is along the
+     * opening's long side. The pictures on a flat block run the way the count does, so the next
+     * block along shows the next row.
+     */
+    public static int patternRowFlat(int along) {
+        return Math.floorMod(along, PATTERN_DOWN);
+    }
+
     /** Which row of the pattern a block shows. Row 0 is the top, so a higher block has a lower row. */
     public static int patternRow(int height) {
         return Math.floorMod(-height, PATTERN_DOWN);

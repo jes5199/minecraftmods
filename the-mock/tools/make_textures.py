@@ -273,6 +273,39 @@ def mock_portal_piece(column, row):
     return image
 
 
+def mock_portal_turned_piece(column, row):
+    """
+    The same piece for a portal lying flat with its long side running east to west: every frame
+    flipped corner to corner, so that the pattern's rows run along the long side there too.
+    """
+    piece = mock_portal_piece(column, row)
+    image = Image.new("RGBA", piece.size, CLEAR)
+    for frame in range(PORTAL_FRAMES):
+        image.paste(piece.crop((0, 16 * frame, 16, 16 * frame + 16)).transpose(Image.TRANSPOSE), (0, 16 * frame))
+    return image
+
+
+def flat_portal(pieces, frame, ground=(96, 150, 84)):
+    """
+    A frame lying flat, seen from above with north at the top, its long side running east to
+    west. Put together block by block from the turned pictures, each chosen as the game chooses.
+    """
+    crying = stand_in_block((34, 14, 58), [(3, 2, 5), (8, 6, 6), (12, 1, 4), (6, 11, 3)])
+    plain = stand_in_block((20, 14, 32), [])
+    rows = ["CCCo", "C..o", "C..o", "C..C", "Cooo"]
+    scene = Image.new("RGBA", (16 * 7, 16 * 6), ground + (255,))
+    for up in range(5):
+        for across in range(4):
+            cell = rows[4 - up][across]
+            x, z = 1 + up, 1 + across
+            if cell == ".":
+                piece = pieces[(z % PORTAL_ACROSS, x % PORTAL_DOWN)]
+                scene.alpha_composite(piece.crop((0, 16 * frame, 16, 16 * frame + 16)), (16 * x, 16 * z))
+            else:
+                scene.paste(crying if cell == "C" else plain, (16 * x, 16 * z))
+    return scene
+
+
 def tiled(tile, across, down):
     sheet = Image.new("RGBA", (tile.width * across, tile.height * down), CLEAR)
     for row in range(down):
@@ -461,6 +494,7 @@ def main(arguments):
                 DRAGON: mocker_dragon(), DRAGON_EYES: mocker_dragon_eyes()}
     for column, row in PORTAL_PIECES:
         textures[portal_piece_path(column, row)] = mock_portal_piece(column, row)
+        textures[ASSETS / f"block/mock_portal_turned_{column}_{row}.png"] = mock_portal_turned_piece(column, row)
     for path, image in textures.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         image.save(path, optimize=False)
@@ -489,9 +523,12 @@ def main(arguments):
             image.save(folder / name)
             print(f"Wrote {folder / name} ({image.width}x{image.height})")
         dark = Image.new("RGBA", (64, 80), (16, 10, 28, 255))
+        turned = {piece: textures[ASSETS / f"block/mock_portal_turned_{piece[0]}_{piece[1]}.png"] for piece in PORTAL_PIECES}
+        enlarge(flat_portal(turned, 0), 8).save(folder / "mock_portal_flat.png")
         films = {
             "mock_portal_tiled_4x5.gif": [enlarge(Image.alpha_composite(dark, portal_area(f, 4, 5)), 6).convert("RGB") for f in range(PORTAL_FRAMES)],
             "mock_portal_whole.gif": [enlarge(whole_portal(f), 6).convert("RGB") for f in range(PORTAL_FRAMES)],
+            "mock_portal_flat.gif": [enlarge(flat_portal(turned, f), 6).convert("RGB") for f in range(PORTAL_FRAMES)],
         }
         for name, pictures in films.items():
             save_gif(pictures, folder / name)

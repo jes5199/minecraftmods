@@ -96,9 +96,11 @@ public final class GameTests {
         test("a_frame_in_the_nether_does_not_light", GameTests::aFrameInTheNetherDoesNotLight);
         test("the_mock_is_made_of_mock_stone_and_home_to_mockermen", GameTests::theMockIsMadeOfMockStoneAndHomeToMockermen);
         // The test server runs ticks as fast as it can, and the Mock's land takes real time to make.
-        test("the_portal_leads_to_the_mock_and_back", 12000, GameTests::thePortalLeadsToTheMockAndBack);
+        test("the_portal_leads_to_the_mock_and_back", 12000, helper -> thePortalLeadsToTheMockAndBack(helper, false));
         test("obsidian_slabs_are_crafted_and_three_make_crying_obsidian", GameTests::obsidianSlabsAreCraftedAndThreeMakeCryingObsidian);
         test("flint_and_steel_lights_a_correct_frame_too", GameTests::flintAndSteelLightsACorrectFrameToo);
+        test("a_frame_lying_flat_lights_too", GameTests::aFrameLyingFlatLightsToo);
+        test("a_flat_portal_leads_to_the_mock_and_back", 12000, helper -> thePortalLeadsToTheMockAndBack(helper, true));
         test("the_end_portal_needs_four_eyes_of_mocker_as_well", GameTests::theEndPortalNeedsFourEyesOfMockerAsWell);
         test("strongholds_are_built_with_purple_corner_frames", GameTests::strongholdsAreBuiltWithPurpleCornerFrames);
         test("a_beaten_mocker_dragon_drops_two_pearls_and_one_in_ten_a_third", 12000, GameTests::aBeatenMockerDragonDropsTwoPearlsAndOneInTenAThird);
@@ -186,12 +188,21 @@ public final class GameTests {
      * uses plain obsidian, unless asked for crying obsidian all round.
      */
     private static MockPortals.Frame frame(Level level, BlockPos corner, Direction across, boolean allCrying) {
-        MockPortals.Frame frame = new MockPortals.Frame(corner, across);
+        return frame(level, new MockPortals.Frame(corner, across), allCrying);
+    }
+
+    /** The same for any frame, one lying flat included. */
+    private static MockPortals.Frame frame(Level level, MockPortals.Frame frame, boolean allCrying) {
         for (int[] place : PortalFrame.frameCells()) {
             boolean crying = allCrying || PortalFrame.mustBeCrying(place[0], place[1]);
             level.setBlock(frame.at(place[0], place[1]), (crying ? Blocks.CRYING_OBSIDIAN : Blocks.OBSIDIAN).defaultBlockState(), Block.UPDATE_ALL);
         }
         return frame;
+    }
+
+    /** A frame lying flat, at a place in the test's own space. */
+    private static MockPortals.Frame flatFrame(GameTestHelper helper, BlockPos corner, Direction across, Direction up) {
+        return frame(helper.getLevel(), new MockPortals.Frame(helper.absolutePos(corner), across, up), false);
     }
 
     /** The same, at a place in the test's own space. */
@@ -213,9 +224,15 @@ public final class GameTests {
             }
             int row = state.getValue(MockPortalBlock.ROW);
             pieces.add(state.getValue(MockPortalBlock.COLUMN) + "," + row);
-            BlockState under = level.getBlockState(pos.below());
+            if (state.getValue(MockPortalBlock.TURNED) != frame.turned()) {
+                return "the block at " + pos.toShortString() + " has the long side of its opening the wrong way round";
+            }
+            // The way the rows of the pattern follow each other: downwards in a portal that
+            // stands, and along the long side of the opening in one that lies flat.
+            Direction onward = !frame.flat() ? Direction.DOWN : frame.turned() ? Direction.EAST : Direction.SOUTH;
+            BlockState under = level.getBlockState(pos.relative(onward));
             if (under.is(TheMock.MOCK_PORTAL.get()) && under.getValue(MockPortalBlock.ROW) != (row + 1) % 3) {
-                return "the block under " + pos.toShortString() + " shows row " + under.getValue(MockPortalBlock.ROW) + " under row " + row;
+                return "the block " + onward + " of " + pos.toShortString() + " shows row " + under.getValue(MockPortalBlock.ROW) + " after row " + row;
             }
         }
         return pieces.size() == 6 ? null : "the six blocks show only " + pieces.size() + " different pieces: " + pieces;
@@ -414,11 +431,13 @@ public final class GameTests {
      * A pig walks into a lit portal. It comes out in the Mock, in a portal built for it on a floor
      * of Mock Stone. Sent through that one, it comes back out of the portal it first went into.
      */
-    private static void thePortalLeadsToTheMockAndBack(GameTestHelper helper) {
+    private static void thePortalLeadsToTheMockAndBack(GameTestHelper helper, boolean flat) {
         floor(helper);
         ServerLevel here = helper.getLevel();
         ServerLevel mock = theMock(helper);
-        MockPortals.Frame frame = frame(helper, new BlockPos(2, 1, 4), Direction.EAST, false);
+        // "also we want horizontal portals to work!" (jes, 22096): the same journey through a frame lying on the floor.
+        MockPortals.Frame frame = flat ? flatFrame(helper, new BlockPos(2, 1, 6), Direction.EAST, Direction.NORTH)
+                : frame(helper, new BlockPos(2, 1, 4), Direction.EAST, false);
         helper.assertTrue(usePearlOn(helper, frame.at(0, 0)) == 0 && portalBlocks(here, frame) == 6, "The frame didn't light");
         BlockPos entrance = frame.at(1, 1);
         Pig pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, entrance.subtract(helper.absolutePos(BlockPos.ZERO)));
@@ -443,6 +462,8 @@ public final class GameTests {
                     floor += near.getY() == at.getY() - 1 && state.is(TheMock.MOCK_STONE.get()) ? 1 : 0;
                 }
                 helper.assertTrue(portal == 6, "The portal built in the Mock has " + portal + " portal blocks, not 6");
+                helper.assertTrue((mock.getBlockState(at).getValue(MockPortalBlock.AXIS) == Direction.Axis.Y) == flat,
+                        flat ? "A flat portal led to a portal in the Mock that stands up" : "A standing portal led to a flat portal in the Mock");
                 helper.assertTrue(floor >= 20, "The portal built in the Mock stands on " + floor + " blocks of Mock Stone");
                 // A traveller who has just arrived can't go straight back. This pig is let off the wait.
                 arrived.setPortalCooldown(0);
@@ -764,6 +785,45 @@ public final class GameTests {
                 level.setBlock(each.at(place[0], place[1]), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
             }
         }
+        helper.succeed();
+    }
+
+    /**
+     * "also we want horizontal portals to work!" (jes, 22096). The frame jes drew, laid flat on
+     * the floor, lights with a Mocker pearl and with flint and steel, whichever way the top of
+     * the drawing points and mirrored or not. Its surface is one big pattern. A flat frame with
+     * plain obsidian where crying obsidian must be doesn't light, and a lit one goes out when its
+     * frame is broken.
+     */
+    private static void aFrameLyingFlatLightsToo(GameTestHelper helper) {
+        floor(helper);
+        ServerLevel level = helper.getLevel();
+        // Long side running north to south, and long side running east to west and mirrored.
+        MockPortals.Frame first = flatFrame(helper, new BlockPos(0, 1, 0), Direction.EAST, Direction.SOUTH);
+        MockPortals.Frame second = flatFrame(helper, new BlockPos(4, 1, 8), Direction.NORTH, Direction.EAST);
+        helper.assertTrue(first.flat() && !first.turned() && second.turned(), "The test's own frames aren't laid the way it says");
+
+        level.setBlock(first.at(0, 4), Blocks.OBSIDIAN.defaultBlockState(), Block.UPDATE_ALL);
+        helper.assertTrue(usePearlOn(helper, first.at(0, 0)) == 1 && portalBlocks(level, first) == 0, "A flat frame with plain obsidian where crying obsidian must be lit all the same");
+        level.setBlock(first.at(0, 4), Blocks.CRYING_OBSIDIAN.defaultBlockState(), Block.UPDATE_ALL);
+        helper.assertTrue(usePearlOn(helper, first.at(0, 0)) == 0, "Lighting a flat frame didn't use up the pearl");
+        helper.assertTrue(portalBlocks(level, first) == 6, "A flat frame lit with a pearl has " + portalBlocks(level, first) + " portal blocks, not 6");
+        helper.assertTrue(level.getBlockState(first.at(1, 1)).getValue(MockPortalBlock.AXIS) == Direction.Axis.Y, "A portal lying flat doesn't know it");
+        helper.assertTrue(wrongWithThePattern(level, first) == null, "The flat portal isn't one big pattern: " + wrongWithThePattern(level, first));
+
+        int wear = wearOfFlintAndSteelUsedOn(level, second.at(3, 2));
+        helper.assertTrue(portalBlocks(level, second) == 6, "A flat frame lit with flint and steel has " + portalBlocks(level, second) + " portal blocks, not 6");
+        helper.assertTrue(wear == 1, "Lighting the flat portal wore the flint and steel by " + wear + " uses, not 1");
+        helper.assertTrue(level.getBlockState(second.at(2, 3)).getValue(MockPortalBlock.AXIS) == Direction.Axis.Y, "The second flat portal doesn't know it lies flat");
+        helper.assertTrue(wrongWithThePattern(level, second) == null, "The flat portal with its long side east to west isn't one big pattern: " + wrongWithThePattern(level, second));
+        helper.assertTrue(portalBlocks(level, first) == 6, "Lighting one flat portal put the other out");
+
+        // Nothing above or below a flat portal holds it up, but its frame does.
+        level.setBlock(second.at(1, 1).above(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(second.at(1, 1).above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        helper.assertTrue(portalBlocks(level, second) == 6, "A block put over a flat portal and taken away put it out");
+        level.setBlock(second.at(0, 1), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        helper.assertTrue(portalBlocks(level, second) == 0, "A flat portal with its frame broken still has " + portalBlocks(level, second) + " portal blocks");
         helper.succeed();
     }
 
