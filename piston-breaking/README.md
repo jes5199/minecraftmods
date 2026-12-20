@@ -18,6 +18,21 @@ like the game's piston with a small mark, and breaks into one item that keeps it
 turns them with it when placed facing another way. Paths that would cross themselves or go
 through the base are refused, and use nothing up. It doesn't move yet: that is milestone 2.
 
+Tested: unit tests for the path (`ExpanderPathTest`: straight, the four bends from a horizontal
+facing, bends from a vertical one, several bends, a 30-part winding 3D path, crossing itself and
+passing through the base refused, the length limit, turning a path, and choosing a bend from
+where you look), and six in-game tests (installing and using up, taking one off and getting it
+back, taking the last one off, refusals using nothing up, breaking and placing again facing
+another way, and the recipes). All passed in CI run 50666851279, with the 17 older in-game tests.
+They were seen to fail on a throwaway branch since deleted, CI run 50667082146, with the
+crossing and base checks and the using-up switched off: `aPathThatCrossesItselfIsRefused`
+("expected: <CROSSES_ITSELF> but was: <null>"), `aPathThroughTheBaseIsRefused`, and three
+in-game tests, e.g. "Installing a straight expander in survival left 2 of 2, not 1" and "A bend
+that would cross the path: the parts are [...]".
+
+Not checked: nobody has seen the expanders, the mark or the tooltip in a game window, or played
+it with a real player rather than the game's stand-in.
+
 ## What jes asked for
 
 - tg 23201: "would we be able to make a mod that breaks a piston into two parts: piston front and
