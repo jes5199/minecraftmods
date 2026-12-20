@@ -1,0 +1,170 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "down"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/telescoping_head_plate",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "up"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/telescoping_head_plate"
+      }
+    },
+    {
+      "when": {
+        "facing": "north"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/telescoping_head_plate",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/telescoping_head_plate",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/telescoping_head_plate",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/telescoping_head_plate",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "back": "down"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/expander_rod_half",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "back": "up"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/expander_rod_half"
+      }
+    },
+    {
+      "when": {
+        "back": "north"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/expander_rod_half",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "back": "south"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/expander_rod_half",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "back": "west"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/expander_rod_half",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "back": "east"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/expander_rod_half",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "back": "north|south|west|east"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/expander_hub"
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "back": "north|south|west|east"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/expander_hub"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "back": "down|up|west|east"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/expander_hub"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "back": "down|up|west|east"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/expander_hub"
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "back": "down|up|north|south"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/expander_hub"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "back": "down|up|north|south"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/expander_hub"
+      }
+    }
+  ]
+}

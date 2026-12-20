@@ -12,23 +12,35 @@ import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * A piston with expanders installed (EXPANDERS.md). In this first milestone it is always folded:
- * one block that looks like the game's piston with a small mark, holding its parts in a
- * {@link TelescopingPistonBlockEntity}. Power does nothing yet; the movement is milestone 2.
+ * A piston with expanders installed (EXPANDERS.md). Folded it is one block that looks like the
+ * game's piston with a small mark, holding its parts in a {@link TelescopingPistonBlockEntity},
+ * which also moves it. While any of it is out it looks like the game's pushed-out piston base.
+ * Having a block entity, it can't be pushed by other pistons, folded or not (D19).
  */
 public class TelescopingPistonBlock extends DirectionalBlock implements EntityBlock {
+    /** Whether any of the shaft is out. The block entity keeps how much. */
+    public static final BooleanProperty EXTENDED = PistonBaseBlock.EXTENDED;
+
     private final boolean sticky;
+    private final java.util.Map<Direction, VoxelShape> extendedShapes = Shapes6.back();
 
     public TelescopingPistonBlock(boolean sticky, Properties properties) {
         super(properties);
         this.sticky = sticky;
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(EXTENDED, false));
     }
 
     public boolean sticky() {
@@ -46,18 +58,41 @@ public class TelescopingPistonBlock extends DirectionalBlock implements EntityBl
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, EXTENDED);
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return state.getValue(EXTENDED) ? extendedShapes.get(state.getValue(FACING)) : Shapes.block();
+    }
+
+    @Override
+    protected boolean useShapeForLightOcclusion(BlockState state) {
+        return state.getValue(EXTENDED);
+    }
+
+    /** The movement runs on the server only. Players see it through the block changes it makes. */
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        if (level.isClientSide() || type != PistonBreaking.TELESCOPING_PISTON_ENTITY.get()) {
+            return null;
+        }
+        return (tickLevel, pos, tickState, entity) -> {
+            if (entity instanceof TelescopingPistonBlockEntity piston) {
+                piston.serverTick(tickLevel);
+            }
+        };
     }
 
     /** Faces the player who places it, as the game's piston does. */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(FACING, context.getNearestLookingDirection().getOpposite());
+        return defaultBlockState().setValue(FACING, context.getNearestLookingDirection().getOpposite()).setValue(EXTENDED, false);
     }
 
     @Override
     protected BlockState rotate(BlockState state, Rotation rotation) {
-        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+        return state.getValue(EXTENDED) ? state : state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
     }
 
     @Override

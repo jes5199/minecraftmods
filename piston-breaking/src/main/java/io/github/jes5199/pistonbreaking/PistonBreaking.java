@@ -14,7 +14,9 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -76,6 +78,25 @@ public class PistonBreaking {
             properties -> new TelescopingPistonItem(TELESCOPING_PISTON.get(), properties.useBlockDescriptionPrefix()));
     public static final DeferredItem<TelescopingPistonItem> STICKY_TELESCOPING_PISTON_ITEM = ITEMS.registerItem("sticky_telescoping_piston",
             properties -> new TelescopingPistonItem(STICKY_TELESCOPING_PISTON.get(), properties.useBlockDescriptionPrefix()));
+
+    /**
+     * The blocks of an unfolded telescoping piston (D8, D15, D16): no drops of their own, not
+     * movable by other pistons, and see-through around their rods. They have no items and are in
+     * no creative tab. Random ticks are a last check that they still belong to a piston.
+     */
+    private static BlockBehaviour.Properties partProperties(BlockBehaviour.Properties properties) {
+        return properties.mapColor(MapColor.WOOD).strength(1.5F).sound(SoundType.STONE).noOcclusion().noLootTable()
+                .pushReaction(PushReaction.IMMOVEABLE).randomTicks();
+    }
+
+    public static final DeferredBlock<TelescopingHeadBlock> TELESCOPING_HEAD = BLOCKS.registerBlock("telescoping_head",
+            properties -> new TelescopingHeadBlock(false, properties), PistonBreaking::partProperties);
+    public static final DeferredBlock<TelescopingHeadBlock> STICKY_TELESCOPING_HEAD = BLOCKS.registerBlock("sticky_telescoping_head",
+            properties -> new TelescopingHeadBlock(true, properties), PistonBreaking::partProperties);
+    public static final DeferredBlock<ExpanderShaftBlock> EXPANDER_SHAFT = BLOCKS.registerBlock("expander_shaft",
+            ExpanderShaftBlock::new, PistonBreaking::partProperties);
+    public static final DeferredBlock<ExpanderElbowBlock> EXPANDER_ELBOW = BLOCKS.registerBlock("expander_elbow",
+            ExpanderElbowBlock::new, PistonBreaking::partProperties);
 
     public static final Supplier<BlockEntityType<TelescopingPistonBlockEntity>> TELESCOPING_PISTON_ENTITY = BLOCK_ENTITIES.register("telescoping_piston",
             () -> new BlockEntityType<>(TelescopingPistonBlockEntity::new, Set.of(TELESCOPING_PISTON.get(), STICKY_TELESCOPING_PISTON.get())));

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "pistonbreaking:block/expander_shaft"
+    },
+    "axis=z": {
+      "model": "pistonbreaking:block/expander_shaft",
+      "x": 90
+    },
+    "axis=x": {
+      "model": "pistonbreaking:block/expander_shaft",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

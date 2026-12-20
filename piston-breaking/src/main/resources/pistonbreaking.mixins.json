@@ -2,6 +2,7 @@
   "required": true,
   "package": "io.github.jes5199.pistonbreaking.mixin",
   "mixins": [
+    "PistonBaseBlockAccess",
     "PistonBaseBlockMixin"
   ],
   "client": [],

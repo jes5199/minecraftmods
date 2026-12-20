@@ -6,11 +6,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.gametest.framework.FunctionGameTestInstance;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestData;
@@ -28,8 +30,10 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.block.piston.PistonHeadBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -58,6 +62,9 @@ public final class GameTests {
     private static final DeferredRegister<Consumer<GameTestHelper>> FUNCTIONS =
             DeferredRegister.create(Registries.TEST_FUNCTION, PistonBreaking.MODID);
     private static final Map<String, Integer> TESTS = new LinkedHashMap<>();
+    /** The tests that need room for an unfolded telescoping piston run in a space this big: tools/make_empty_structure.py writes it too. */
+    public static final int BIG = 16;
+    private static final java.util.Set<String> BIG_TESTS = new java.util.HashSet<>();
 
     static {
         test("a_front_on_a_back_becomes_a_real_piston", GameTests::aFrontOnABackBecomesARealPiston);
@@ -84,6 +91,21 @@ public final class GameTests {
         test("an_expander_that_would_cross_the_path_is_refused", GameTests::anExpanderThatWouldCrossThePathIsRefused);
         test("a_broken_telescoping_piston_keeps_its_expanders", GameTests::aBrokenTelescopingPistonKeepsItsExpanders);
         test("the_expander_recipes", GameTests::theExpanderRecipes);
+        test("sneaking_takes_parts_off_even_with_an_expander_in_hand", GameTests::sneakingTakesPartsOffEvenWithAnExpanderInHand);
+        // Telescoping pistons, milestone 2: the movement (EXPANDERS.md D8, D10 to D16, D19).
+        bigTest("eight_straight_expanders_go_out_and_fold_away", 200, GameTests::eightStraightExpandersGoOutAndFoldAway);
+        bigTest("the_shaft_bends_all_four_ways_across", 200, GameTests::theShaftBendsAllFourWaysAcross);
+        bigTest("the_shaft_bends_up_and_down_and_across_from_up", 200, GameTests::theShaftBendsUpAndDownAndAcrossFromUp);
+        bigTest("forward_three_up_forward_two_right_and_on", 200, GameTests::forwardThreeUpForwardTwoRightAndOn);
+        bigTest("a_long_winding_shaft_goes_out_and_folds_away", 300, GameTests::aLongWindingShaftGoesOutAndFoldsAway);
+        bigTest("a_pushed_block_turns_with_the_shaft", 200, GameTests::aPushedBlockTurnsWithTheShaft);
+        bigTest("obsidian_stops_the_head_until_it_is_gone", 300, GameTests::obsidianStopsTheHeadUntilItIsGone);
+        bigTest("power_turned_off_and_on_part_way_reverses_it", 300, GameTests::powerTurnedOffAndOnPartWayReversesIt);
+        bigTest("breaking_any_part_gives_one_item_and_leaves_nothing", 300, GameTests::breakingAnyPartGivesOneItemAndLeavesNothing);
+        bigTest("a_telescoping_piston_saved_and_loaded_carries_on", 300, GameTests::aTelescopingPistonSavedAndLoadedCarriesOn);
+        bigTest("other_pistons_cant_push_the_shaft", 200, GameTests::otherPistonsCantPushTheShaft);
+        bigTest("the_head_splits_an_open_piston_from_the_side", 200, GameTests::theHeadSplitsAnOpenPistonFromTheSide);
+        bigTest("a_sticky_head_pulls_a_block_back_round_the_bend", 300, GameTests::aStickyHeadPullsABlockBackRoundTheBend);
     }
 
     private GameTests() {
@@ -91,6 +113,12 @@ public final class GameTests {
 
     private static void test(String name, Consumer<GameTestHelper> body) {
         test(name, MAX_TICKS, body);
+    }
+
+    /** A test in the big space. */
+    private static void bigTest(String name, int maxTicks, Consumer<GameTestHelper> body) {
+        BIG_TESTS.add(name);
+        test(name, maxTicks, body);
     }
 
     private static void test(String name, int maxTicks, Consumer<GameTestHelper> body) {
@@ -115,9 +143,9 @@ public final class GameTests {
 
     private static void onRegisterGameTests(RegisterGameTestsEvent event) {
         Holder<TestEnvironmentDefinition<?>> environment = event.registerEnvironment(id("default"));
-        Identifier structure = id("gametest_empty");
         for (Map.Entry<String, Integer> test : TESTS.entrySet()) {
             String name = test.getKey();
+            Identifier structure = id(BIG_TESTS.contains(name) ? "gametest_big" : "gametest_empty");
             ResourceKey<Consumer<GameTestHelper>> function = ResourceKey.create(Registries.TEST_FUNCTION, id(name));
             event.registerTest(id(name), new FunctionGameTestInstance(function, new TestData<>(environment, structure, test.getValue(), 0, true)));
         }
@@ -982,5 +1010,570 @@ public final class GameTests {
         helper.assertTrue(!made.is(straight) && !made.is(bent), "WRW WRW WRW made " + made);
         helper.assertTrue(craft(helper, 1, 2, Items.SLIME_BALL, Items.PISTON).is(Items.STICKY_PISTON), "The control: slime on a piston no longer makes a sticky piston");
         helper.succeed();
+    }
+
+    /**
+     * D3. Sneaking takes the last part off even with an expander in the hand. The part given
+     * back lands in that hand, and the next sneaking click takes off another rather than putting
+     * it back on. A plain click with an expander installs it, the control.
+     */
+    private static void sneakingTakesPartsOffEvenWithAnExpanderInHand(GameTestHelper helper) {
+        floor(helper);
+        BlockPos pos = new BlockPos(4, 1, 4);
+        put(helper, pos, piston(Direction.EAST));
+        FakePlayer player = survivalPlayer(helper, 0.0F, 0.0F);
+        Item expander = PistonBreaking.PISTON_EXPANDER.get();
+        rightClick(helper, player, pos, new ItemStack(expander, 3));
+        clickWithHand(helper, player, pos);
+        assertTelescoping(helper, pos, false, Direction.EAST, List.of(STRAIGHT, STRAIGHT), "Two plain clicks with expanders");
+        helper.assertTrue(countInInventory(player, expander) == 1, "Installing two of three left " + countInInventory(player, expander));
+
+        player.setShiftKeyDown(true);
+        clickWithHand(helper, player, pos);
+        assertTelescoping(helper, pos, false, Direction.EAST, List.of(STRAIGHT), "A sneaking click holding an expander");
+        clickWithHand(helper, player, pos);
+        assertPiston(helper, pos, Direction.EAST, false, false, "A second sneaking click, holding the expanders given back");
+        clickWithHand(helper, player, pos);
+        assertPiston(helper, pos, Direction.EAST, false, false, "A sneaking click with expanders on a plain piston");
+        player.setShiftKeyDown(false);
+        helper.assertTrue(countInInventory(player, expander) == 3, "After taking both off the player has " + countInInventory(player, expander) + " expanders, not 3");
+        helper.assertTrue(collectDrops(helper).isEmpty(), "Taking expanders off dropped something");
+        clickWithHand(helper, player, pos);
+        assertTelescoping(helper, pos, false, Direction.EAST, List.of(STRAIGHT), "The control: a plain click installs again");
+        helper.succeed();
+    }
+
+    /** Right-clicks the top of this block with whatever the player holds now. */
+    private static InteractionResult clickWithHand(GameTestHelper helper, FakePlayer player, BlockPos pos) {
+        BlockPos block = helper.absolutePos(pos);
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(block).add(0.0, 0.5, 0.0), Direction.UP, block, false);
+        return player.gameMode.useItemOn(player, helper.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+    }
+
+    // Telescoping pistons, milestone 2: the movement. These run in the big space.
+
+    private static void bigFloor(GameTestHelper helper) {
+        for (int x = 0; x < BIG; x++) {
+            for (int z = 0; z < BIG; z++) {
+                helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+            }
+        }
+    }
+
+    /** One telescoping piston for a test: where it is, which way it faces, its parts, and the block that powers it (a block of redstone goes there). */
+    private record Rig(BlockPos base, Direction facing, boolean sticky, List<ExpanderPath.Part> parts, BlockPos power) {
+        Rig(BlockPos base, Direction facing, List<ExpanderPath.Part> parts) {
+            this(base, facing, false, parts, base.relative(facing.getOpposite()));
+        }
+
+        int fullyOut() {
+            return parts.size() + 1;
+        }
+
+        /** The places its path takes, base first, in the test's own positions. */
+        List<BlockPos> cells() {
+            List<BlockPos> cells = new ArrayList<>();
+            for (ExpanderPath.Node node : ExpanderPath.unfold(ExpanderParts.dir(facing), parts)) {
+                cells.add(base.offset(node.pos().x(), node.pos().y(), node.pos().z()));
+            }
+            return cells;
+        }
+    }
+
+    private static List<ExpanderPath.Part> straights(int n) {
+        List<ExpanderPath.Part> parts = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            parts.add(STRAIGHT);
+        }
+        return parts;
+    }
+
+    /** Sets the rig up, folded and unpowered, after checking that its path is allowed and that the space it will take is empty and inside the test. */
+    private static void build(GameTestHelper helper, Rig rig) {
+        ExpanderPath.Problem problem = ExpanderPath.check(ExpanderParts.dir(rig.facing()), rig.parts(), ExpanderPath.MAX_MAX_EXPANDERS);
+        helper.assertTrue(problem == null, "The test's own path " + rig.parts() + " is refused: " + problem);
+        for (BlockPos cell : rig.cells()) {
+            helper.assertTrue(cell.getX() >= 0 && cell.getX() < BIG && cell.getY() >= 1 && cell.getY() < BIG && cell.getZ() >= 0 && cell.getZ() < BIG,
+                    "The test's own path leaves its space at " + cell.toShortString());
+            helper.assertTrue(at(helper, cell).isAir(), "The test's own path is blocked at " + cell.toShortString() + " by " + describe(at(helper, cell)));
+        }
+        telescoping(helper, rig.base(), rig.sticky(), rig.facing(), rig.parts());
+    }
+
+    private static TelescopingPistonBlockEntity entityAt(GameTestHelper helper, BlockPos pos) {
+        BlockEntity entity = helper.getLevel().getBlockEntity(helper.absolutePos(pos));
+        helper.assertTrue(entity instanceof TelescopingPistonBlockEntity, "At " + pos.toShortString() + " is " + describe(at(helper, pos)) + ", not a telescoping piston");
+        return (TelescopingPistonBlockEntity) entity;
+    }
+
+    /** What is wrong with this piston being out exactly this far with its shaft all in place, or null if nothing is. */
+    private static String notOut(GameTestHelper helper, Rig rig, int progress) {
+        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(rig.base())) instanceof TelescopingPistonBlockEntity piston)) {
+            return "at " + rig.base().toShortString() + " is " + describe(at(helper, rig.base())) + ", not a telescoping piston";
+        }
+        if (piston.progress() != progress) {
+            return "the piston at " + rig.base().toShortString() + " is " + piston.progress() + " out, not " + progress;
+        }
+        List<ExpanderPath.Node> path = piston.path();
+        for (int k = 1; k < path.size(); k++) {
+            BlockPos pos = piston.at(path, k);
+            BlockState state = helper.getLevel().getBlockState(pos);
+            if (k <= progress && !state.equals(piston.expectedState(path, k))) {
+                return "path[" + k + "] at " + helper.relativePos(pos).toShortString() + " is " + describe(state) + ", not " + describe(piston.expectedState(path, k));
+            }
+            if (k > progress && (state.getBlock() instanceof ExpanderPartBlock || state.is(Blocks.MOVING_PISTON))) {
+                return "beyond the head, path[" + k + "] at " + helper.relativePos(pos).toShortString() + " is " + describe(state);
+            }
+        }
+        if (at(helper, rig.base()).getValue(TelescopingPistonBlock.EXTENDED) != (progress > 0)) {
+            return "the base is " + describe(at(helper, rig.base()));
+        }
+        return null;
+    }
+
+    private static void assertOut(GameTestHelper helper, Rig rig, int progress, String what) {
+        String wrong = notOut(helper, rig, progress);
+        helper.assertTrue(wrong == null, what + ": " + wrong);
+    }
+
+    private static int countBig(GameTestHelper helper, Predicate<BlockState> which) {
+        int found = 0;
+        for (int x = 0; x < BIG; x++) {
+            for (int y = 0; y < BIG; y++) {
+                for (int z = 0; z < BIG; z++) {
+                    found += which.test(at(helper, new BlockPos(x, y, z))) ? 1 : 0;
+                }
+            }
+        }
+        return found;
+    }
+
+    /** Blocks of shaft, elbows and heads anywhere in the space, and blocks moving. */
+    private static int partsLeft(GameTestHelper helper) {
+        return countBig(helper, state -> state.getBlock() instanceof ExpanderPartBlock || state.is(Blocks.MOVING_PISTON));
+    }
+
+    private static List<ItemStack> collectBigDrops(GameTestHelper helper) {
+        AABB space = new AABB(Vec3.atLowerCornerOf(helper.absolutePos(new BlockPos(-3, -3, -3))), Vec3.atLowerCornerOf(helper.absolutePos(new BlockPos(BIG + 3, BIG + 3, BIG + 3))));
+        List<ItemStack> drops = new ArrayList<>();
+        for (ItemEntity entity : helper.getLevel().getEntitiesOfClass(ItemEntity.class, space)) {
+            drops.add(entity.getItem().copy());
+            entity.discard();
+        }
+        return drops;
+    }
+
+    /** Folded, with no shaft, elbow, head or moving block anywhere in the space, and nothing dropped. */
+    private static void assertFoldedAway(GameTestHelper helper, List<Rig> rigs, String what) {
+        for (Rig rig : rigs) {
+            assertOut(helper, rig, 0, what);
+        }
+        helper.assertTrue(partsLeft(helper) == 0, what + ": " + partsLeft(helper) + " blocks of shaft or moving blocks are left");
+        List<ItemStack> drops = collectBigDrops(helper);
+        helper.assertTrue(drops.isEmpty(), what + ": something was dropped: " + drops);
+    }
+
+    private static void powerAll(GameTestHelper helper, List<Rig> rigs) {
+        for (Rig rig : rigs) {
+            power(helper, rig.power());
+        }
+    }
+
+    private static void unpowerAll(GameTestHelper helper, List<Rig> rigs) {
+        for (Rig rig : rigs) {
+            unpower(helper, rig.power());
+        }
+    }
+
+    /** Builds the rigs, powers them, waits until every one is all the way out, takes the power away, and waits until they have folded away leaving nothing. */
+    private static void roundTrip(GameTestHelper helper, List<Rig> rigs, String what) {
+        bigFloor(helper);
+        for (Rig rig : rigs) {
+            build(helper, rig);
+        }
+        helper.startSequence()
+                .thenExecute(() -> powerAll(helper, rigs))
+                .thenWaitUntil(() -> rigs.forEach(rig -> assertOut(helper, rig, rig.fullyOut(), what + ", all the way out")))
+                .thenExecute(() -> helper.assertTrue(collectBigDrops(helper).isEmpty(), what + ": something was dropped going out"))
+                .thenExecute(() -> unpowerAll(helper, rigs))
+                .thenWaitUntil(() -> assertFoldedAway(helper, rigs, what + ", folded again"))
+                .thenSucceed();
+    }
+
+    /**
+     * The brief's example 1: eight straight expanders, powered, push the head out nine blocks in
+     * a line, one block every 2 ticks (D12); unpowered, it all folds back into the one block.
+     */
+    private static void eightStraightExpandersGoOutAndFoldAway(GameTestHelper helper) {
+        Rig rig = new Rig(new BlockPos(1, 1, 7), Direction.EAST, straights(8));
+        bigFloor(helper);
+        build(helper, rig);
+        long[] poweredAt = new long[1];
+        helper.startSequence()
+                .thenExecute(() -> {
+                    power(helper, rig.power());
+                    poweredAt[0] = helper.getTick();
+                })
+                .thenWaitUntil(() -> assertOut(helper, rig, 9, "Eight straight expanders, powered"))
+                .thenExecute(() -> {
+                    long took = helper.getTick() - poweredAt[0];
+                    helper.assertTrue(took >= 16 && took <= 28, "Nine steps out took " + took + " ticks, not about 18 (2 a step)");
+                    helper.assertTrue(at(helper, new BlockPos(10, 1, 7)).getBlock() instanceof TelescopingHeadBlock, "The head isn't nine blocks out");
+                    unpower(helper, rig.power());
+                })
+                .thenWaitUntil(() -> assertFoldedAway(helper, List.of(rig), "Eight straight expanders, unpowered"))
+                .thenSucceed();
+    }
+
+    /** The shaft turns north, south, east and west, from pistons facing east and north. */
+    private static void theShaftBendsAllFourWaysAcross(GameTestHelper helper) {
+        roundTrip(helper, List.of(
+                new Rig(new BlockPos(1, 1, 5), Direction.EAST, List.of(STRAIGHT, STRAIGHT, bend(ExpanderPath.Dir.NORTH), STRAIGHT)),
+                new Rig(new BlockPos(1, 1, 10), Direction.EAST, List.of(STRAIGHT, STRAIGHT, bend(ExpanderPath.Dir.SOUTH), STRAIGHT)),
+                new Rig(new BlockPos(9, 1, 7), Direction.NORTH, List.of(STRAIGHT, STRAIGHT, bend(ExpanderPath.Dir.EAST), STRAIGHT)),
+                new Rig(new BlockPos(8, 1, 14), Direction.NORTH, List.of(STRAIGHT, STRAIGHT, bend(ExpanderPath.Dir.WEST), STRAIGHT))),
+                "Bends across");
+    }
+
+    /** Up and down from a piston lying flat, a turn east from a piston facing up (the brief's example 2), and a turn north from one facing down. */
+    private static void theShaftBendsUpAndDownAndAcrossFromUp(GameTestHelper helper) {
+        roundTrip(helper, List.of(
+                new Rig(new BlockPos(1, 1, 2), Direction.EAST, List.of(STRAIGHT, bend(ExpanderPath.Dir.UP), STRAIGHT)),
+                new Rig(new BlockPos(6, 1, 2), Direction.UP, List.of(STRAIGHT, bend(ExpanderPath.Dir.EAST), STRAIGHT)),
+                new Rig(new BlockPos(12, 5, 8), Direction.WEST, List.of(STRAIGHT, bend(ExpanderPath.Dir.DOWN), STRAIGHT)),
+                new Rig(new BlockPos(5, 6, 12), Direction.DOWN, List.of(bend(ExpanderPath.Dir.NORTH), STRAIGHT))),
+                "Bends up and down");
+    }
+
+    /** The brief's example 3: forward 3, up, forward 2, right, onward. */
+    private static void forwardThreeUpForwardTwoRightAndOn(GameTestHelper helper) {
+        roundTrip(helper, List.of(new Rig(new BlockPos(2, 1, 3), Direction.EAST,
+                List.of(STRAIGHT, STRAIGHT, STRAIGHT, bend(ExpanderPath.Dir.UP), STRAIGHT, STRAIGHT, bend(ExpanderPath.Dir.SOUTH), STRAIGHT))),
+                "Forward 3, up, forward 2, right, onward");
+    }
+
+    /** Sixteen parts winding up, across and back, turning six times in all three axes. */
+    private static void aLongWindingShaftGoesOutAndFoldsAway(GameTestHelper helper) {
+        roundTrip(helper, List.of(new Rig(new BlockPos(2, 1, 2), Direction.EAST, List.of(
+                STRAIGHT, STRAIGHT, bend(ExpanderPath.Dir.UP), STRAIGHT, bend(ExpanderPath.Dir.SOUTH), STRAIGHT, STRAIGHT, bend(ExpanderPath.Dir.WEST),
+                STRAIGHT, bend(ExpanderPath.Dir.UP), STRAIGHT, bend(ExpanderPath.Dir.SOUTH), STRAIGHT, bend(ExpanderPath.Dir.EAST), STRAIGHT, STRAIGHT))),
+                "A long winding shaft");
+    }
+
+    /**
+     * D10. A block in front of the head is pushed along, and where the shaft turns north the
+     * block turns with it. It ends one block past the head, and stays there when the piston
+     * folds (it isn't sticky).
+     */
+    private static void aPushedBlockTurnsWithTheShaft(GameTestHelper helper) {
+        Rig rig = new Rig(new BlockPos(2, 1, 4), Direction.EAST, List.of(STRAIGHT, bend(ExpanderPath.Dir.NORTH), STRAIGHT, STRAIGHT));
+        bigFloor(helper);
+        build(helper, rig);
+        put(helper, new BlockPos(3, 1, 4), Blocks.EMERALD_BLOCK.defaultBlockState());
+        Predicate<BlockState> emerald = state -> state.is(Blocks.EMERALD_BLOCK);
+        helper.startSequence()
+                .thenExecute(() -> power(helper, rig.power()))
+                .thenWaitUntil(() -> assertOut(helper, rig, 5, "Pushing a block round a bend"))
+                .thenExecute(() -> {
+                    helper.assertTrue(at(helper, new BlockPos(4, 1, 0)).is(Blocks.EMERALD_BLOCK),
+                            "The pushed block isn't one past the head, at 4, 1, 0: there is " + describe(at(helper, new BlockPos(4, 1, 0))) + ", and at 5, 1, 4 is " + describe(at(helper, new BlockPos(5, 1, 4))));
+                    helper.assertTrue(countBig(helper, emerald) == 1, "There are " + countBig(helper, emerald) + " pushed blocks, not 1");
+                    unpower(helper, rig.power());
+                })
+                .thenWaitUntil(() -> assertFoldedAway(helper, List.of(rig), "After pushing a block round a bend"))
+                .thenExecute(() -> helper.assertTrue(at(helper, new BlockPos(4, 1, 0)).is(Blocks.EMERALD_BLOCK) && countBig(helper, emerald) == 1,
+                        "A plain piston folding moved its pushed block"))
+                .thenSucceed();
+    }
+
+    /** D11. Obsidian in the path stops the head in the last place it can reach. It waits there, powered; once the obsidian is gone it carries on. */
+    private static void obsidianStopsTheHeadUntilItIsGone(GameTestHelper helper) {
+        Rig rig = new Rig(new BlockPos(1, 1, 4), Direction.EAST, straights(6));
+        BlockPos obsidian = new BlockPos(5, 1, 4);
+        bigFloor(helper);
+        build(helper, rig);
+        put(helper, obsidian, Blocks.OBSIDIAN.defaultBlockState());
+        helper.startSequence()
+                .thenExecute(() -> power(helper, rig.power()))
+                .thenWaitUntil(() -> assertOut(helper, rig, 3, "Up against obsidian"))
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    assertOut(helper, rig, 3, "Still up against obsidian, 20 ticks later");
+                    helper.assertTrue(at(helper, obsidian).is(Blocks.OBSIDIAN), "The obsidian moved");
+                    unpower(helper, obsidian);
+                })
+                .thenWaitUntil(() -> assertOut(helper, rig, 7, "With the obsidian gone"))
+                .thenExecute(() -> unpower(helper, rig.power()))
+                .thenWaitUntil(() -> assertFoldedAway(helper, List.of(rig), "After the obsidian"))
+                .thenSucceed();
+    }
+
+    /** D13. Power taken away part way out folds it back from there; power given back part way in sends it out again from there. */
+    private static void powerTurnedOffAndOnPartWayReversesIt(GameTestHelper helper) {
+        Rig rig = new Rig(new BlockPos(1, 1, 4), Direction.EAST, straights(8));
+        bigFloor(helper);
+        build(helper, rig);
+        // The furthest out and furthest in it gets after each change of power, and when the power changed.
+        int[] furthestOut = {0};
+        int[] furthestIn = {99};
+        int[] changedAt = {0};
+        helper.onEachTick(() -> {
+            if (helper.getLevel().getBlockEntity(helper.absolutePos(rig.base())) instanceof TelescopingPistonBlockEntity piston) {
+                furthestOut[0] = Math.max(furthestOut[0], piston.progress());
+                furthestIn[0] = Math.min(furthestIn[0], piston.progress());
+            }
+        });
+        helper.startSequence()
+                .thenExecute(() -> power(helper, rig.power()))
+                .thenWaitUntil(() -> helper.assertTrue(entityAt(helper, rig.base()).progress() >= 3, "Not 3 out yet"))
+                .thenExecute(() -> {
+                    changedAt[0] = entityAt(helper, rig.base()).progress();
+                    furthestOut[0] = changedAt[0];
+                    unpower(helper, rig.power());
+                })
+                .thenWaitUntil(() -> assertOut(helper, rig, 0, "Unpowered part way out"))
+                .thenExecute(() -> {
+                    helper.assertTrue(furthestOut[0] <= changedAt[0] + 1 && furthestOut[0] < rig.fullyOut(),
+                            "Unpowered at " + changedAt[0] + " out, it still went on to " + furthestOut[0]);
+                    power(helper, rig.power());
+                })
+                .thenWaitUntil(() -> assertOut(helper, rig, rig.fullyOut(), "Powered again"))
+                .thenExecute(() -> unpower(helper, rig.power()))
+                .thenWaitUntil(() -> helper.assertTrue(entityAt(helper, rig.base()).progress() <= 5, "Not back to 5 yet"))
+                .thenExecute(() -> {
+                    changedAt[0] = entityAt(helper, rig.base()).progress();
+                    furthestIn[0] = changedAt[0];
+                    power(helper, rig.power());
+                })
+                .thenWaitUntil(() -> assertOut(helper, rig, rig.fullyOut(), "Powered again part way in"))
+                .thenExecute(() -> {
+                    helper.assertTrue(furthestIn[0] >= changedAt[0] - 1 && furthestIn[0] > 0,
+                            "Powered at " + changedAt[0] + " out on the way in, it still went in to " + furthestIn[0]);
+                    unpower(helper, rig.power());
+                })
+                .thenWaitUntil(() -> assertFoldedAway(helper, List.of(rig), "At the end"))
+                .thenSucceed();
+    }
+
+    /** The one item breaking a telescoping piston must drop: a Telescoping Piston holding all its parts, the way it faced. */
+    private static void assertOneItem(GameTestHelper helper, Rig rig, String what) {
+        List<ItemStack> drops = collectBigDrops(helper);
+        helper.assertTrue(drops.size() == 1 && drops.get(0).is(PistonBreaking.TELESCOPING_PISTON_ITEM.get()) && drops.get(0).getCount() == 1,
+                what + " dropped " + drops + ", not one telescoping piston");
+        ExpanderParts carried = drops.get(0).get(PistonBreaking.EXPANDERS.get());
+        helper.assertTrue(new ExpanderParts(rig.facing(), rig.parts()).equals(carried), what + ": the item carries " + carried + ", not " + rig.parts());
+    }
+
+    /** Nothing of this rig is left: not the base, no shaft, no moving block. */
+    private static void assertGone(GameTestHelper helper, Rig rig, String what) {
+        for (BlockPos cell : rig.cells()) {
+            BlockState state = at(helper, cell);
+            helper.assertTrue(!(state.getBlock() instanceof ExpanderPartBlock) && !(state.getBlock() instanceof TelescopingPistonBlock) && !state.is(Blocks.MOVING_PISTON),
+                    what + ": at " + cell.toShortString() + " is still " + describe(state));
+        }
+    }
+
+    /**
+     * D8. A survival player breaks a block of shaft while the piston is still going out, the
+     * head of one all the way out, and the base of another. Another is blown up, and the base
+     * of the last is replaced by /setblock. Each one broken drops exactly one Telescoping Piston
+     * item holding all its parts, and nothing else, and leaves nothing behind. /setblock drops
+     * nothing at all, as it never does, and leaves no shaft.
+     */
+    private static void breakingAnyPartGivesOneItemAndLeavesNothing(GameTestHelper helper) {
+        Rig halfOut = new Rig(new BlockPos(1, 1, 1), Direction.EAST, straights(8));
+        Rig byHead = new Rig(new BlockPos(1, 1, 4), Direction.EAST, List.of(STRAIGHT, STRAIGHT, bend(ExpanderPath.Dir.SOUTH), STRAIGHT));
+        Rig byBase = new Rig(new BlockPos(1, 1, 9), Direction.EAST, straights(3));
+        Rig blownUp = new Rig(new BlockPos(1, 6, 13), Direction.EAST, straights(4));
+        Rig setBlock = new Rig(new BlockPos(12, 1, 1), Direction.SOUTH, straights(3));
+        List<Rig> rigs = List.of(halfOut, byHead, byBase, blownUp, setBlock);
+        bigFloor(helper);
+        rigs.forEach(rig -> build(helper, rig));
+        helper.startSequence()
+                .thenExecute(() -> powerAll(helper, rigs))
+                .thenWaitUntil(() -> helper.assertTrue(entityAt(helper, halfOut.base()).progress() >= 4, "Not 4 out yet"))
+                .thenExecute(() -> {
+                    collectBigDrops(helper);
+                    helper.assertTrue(at(helper, new BlockPos(3, 1, 1)).getBlock() instanceof ExpanderShaftBlock, "No shaft to break at 3, 1, 1: " + describe(at(helper, new BlockPos(3, 1, 1))));
+                    breakAsPlayer(helper, new BlockPos(3, 1, 1));
+                    assertOneItem(helper, halfOut, "Breaking the shaft of a piston going out");
+                    assertGone(helper, halfOut, "Breaking the shaft of a piston going out");
+                })
+                .thenWaitUntil(() -> List.of(byHead, byBase, blownUp, setBlock).forEach(rig -> assertOut(helper, rig, rig.fullyOut(), "The others, out")))
+                .thenExecute(() -> {
+                    collectBigDrops(helper);
+                    breakAsPlayer(helper, byHead.cells().get(byHead.fullyOut()));
+                    assertOneItem(helper, byHead, "Breaking the head");
+                    assertGone(helper, byHead, "Breaking the head");
+                    breakAsPlayer(helper, byBase.base());
+                    assertOneItem(helper, byBase, "Breaking the base of a piston all the way out");
+                    assertGone(helper, byBase, "Breaking the base of a piston all the way out");
+                    BlockPos shaft = helper.absolutePos(blownUp.cells().get(2));
+                    helper.getLevel().explode(null, shaft.getX() + 0.5, shaft.getY() + 0.5, shaft.getZ() + 0.5, 1.5F, Level.ExplosionInteraction.TNT);
+                    assertOneItem(helper, blownUp, "Blowing up the shaft");
+                    assertGone(helper, blownUp, "Blowing up the shaft");
+                    BlockPos base = helper.absolutePos(setBlock.base());
+                    ServerLevel level = helper.getLevel();
+                    level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack().withLevel(level).withSuppressedOutput(),
+                            "setblock " + base.getX() + " " + base.getY() + " " + base.getZ() + " minecraft:air");
+                    helper.assertTrue(at(helper, setBlock.base()).isAir(), "/setblock didn't take the base away");
+                })
+                .thenWaitUntil(() -> assertGone(helper, setBlock, "Replacing the base with /setblock"))
+                .thenExecute(() -> {
+                    helper.assertTrue(partsLeft(helper) == 0, partsLeft(helper) + " blocks of shaft are left");
+                    List<ItemStack> drops = collectBigDrops(helper);
+                    helper.assertTrue(drops.isEmpty(), "Something more was dropped: " + drops);
+                })
+                .thenSucceed();
+    }
+
+    /** Writes the piston's block entity out as the game saves it, and puts a new one read back from that in its place, as loading the world would. */
+    private static TelescopingPistonBlockEntity reload(GameTestHelper helper, BlockPos pos, Consumer<CompoundTag> change) {
+        ServerLevel level = helper.getLevel();
+        TelescopingPistonBlockEntity old = entityAt(helper, pos);
+        CompoundTag saved = old.saveWithFullMetadata(level.registryAccess());
+        change.accept(saved);
+        BlockEntity loaded = BlockEntity.loadStatic(helper.absolutePos(pos), at(helper, pos), saved, level.registryAccess());
+        helper.assertTrue(loaded instanceof TelescopingPistonBlockEntity, "Loading " + saved + " made " + loaded);
+        level.setBlockEntity(loaded);
+        TelescopingPistonBlockEntity now = entityAt(helper, pos);
+        helper.assertTrue(now != old && now == loaded, "The reloaded block entity didn't take the old one's place");
+        return now;
+    }
+
+    /**
+     * Saving and loading. A piston stopped part way out by obsidian is saved and loaded: it is
+     * still that far out, and goes on once the obsidian is gone, and folds away. A second one has
+     * a block of its shaft taken away without telling anything, then is saved and loaded: on
+     * loading it finds its shaft broken, folds, and goes out again whole.
+     */
+    private static void aTelescopingPistonSavedAndLoadedCarriesOn(GameTestHelper helper) {
+        Rig kept = new Rig(new BlockPos(1, 1, 2), Direction.EAST, straights(6));
+        Rig broken = new Rig(new BlockPos(1, 1, 8), Direction.EAST, straights(6));
+        List<Rig> rigs = List.of(kept, broken);
+        bigFloor(helper);
+        rigs.forEach(rig -> build(helper, rig));
+        BlockPos keptObsidian = new BlockPos(5, 1, 2);
+        BlockPos brokenObsidian = new BlockPos(5, 1, 8);
+        put(helper, keptObsidian, Blocks.OBSIDIAN.defaultBlockState());
+        put(helper, brokenObsidian, Blocks.OBSIDIAN.defaultBlockState());
+        helper.startSequence()
+                .thenExecute(() -> powerAll(helper, rigs))
+                .thenWaitUntil(() -> rigs.forEach(rig -> assertOut(helper, rig, 3, "Up against obsidian")))
+                .thenExecute(() -> {
+                    TelescopingPistonBlockEntity loaded = reload(helper, kept.base(), tag -> { });
+                    helper.assertTrue(loaded.progress() == 3 && loaded.parts().equals(kept.parts()), "Loaded, it is " + loaded.progress() + " out with " + loaded.parts());
+                    // Quietly: no neighbour is told, so only the piston's own check on loading can find it.
+                    helper.getLevel().setBlock(helper.absolutePos(broken.cells().get(2)), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                    reload(helper, broken.base(), tag -> { });
+                })
+                .thenIdle(2)
+                .thenWaitUntil(() -> rigs.forEach(rig -> assertOut(helper, rig, 3, "Loaded")))
+                .thenExecute(() -> {
+                    unpower(helper, keptObsidian);
+                    unpower(helper, brokenObsidian);
+                })
+                .thenWaitUntil(() -> rigs.forEach(rig -> assertOut(helper, rig, 7, "Loaded, with the obsidian gone")))
+                .thenExecute(() -> unpowerAll(helper, rigs))
+                .thenWaitUntil(() -> assertFoldedAway(helper, rigs, "Loaded, then unpowered"))
+                .thenSucceed();
+    }
+
+    /**
+     * D15, D19. Pistons from the game, powered against the side of a shaft, a head and the base
+     * of a telescoping piston all the way out, don't move them, and don't push out. Nor does one
+     * against a folded telescoping piston: it has a block entity.
+     */
+    private static void otherPistonsCantPushTheShaft(GameTestHelper helper) {
+        Rig rig = new Rig(new BlockPos(1, 1, 4), Direction.EAST, straights(3));
+        Rig folded = new Rig(new BlockPos(10, 1, 4), Direction.UP, straights(1));
+        bigFloor(helper);
+        build(helper, rig);
+        build(helper, folded);
+        // Pushing the shaft, the head and the base from the side, and the folded piston.
+        BlockPos[][] pushers = {
+                {new BlockPos(3, 1, 5), new BlockPos(3, 1, 6)},
+                {new BlockPos(5, 1, 3), new BlockPos(5, 1, 2)},
+                {new BlockPos(1, 1, 3), new BlockPos(1, 1, 2)},
+                {new BlockPos(9, 1, 4), new BlockPos(8, 1, 4)}};
+        Direction[] ways = {Direction.NORTH, Direction.SOUTH, Direction.SOUTH, Direction.EAST};
+        for (int i = 0; i < pushers.length; i++) {
+            put(helper, pushers[i][0], piston(ways[i]));
+        }
+        helper.startSequence()
+                .thenExecute(() -> power(helper, rig.power()))
+                .thenWaitUntil(() -> assertOut(helper, rig, 4, "All the way out"))
+                .thenExecute(() -> {
+                    for (BlockPos[] pusher : pushers) {
+                        power(helper, pusher[1]);
+                    }
+                })
+                .thenIdle(SETTLE)
+                .thenExecute(() -> {
+                    for (int i = 0; i < pushers.length; i++) {
+                        assertPiston(helper, pushers[i][0], ways[i], false, false, "A piston from the game pushing a telescoping piston");
+                    }
+                    assertOut(helper, rig, 4, "Pushed from the side by pistons from the game");
+                    assertOut(helper, folded, 0, "A folded telescoping piston pushed by a piston from the game");
+                    unpower(helper, rig.power());
+                })
+                .thenWaitUntil(() -> assertFoldedAway(helper, List.of(rig, folded), "Folded at the end"))
+                .thenSucceed();
+    }
+
+    /** D10 with 0.2.0: the head pushes an open piston from the side, which splits as it does when a piston from the game pushes it. */
+    private static void theHeadSplitsAnOpenPistonFromTheSide(GameTestHelper helper) {
+        Rig rig = new Rig(new BlockPos(1, 1, 4), Direction.EAST, straights(2));
+        bigFloor(helper);
+        build(helper, rig);
+        pushedOut(helper, new BlockPos(3, 1, 4), Direction.UP, false, Direction.DOWN);
+        helper.startSequence()
+                .thenIdle(SETTLE)
+                .thenExecute(() -> {
+                    assertPiston(helper, new BlockPos(3, 1, 4), Direction.UP, false, true, "Before the push");
+                    power(helper, rig.power());
+                })
+                .thenWaitUntil(() -> assertOut(helper, rig, 3, "Pushing an open piston"))
+                .thenExecute(() -> {
+                    assertIs(helper, new BlockPos(5, 1, 4), back(Direction.UP), "An open piston's body pushed by the head");
+                    assertIs(helper, new BlockPos(3, 2, 4), front(Direction.UP, false), "The head of an open piston whose body was pushed by the head");
+                    helper.assertTrue(countBig(helper, state -> state.is(Blocks.PISTON) || state.is(Blocks.PISTON_HEAD)) == 0, "A piston from the game is left");
+                    unpower(helper, rig.power());
+                })
+                .thenWaitUntil(() -> assertFoldedAway(helper, List.of(rig), "After splitting a piston"))
+                .thenExecute(() -> helper.assertTrue(countBig(helper, state -> state.is(PistonBreaking.PISTON_BACK.get())) == 1
+                        && countBig(helper, state -> state.is(PistonBreaking.PISTON_FRONT.get())) == 1, "Not one back and one front at the end"))
+                .thenSucceed();
+    }
+
+    /**
+     * D14. A sticky telescoping piston pushes a block out round a bend, then pulls it all the way
+     * back round, to just in front of the base. The control, a plain one beside it, leaves its
+     * block at the far end.
+     */
+    private static void aStickyHeadPullsABlockBackRoundTheBend(GameTestHelper helper) {
+        List<ExpanderPath.Part> parts = List.of(STRAIGHT, bend(ExpanderPath.Dir.NORTH), STRAIGHT);
+        Rig sticky = new Rig(new BlockPos(2, 1, 6), Direction.EAST, true, parts, new BlockPos(1, 1, 6));
+        Rig plain = new Rig(new BlockPos(2, 1, 12), Direction.EAST, parts);
+        List<Rig> rigs = List.of(sticky, plain);
+        bigFloor(helper);
+        rigs.forEach(rig -> build(helper, rig));
+        put(helper, new BlockPos(3, 1, 6), Blocks.EMERALD_BLOCK.defaultBlockState());
+        put(helper, new BlockPos(3, 1, 12), Blocks.EMERALD_BLOCK.defaultBlockState());
+        helper.startSequence()
+                .thenExecute(() -> powerAll(helper, rigs))
+                .thenWaitUntil(() -> rigs.forEach(rig -> assertOut(helper, rig, 4, "Out round the bend")))
+                .thenExecute(() -> {
+                    helper.assertTrue(at(helper, new BlockPos(4, 1, 3)).is(Blocks.EMERALD_BLOCK), "The sticky piston's block isn't past its head: " + describe(at(helper, new BlockPos(4, 1, 3))));
+                    helper.assertTrue(at(helper, new BlockPos(4, 1, 9)).is(Blocks.EMERALD_BLOCK), "The plain piston's block isn't past its head: " + describe(at(helper, new BlockPos(4, 1, 9))));
+                    unpowerAll(helper, rigs);
+                })
+                .thenWaitUntil(() -> assertFoldedAway(helper, rigs, "Folded"))
+                .thenExecute(() -> {
+                    helper.assertTrue(at(helper, new BlockPos(3, 1, 6)).is(Blocks.EMERALD_BLOCK), "The sticky piston didn't pull its block back round to in front of it: there is " + describe(at(helper, new BlockPos(3, 1, 6))));
+                    helper.assertTrue(at(helper, new BlockPos(4, 1, 9)).is(Blocks.EMERALD_BLOCK), "The plain piston's block moved back: at 4, 1, 9 is " + describe(at(helper, new BlockPos(4, 1, 9))));
+                    helper.assertTrue(countBig(helper, state -> state.is(Blocks.EMERALD_BLOCK)) == 2, "There are " + countBig(helper, state -> state.is(Blocks.EMERALD_BLOCK)) + " emerald blocks, not 2");
+                })
+                .thenSucceed();
     }
 }

@@ -1,0 +1,7 @@
+{
+  "parent": "pistonbreaking:block/telescoping_head_plate",
+  "textures": {
+    "particle": "minecraft:block/piston_top_sticky",
+    "platform": "minecraft:block/piston_top_sticky"
+  }
+}

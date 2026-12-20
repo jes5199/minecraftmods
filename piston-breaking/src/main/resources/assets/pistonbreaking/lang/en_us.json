@@ -20,5 +20,9 @@
   "message.pistonbreaking.refused.too_long": "A piston can't hold more than %s expanders",
   "message.pistonbreaking.refused.bend_not_at_right_angles": "A bend has to turn at right angles to the shaft",
   "message.pistonbreaking.refused.crosses_itself": "That would make the path cross itself",
-  "message.pistonbreaking.refused.through_base": "That would take the path through the piston"
+  "message.pistonbreaking.refused.through_base": "That would take the path through the piston",
+  "block.pistonbreaking.telescoping_head": "Telescoping Piston Head",
+  "block.pistonbreaking.sticky_telescoping_head": "Sticky Telescoping Piston Head",
+  "block.pistonbreaking.expander_shaft": "Expander Shaft",
+  "block.pistonbreaking.expander_elbow": "Expander Elbow"
 }

@@ -20,7 +20,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 /**
- * Installing and taking off expanders (EXPANDERS.md D1, D2, D3, D5, D6, D7). The game's piston has
+ * Installing and taking off expanders (EXPANDERS.md D1, D2, D3, D5, D6, D7). A plain right-click
+ * with an expander installs it; a sneaking right-click takes the last part off. The game's piston has
  * no hook for using an item on it, so this listens for every right-click on a block instead, and
  * only acts on pistons: the game's (plain or sticky) and the telescoping ones.
  */
@@ -63,10 +64,14 @@ public final class Expanders {
         Player player = event.getEntity();
         ItemStack stack = event.getItemStack();
         InteractionResult result = null;
-        if (stack.is(PistonBreaking.PISTON_EXPANDER.get()) || stack.is(PistonBreaking.BENT_PISTON_EXPANDER.get())) {
+        boolean expander = stack.is(PistonBreaking.PISTON_EXPANDER.get()) || stack.is(PistonBreaking.BENT_PISTON_EXPANDER.get());
+        if (player.isSecondaryUseActive()) {
+            // D3: sneaking takes off, with an empty hand or an expander in it, so that a part given back into the hand isn't put on again by the next click.
+            if (event.getHand() == InteractionHand.MAIN_HAND && (stack.isEmpty() || expander)) {
+                result = removeLast(event.getLevel(), event.getPos(), player);
+            }
+        } else if (expander) {
             result = install(event.getLevel(), event.getPos(), player, stack);
-        } else if (stack.isEmpty() && event.getHand() == InteractionHand.MAIN_HAND && player.isSecondaryUseActive()) {
-            result = removeLast(event.getLevel(), event.getPos(), player);
         }
         if (result != null) {
             event.setCanceled(true);

@@ -2,6 +2,7 @@
   "multipart": [
     {
       "when": {
+        "extended": "false",
         "facing": "down"
       },
       "apply": {
@@ -11,6 +12,7 @@
     },
     {
       "when": {
+        "extended": "false",
         "facing": "east"
       },
       "apply": {
@@ -20,6 +22,7 @@
     },
     {
       "when": {
+        "extended": "false",
         "facing": "north"
       },
       "apply": {
@@ -28,6 +31,7 @@
     },
     {
       "when": {
+        "extended": "false",
         "facing": "south"
       },
       "apply": {
@@ -37,6 +41,7 @@
     },
     {
       "when": {
+        "extended": "false",
         "facing": "up"
       },
       "apply": {
@@ -46,10 +51,70 @@
     },
     {
       "when": {
+        "extended": "false",
         "facing": "west"
       },
       "apply": {
         "model": "minecraft:block/sticky_piston",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "extended": "true",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "minecraft:block/piston_base",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "extended": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "minecraft:block/piston_base",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "extended": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "minecraft:block/piston_base"
+      }
+    },
+    {
+      "when": {
+        "extended": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "minecraft:block/piston_base",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "extended": "true",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "minecraft:block/piston_base",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "extended": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "minecraft:block/piston_base",
         "y": 270
       }
     },

@@ -4,7 +4,8 @@
 A game test needs a structure to mark out its space. This one is a cube of air, so every test
 starts from nothing and places its own blocks.
 
-    python3 tools/make_empty_structure.py            writes the 5x5x5 structure
+    python3 tools/make_empty_structure.py            writes the 9x9x9 structure and the 16x16x16 one
+                                                     (for unfolded telescoping pistons)
     python3 tools/make_empty_structure.py --check F  checks this script against a known 3x3x3 file
 
 The file is gzipped NBT, written by hand here so that no Minecraft tools are needed.
@@ -15,8 +16,9 @@ import struct
 import sys
 from pathlib import Path
 
-SIZE = 9
-OUTPUT = Path(__file__).resolve().parent.parent / "src/main/resources/data/pistonbreaking/structure/gametest_empty.nbt"
+STRUCTURES = Path(__file__).resolve().parent.parent / "src/main/resources/data/pistonbreaking/structure"
+# GameTests.SIZE and GameTests.BIG.
+SIZES = {"gametest_empty.nbt": 9, "gametest_big.nbt": 16}
 
 # Old enough that the game upgrades it on load, which does nothing to air.
 DATA_VERSION = 2865
@@ -67,11 +69,13 @@ def main():
             sys.exit("This script's 3x3x3 structure differs from " + sys.argv[2])
         print("Matches", sys.argv[2], "byte for byte:", len(ours), "bytes")
         return
-    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    # mtime=0 keeps the file the same from one run to the next.
-    with gzip.GzipFile(OUTPUT, "wb", mtime=0) as file:
-        file.write(structure(SIZE))
-    print("Wrote", OUTPUT)
+    STRUCTURES.mkdir(parents=True, exist_ok=True)
+    for file_name, size in SIZES.items():
+        output = STRUCTURES / file_name
+        # mtime=0 keeps the file the same from one run to the next.
+        with gzip.GzipFile(output, "wb", mtime=0) as file:
+            file.write(structure(size))
+        print("Wrote", output)
 
 
 if __name__ == "__main__":
