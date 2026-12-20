@@ -4,6 +4,23 @@ The design is Bob's, passed on by jes in tg 23238 and 23239 on 2026-12-20. The b
 This file records every decision the brief leaves open. Each one is numbered (D1, D2, …) so Bob's
 playtest notes can point at it, and each says where in the code it lives, so it is easy to change.
 
+## How to play
+
+1. **Craft** a Piston Expander (a row of planks, a row of redstone, a row of planks) or a
+   Bent Piston Expander (planks with an L of three redstone, any of its four turns).
+2. **Install**: right-click a folded piston, plain or sticky, with an expander. Each one makes
+   the push one block longer; a bent one then turns toward where you look. The piston becomes a
+   Telescoping Piston, with a small mark on its sides.
+3. **See the path**: look at a folded telescoping piston and its path shows as white outlines.
+   Hold an expander and the part it would add shows in green, or in red if it isn't allowed
+   (the path would cross itself or the piston, or the piston already holds the most it can).
+4. **Power it** like any piston. The head goes out along the path a block at a time, pushing
+   what is in front of it, and folds back when the power goes. A sticky one pulls a block back.
+5. **Take parts off**: sneak and right-click the folded piston, with an empty hand or an
+   expander, to get the last part back. With none left it is a plain piston again.
+6. **Break** it, or any block of its shaft, and you get one Telescoping Piston item that keeps
+   all its expanders; place it facing another way and the path turns with it.
+
 ## Parts
 
 - **Piston Expander** (straight): one more block of shaft in the direction the head is already
@@ -31,10 +48,15 @@ playtest notes can point at it, and each says where in the code it lives, so it 
   (Changed in milestone 2. At first only an empty hand took parts off, and sneaking with an
   expander installed it; but the part given back lands in the empty hand, so the next sneaking
   click put it straight back on.)
-- **D4 Preview.** Look at a telescoping piston, or at a plain piston while holding an expander, and
-  the programmed path shows as see-through outlines. The part you are about to add shows in a
-  different colour, and in red if it is not allowed (D5, D6). A shorter preview also shows in the
-  hotbar tooltip of a telescoping piston item.
+- **D4 Preview.** Look at a folded telescoping piston, or at a folded plain or sticky piston while
+  holding an expander, and the path shows as outlines a little smaller than a block, one for each
+  block beyond the base: white for the path it has. Holding an expander adds the part it would
+  install and the head beyond it, in green, or in red if installing would be refused (D5, D6: the
+  limit is the synced config's, so the server's). A bent one shows the turn it would make (D2).
+  The hand that counts is the main hand, or the off hand if the main hand is empty. Nothing shows
+  while a piston is out (D7). The outlines are drawn alongside the game's own outline of the
+  piston, so they show only while you look at it. A shorter preview is in the tooltip of a
+  telescoping piston item: the parts in order, with repeats run together ("Straight ×3, Bend up").
 - **D5 Self-crossing.** A part is refused when you try to install it if the path would then
   cross itself or pass through the base. You get a message, and the item is not used up.
 - **D6 Length limit.** At most 32 expanders by default (`maxExpanders` in the server config,
@@ -99,6 +121,8 @@ playtest notes can point at it, and each says where in the code it lives, so it 
   pictures drawn in the game's style. The elbow's cube uses the game's `piston_bottom` by id,
   so it needs no picture of its own. No picture of the game's is copied. While any of it is out,
   the base looks like the game's pushed-out piston base (its `piston_base` model) with the mark.
+  The mark lies the same way on all four sides, its long side across the piston, as on the item.
+  (Changed in milestone 3: on the sides it lay along the piston.)
 - **D19 A folded telescoping piston can't be pushed.** The game's pistons don't move blocks that
   have a block entity, and a telescoping piston keeps its expanders in one, folded or not. So
   unlike the game's own folded piston, other pistons can't push it, and slime doesn't carry it.
@@ -138,6 +162,17 @@ playtest notes can point at it, and each says where in the code it lives, so it 
 - Pictures (D18): `tools/make_expander_textures.py` draws the expanders and the mark. The
   folded piston names the game's `block/piston` and `block/sticky_piston` models and adds the mark;
   pushed out, it names `block/piston_base`.
+- The preview (D4): `ExpanderPreview` decides which outlines and what colours, with no game
+  classes, and is unit tested in `ExpanderPreviewTest`; it also runs the tooltip's repeats
+  together. The client-only `client/PistonBreakingClient` (an `@Mod` for the client dist only)
+  and `client/ExpanderPreviewRenderer` draw them through NeoForge's
+  `ExtractBlockOutlineRenderStateEvent`. Nothing else refers to the `client` package, so a
+  dedicated server never loads it. The parts reach the client in the block entity's update tag.
+- Tooltips: `ExpanderItem` (how to use an expander) and `TelescopingPistonItem` (its parts).
+- Pictures for checking by eye: `tools/ExpanderExamples.java` lays out the brief's examples with
+  `ExpanderPath.unfold`; `tools/render_preview.py` draws them from two sides with the mod's real
+  models and blockstates, and fails if the models don't join up along the path or the mark lies
+  the wrong way. CI uploads them in the `piston-breaking-preview` artifact.
 - In-game tests: `GameTests.java`. The movement tests run in a 16-block space,
   `structure/gametest_big.nbt`, written by `tools/make_empty_structure.py`.
 
@@ -150,8 +185,14 @@ Milestone 2 (done): the movement (D10–D14, D20), the unfolded blocks and their
 D16), breaking any of it and explosions (D8), no orphaned shaft, saving and loading part way
 out, and sneaking to take a part off with an expander in hand (D3).
 
-Not yet: the preview outlines (D4). Not seen in a game window: how the moving parts and the bent
-head look, and whether the animation runs smoothly. Not tried: real multiplayer, a real server
+Milestone 3 (done): the preview (D4) and the tooltip's shorter one, tooltips on the expanders,
+the mark lying the same way on every side, and pictures of the expanders, the folded pistons and
+the brief's examples drawn from the mod's models in CI.
+
+Not seen in a game window: the preview outlines (the client side is only seen to load, in a
+client run with no window), how the moving parts and the bent head look, and whether the
+animation runs smoothly. The pictures are drawn by the repository's own simple renderer, not the
+game's: no lighting beyond a shade per side, and the items flat. Not tried: real multiplayer, a real server
 restart (the tests save and load the block entity in place instead), a path running into chunks
 that aren't loaded, and pistons from other mods.
 

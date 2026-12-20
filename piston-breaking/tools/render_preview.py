@@ -582,10 +582,9 @@ def main(argv):
     if not examples:
         print(f"FAIL: {examples_file} holds no examples")
         return 1
-    if not self_test_joins(new, examples):
-        print("FAIL: the join check didn't catch an elbow turned the wrong way, so it can't be trusted")
-        return 1
     bad = []
+    if not self_test_joins(new, examples):
+        bad.append("the join check didn't catch an elbow turned the wrong way, so it can't be trusted")
     for ex in examples:
         problems = check_joins(new, ex)
         print(f"{'ok' if not problems else 'FAIL'}: {ex['name']}: {len(ex['blocks'])} blocks" + ("" if not problems else ", " + str(len(problems)) + " problems"))
