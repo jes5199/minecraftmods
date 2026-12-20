@@ -121,6 +121,41 @@ class AssetsTest {
         }
     }
 
+    private static final String[] PARTS = {"telescoping_head", "sticky_telescoping_head", "expander_shaft", "expander_elbow"};
+
+    /** EXPANDERS.md D8, D16, D18: the unfolded blocks have a look, a name, no drop of their own, and name only the game's piston pictures. */
+    @Test
+    void theUnfoldedBlocksLookLikeTheGamesPistonArm() throws IOException {
+        String names = text("/assets/pistonbreaking/lang/en_us.json");
+        String pickaxe = text("/data/minecraft/tags/block/mineable/pickaxe.json");
+        Set<String> allowed = Set.of("minecraft:block/piston_side", "minecraft:block/piston_bottom", "minecraft:block/piston_top", "minecraft:block/piston_top_sticky");
+        Pattern texture = Pattern.compile("\"(?:particle|side|end|platform|unsticky)\"\\s*:\\s*\"([^\"]+)\"");
+        Pattern model = Pattern.compile("\"model\"\\s*:\\s*\"pistonbreaking:block/([a-z_]+)\"");
+        for (String part : PARTS) {
+            String states = text("/assets/pistonbreaking/blockstates/" + part + ".json");
+            Matcher used = model.matcher(states);
+            int models = 0;
+            while (used.find()) {
+                models++;
+                String json = text("/assets/pistonbreaking/models/block/" + used.group(1) + ".json");
+                Matcher m = texture.matcher(json);
+                while (m.find()) {
+                    assertTrue(allowed.contains(m.group(1)), used.group(1) + " names a picture that isn't one of the game's piston pictures: " + m.group(1));
+                }
+            }
+            assertTrue(models > 0, part + "'s block state names no model of the mod's");
+            assertTrue(names.contains("\"block.pistonbreaking." + part + "\""), part + " has no name");
+            assertTrue(pickaxe.contains("\"pistonbreaking:" + part + "\""), part + " isn't quickest to break with a pickaxe");
+            assertTrue(AssetsTest.class.getResource("/data/pistonbreaking/loot_table/blocks/" + part + ".json") == null, part + " has a loot table, against D8");
+        }
+        for (String head : new String[] {"telescoping_head", "sticky_telescoping_head"}) {
+            String states = text("/assets/pistonbreaking/blockstates/" + head + ".json");
+            for (String facing : FACINGS) {
+                assertTrue(states.contains("\"facing\": \"" + facing + "\"") && states.contains("\"back\": \"" + facing + "\""), head + " has no look facing or backing " + facing);
+            }
+        }
+    }
+
     private static String text(String path) throws IOException {
         try (InputStream in = AssetsTest.class.getResourceAsStream(path)) {
             assertTrue(in != null, "Missing from the jar: " + path);
