@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Draws Piston Breaking's halves next to the game's own pistons, and checks their pictures.
 
-    python3 tools/render_preview.py ASSETS OLD_REF OUT
+    python3 tools/render_preview.py ASSETS OLD_REF OUT EXAMPLES
 
 ASSETS is the assets folder unzipped from the game's client jar (holding minecraft/textures,
 minecraft/models and minecraft/blockstates). OLD_REF is a git ref (such as piston-breaking-v0.2.0)
@@ -9,9 +9,16 @@ whose models and pictures are drawn as "old"; they are read with `git show`. OUT
 preview.png, one picture with a row each for old, new and the game's own, and every tile of it on
 its own, enlarged; and telescoping.png, a telescoping piston unfolded round a bend.
 
+EXAMPLES is the JSON that tools/ExpanderExamples.java prints: telescoping pistons laid out along
+the mod's own ExpanderPath.unfold. Each is drawn large, as expanders-<name>.png, with the
+expander items (expanders-items.png) and the folded telescoping pistons (expanders-folded.png).
+
 It fails (exits 1) if a picture named by this mod's models is neither in the game nor in the mod,
-or if a model can't be drawn. No picture of the game's is kept in this repository; they are read
-from ASSETS while this runs.
+if a model can't be drawn, or if the models of an example don't join up along its path: each
+block's rods must reach just the faces the path goes through, and a head's plate must face the
+way it travels (check_joins). That check is first run on a copy of an example with an elbow
+turned the wrong way, and fails if it doesn't catch it. No picture of the game's is kept in this
+repository; they are read from ASSETS while this runs.
 """
 
 import io
@@ -20,7 +27,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 MOD = Path(__file__).resolve().parent.parent
 MOD_ASSETS = MOD / "src/main/resources/assets"
@@ -254,24 +261,32 @@ class Canvas:
                 self.px[qx, py] = (round(r * shade), round(g * shade), round(b * shade), 255)
 
 
-def draw_block(canvas, src, block, state, offset=(0, 0, 0)):
+def from_behind(p):
+    """A half turn about the vertical, so that a scene drawn after it is seen from up, north and west."""
+    return (-p[0], p[1], -p[2])
+
+
+def draw_model(canvas, src, ident, rx=0, ry=0, offset=(0, 0, 0), turn=None):
+    textures, elements = load_model(src, ident)
+    turn = turn or (lambda p: p)
+    place = lambda p: turn(tuple(a + o for a, o in zip(rot_y(rot_x(p, rx), ry), offset)))
+    for e in elements:
+        for name, f in e["faces"].items():
+            n = rot_y(rot_x(tuple(8 + c for c in NORMALS[name]), rx), ry)
+            n = tuple(round(c - 8) for c in n)
+            if sum(a * b for a, b in zip(turn(n), VIEW)) <= 0:
+                continue
+            final = next(k for k, v in NORMALS.items() if v == n)
+            tex = src.texture(resolve(textures, f["texture"], ident))
+            pic = face_picture(tex, f.get("uv") or default_uv(name, e["from"], e["to"]), f.get("rotation", 0))
+            if pic is None:
+                continue
+            canvas.face([place(p) for p in face_corners(name, e["from"], e["to"])], pic, SHADE[final])
+
+
+def draw_block(canvas, src, block, state, offset=(0, 0, 0), turn=None):
     for entry in blockstate_models(src, block, state):
-        ident = entry["model"]
-        textures, elements = load_model(src, ident)
-        rx, ry = entry.get("x", 0), entry.get("y", 0)
-        place = lambda p: tuple(a + o for a, o in zip(rot_y(rot_x(p, rx), ry), offset))
-        for e in elements:
-            for name, f in e["faces"].items():
-                n = rot_y(rot_x(tuple(8 + c for c in NORMALS[name]), rx), ry)
-                n = tuple(round(c - 8) for c in n)
-                if sum(a * b for a, b in zip(n, VIEW)) <= 0:
-                    continue
-                final = next(k for k, v in NORMALS.items() if v == n)
-                tex = src.texture(resolve(textures, f["texture"], ident))
-                pic = face_picture(tex, f.get("uv") or default_uv(name, e["from"], e["to"]), f.get("rotation", 0))
-                if pic is None:
-                    continue
-                canvas.face([place(p) for p in face_corners(name, e["from"], e["to"])], pic, SHADE[final])
+        draw_model(canvas, src, entry["model"], entry.get("x", 0), entry.get("y", 0), offset, turn)
 
 
 def tile(src, blocks):
@@ -283,11 +298,165 @@ def tile(src, blocks):
     return c.img
 
 
+# The expanders (EXPANDERS.md D16): examples drawn large, and the check that their models join up.
+
+OPPOSITE = {"up": "down", "down": "up", "north": "south", "south": "north", "east": "west", "west": "east"}
+AXES = {"x": 0, "y": 1, "z": 2}
+FACE = {"down": (1, 0), "up": (1, 16), "north": (2, 0), "south": (2, 16), "west": (0, 0), "east": (0, 16)}
+
+
+def placed_boxes(src, block, state):
+    """Every element of the block's models, as (from, to) after the block state's turns."""
+    boxes = []
+    for entry in blockstate_models(src, block, state):
+        _, elements = load_model(src, entry["model"])
+        rx, ry = entry.get("x", 0), entry.get("y", 0)
+        for e in elements:
+            a = rot_y(rot_x(tuple(e["from"]), rx), ry)
+            b = rot_y(rot_x(tuple(e["to"]), rx), ry)
+            boxes.append((tuple(min(p, q) for p, q in zip(a, b)), tuple(max(p, q) for p, q in zip(a, b))))
+    return boxes
+
+
+def openings(boxes):
+    """(rods, plates): the faces a rod at most 6 pixels across reaches at its middle, and the faces a whole-face plate at most 4 thick lies on."""
+    rods, plates = set(), set()
+    for f, t in boxes:
+        for face, (axis, edge) in FACE.items():
+            if not (t[axis] >= 16 if edge == 16 else f[axis] <= 0):
+                continue
+            b, c = [i for i in range(3) if i != axis]
+            across = (t[b] - f[b], t[c] - f[c])
+            if f[b] < 8 < t[b] and f[c] < 8 < t[c] and max(across) <= 6:
+                rods.add(face)
+            if min(across) >= 16 and t[axis] - f[axis] <= 4:
+                plates.add(face)
+    return rods, plates
+
+
+def check_joins(src, example):
+    """What is wrong with how the example's models join up along its path; empty if nothing."""
+    bad = []
+    blocks = example["blocks"]
+    if len(blocks) < 2:
+        return [f"{example['name']}: only {len(blocks)} blocks, nothing to join"]
+    for i, b in enumerate(blocks):
+        rods, plates = openings(placed_boxes(src, b["block"], b["state"]))
+        role, came, goes = b["role"], b["in"], b["out"]
+        want_rods = {"base": {goes}, "straight": {OPPOSITE[came], goes}, "elbow": {OPPOSITE[came], goes}, "head": {OPPOSITE[came]}}[role]
+        want_plates = {goes} if role == "head" else set()
+        where = f"{example['name']} block {i} ({role}, {b['block']} {b['state']} at {b['pos']})"
+        if rods != want_rods:
+            bad.append(f"{where}: rods reach {sorted(rods)}, the path goes through {sorted(want_rods)}")
+        if plates != want_plates:
+            bad.append(f"{where}: plates on {sorted(plates) or 'no face'}, should be on {sorted(want_plates) or 'no face'}")
+        if i > 0:
+            prev = blocks[i - 1]
+            step = tuple(p - q for p, q in zip(b["pos"], prev["pos"]))
+            if step != NORMALS[prev["out"]]:
+                bad.append(f"{where}: is not one block {prev['out']} of the block before")
+    return bad
+
+
+def self_test_joins(src, examples):
+    """The check must catch an elbow turned the wrong way; if it doesn't, it is blind."""
+    for ex in examples:
+        for i, b in enumerate(ex["blocks"]):
+            if b["block"] == "pistonbreaking:expander_elbow":
+                wrong = json.loads(json.dumps(ex))
+                st = wrong["blocks"][i]["state"]
+                st["front"] = OPPOSITE[st["front"]] if OPPOSITE[st["front"]] != st["back"] else next(d for d in OPPOSITE if d not in (st["front"], st["back"]))
+                caught = check_joins(src, wrong)
+                print(f"self-test: {ex['name']} with block {i}'s elbow turned to {st['front']}: " + (f"caught ({caught[0]})" if caught else "NOT caught"))
+                return bool(caught)
+    print("self-test: no example has an elbow to turn")
+    return False
+
+
+def font(size):
+    try:
+        return ImageFont.load_default(size=size)
+    except TypeError:  # Pillow before 10.1
+        return ImageFont.load_default()
+
+
+def view(src, blocks, turn=None):
+    """The blocks drawn on one picture sized to fit them."""
+    t = turn or (lambda p: p)
+    corners = [project(t(tuple(16 * c + d for c, d in zip(pos, (dx, dy, dz)))))
+               for _, _, pos in blocks for dx in (0, 16) for dy in (0, 16) for dz in (0, 16)]
+    xs, ys = [c[0] for c in corners], [c[1] for c in corners]
+    pad = 12
+    w, h = int(max(xs) - min(xs)) + 2 * pad, int(max(ys) - min(ys)) + 2 * pad
+    canvas = Canvas(w, h, pad - min(xs), pad - min(ys))
+    for block, state, pos in blocks:
+        draw_block(canvas, src, block, state, tuple(16 * c for c in pos), turn)
+    return canvas.img
+
+
+def scene(src, blocks, title, unit_scale=2):
+    """The blocks seen from the south-east and, beside that, from the north-west, enlarged unit_scale times, with a title."""
+    views = [("from up, south and east", view(src, blocks)), ("from up, north and west", view(src, blocks, from_behind))]
+    views = [(label, img.resize((img.width * unit_scale, img.height * unit_scale), Image.NEAREST)) for label, img in views]
+    top, gap = 80, 40
+    sheet = Image.new("RGBA", (max(sum(img.width for _, img in views) + gap * 3, 900), max(img.height for _, img in views) + top + 10), (40, 44, 52, 255))
+    draw = ImageDraw.Draw(sheet)
+    draw.text((12, 10), title, fill=(235, 235, 235), font=font(22))
+    x = gap
+    for label, img in views:
+        draw.text((x, 46), label, fill=(190, 190, 190), font=font(18))
+        sheet.alpha_composite(img, (x, top))
+        x += img.width + gap
+    return sheet
+
+
+def draw_expanders(src, examples, out):
+    """The expander items, the folded pistons and the examples, each its own large picture. Returns False on a problem."""
+    # The items: flat pictures, as the game draws them in a hand or the inventory.
+    names = [("piston_expander", "Piston Expander"), ("bent_piston_expander", "Bent Piston Expander")]
+    size = 16 * 24
+    sheet = Image.new("RGBA", (len(names) * (size + 40) + 40, size + 90), (40, 44, 52, 255))
+    draw = ImageDraw.Draw(sheet)
+    for i, (item, label) in enumerate(names):
+        model = src.json("models", f"pistonbreaking:item/{item}")
+        pic = src.texture(model["textures"]["layer0"]).resize((size, size), Image.NEAREST)
+        x = 40 + i * (size + 40)
+        sheet.alpha_composite(pic, (x, 60))
+        draw.text((x, 18), label, fill=(235, 235, 235), font=font(22))
+    sheet.save(out / "expanders-items.png")
+
+    # Folded, as placed (facing up and facing north) and as the item (the game's inventory piston with the mark).
+    folded = []
+    for sticky in ("", "sticky_"):
+        for facing in ("up", "north"):
+            c = Canvas(160, 200, 80, 136)
+            draw_block(c, src, f"pistonbreaking:{sticky}telescoping_piston", {"facing": facing, "extended": "false"})
+            folded.append((f"{sticky.replace('_', ' ')}placed facing {facing}", c.img))
+        c = Canvas(160, 200, 80, 136)
+        draw_model(c, src, f"minecraft:block/{sticky}piston_inventory")
+        draw_model(c, src, "pistonbreaking:block/telescoping_mark_inventory")
+        folded.append((f"{sticky.replace('_', ' ')}item", c.img))
+    k = 3
+    sheet = Image.new("RGBA", (3 * 160 * k, 2 * (200 * k + 40) + 50), (40, 44, 52, 255))
+    draw = ImageDraw.Draw(sheet)
+    draw.text((12, 10), "Folded telescoping pistons (top row plain, bottom row sticky)", fill=(235, 235, 235), font=font(22))
+    for i, (label, img) in enumerate(folded):
+        x, y = (i % 3) * 160 * k, 50 + (i // 3) * (200 * k + 40)
+        sheet.alpha_composite(img.resize((160 * k, 200 * k), Image.NEAREST), (x, y + 30))
+        draw.text((x + 12, y), label, fill=(210, 210, 210), font=font(20))
+    sheet.save(out / "expanders-folded.png")
+
+    for ex in examples:
+        blocks = [(b["block"], b["state"], tuple(b["pos"])) for b in ex["blocks"]]
+        scene(src, blocks, ex["title"]).save(out / f"expanders-{ex['name']}.png")
+    print(f"Wrote expanders-items.png, expanders-folded.png and {len(examples)} examples")
+
+
 def main(argv):
-    if len(argv) != 4:
+    if len(argv) != 5:
         print(__doc__)
         return 2
-    vanilla, old_ref, out = Path(argv[1]), argv[2], Path(argv[3])
+    vanilla, old_ref, out, examples_file = Path(argv[1]), argv[2], Path(argv[3]), Path(argv[4])
     if not (vanilla / "minecraft/textures/block").is_dir():
         print(f"FAIL: {vanilla} has no minecraft/textures/block: not the game's assets folder")
         return 1
@@ -371,6 +540,29 @@ def main(argv):
         return 1
     canvas.img.resize((840, 800), Image.NEAREST).save(out / "telescoping.png")
     print(f"Wrote {out / 'telescoping.png'}")
+
+    # The expanders: the examples' models must join up along their paths, and the check must be able to fail.
+    examples = json.loads(examples_file.read_text())
+    if not examples:
+        print(f"FAIL: {examples_file} holds no examples")
+        return 1
+    if not self_test_joins(new, examples):
+        print("FAIL: the join check didn't catch an elbow turned the wrong way, so it can't be trusted")
+        return 1
+    bad = []
+    for ex in examples:
+        problems = check_joins(new, ex)
+        print(f"{'ok' if not problems else 'FAIL'}: {ex['name']}: {len(ex['blocks'])} blocks" + ("" if not problems else ", " + str(len(problems)) + " problems"))
+        bad += problems
+    if bad:
+        for b in bad:
+            print(f"FAIL: {b}")
+        return 1
+    try:
+        draw_expanders(new, examples, out)
+    except Problem as p:
+        print(f"FAIL: the expanders: {p}")
+        return 1
     return 0
 
 

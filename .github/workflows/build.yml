@@ -96,6 +96,7 @@ jobs:
             'assets/minecraft/textures/block/piston*' \
             'assets/minecraft/models/block/*piston*' \
             'assets/minecraft/models/block/block.json' \
+            'assets/minecraft/models/block/cube*.json' \
             'assets/minecraft/blockstates/piston*' \
             'assets/minecraft/blockstates/sticky_piston*'
           find "$RUNNER_TEMP/game" -type f | sort
@@ -113,8 +114,22 @@ jobs:
       - name: Check the mod's own pictures are the ones the script draws
         run: python -I tools/make_expander_textures.py --check
 
-      - name: Draw and check the halves
-        run: python -I tools/render_preview.py "$RUNNER_TEMP/game/assets" piston-breaking-v0.2.0 "$RUNNER_TEMP/preview"
+      # The examples are laid out by the mod's own path code (ExpanderPath), which needs no game classes.
+      - name: Setup JDK 25
+        uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+
+      - name: Lay out the telescoping piston examples
+        run: |
+          javac -d "$RUNNER_TEMP/examples" src/main/java/io/github/jes5199/pistonbreaking/ExpanderPath.java tools/ExpanderExamples.java
+          java -cp "$RUNNER_TEMP/examples" ExpanderExamples > "$RUNNER_TEMP/examples.json"
+          cat "$RUNNER_TEMP/examples.json"
+
+      # Also fails if the expanders' models don't join up along the examples' paths.
+      - name: Draw and check the halves and the expanders
+        run: python -I tools/render_preview.py "$RUNNER_TEMP/game/assets" piston-breaking-v0.2.0 "$RUNNER_TEMP/preview" "$RUNNER_TEMP/examples.json"
 
       - name: Upload the pictures
         if: always()
