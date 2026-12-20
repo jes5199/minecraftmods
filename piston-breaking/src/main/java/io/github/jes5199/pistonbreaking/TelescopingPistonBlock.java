@@ -35,12 +35,16 @@ public class TelescopingPistonBlock extends DirectionalBlock implements EntityBl
     public static final BooleanProperty EXTENDED = PistonBaseBlock.EXTENDED;
 
     private final boolean sticky;
-    private final java.util.Map<Direction, VoxelShape> extendedShapes = Shapes6.back();
+    /** Pushed out: the game's pushed-out piston base, and the start of the shaft in its open face. */
+    private final java.util.Map<Direction, VoxelShape> extendedShapes = new java.util.EnumMap<>(Direction.class);
 
     public TelescopingPistonBlock(boolean sticky, Properties properties) {
         super(properties);
         this.sticky = sticky;
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(EXTENDED, false));
+        for (Direction facing : Direction.values()) {
+            extendedShapes.put(facing, Shapes.or(Shapes6.box(facing, 0, 12, 0), Shapes6.box(facing, 12, 16, 6)));
+        }
     }
 
     public boolean sticky() {

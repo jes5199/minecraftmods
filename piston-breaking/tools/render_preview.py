@@ -28,7 +28,7 @@ REPO_PATH = "piston-breaking/src/main/resources/assets"  # where git show finds 
 HALVES = ["piston_back", "piston_front", "sticky_piston_front"]
 # The unfolded telescoping piston's blocks (EXPANDERS.md D16, D18): checked by the same gate, and
 # drawn as a short assembly in telescoping.png.
-PARTS = ["telescoping_head_plate", "sticky_telescoping_head_plate", "expander_rod_half", "expander_shaft", "expander_hub"]
+PARTS = ["telescoping_head_plate", "sticky_telescoping_head_plate", "expander_rod_half", "expander_shaft", "expander_hub", "expander_base_rod"]
 ASSEMBLY = [
     ("pistonbreaking:telescoping_piston", {"facing": "up", "extended": "true"}, (0, 0, 0)),
     ("pistonbreaking:expander_shaft", {"axis": "y"}, (0, 16, 0)),
@@ -362,14 +362,14 @@ def main(argv):
     print(f"Wrote {out / 'preview.png'} and {3 * len(tiles)} tiles")
 
     # A telescoping piston, part way out round a bend, and a sticky one with a bent head.
-    canvas = Canvas(320, 380, 90, 230)
+    canvas = Canvas(420, 400, 190, 240)
     try:
         for block, state, off in ASSEMBLY:
             draw_block(canvas, new, block, state, off)
     except Problem as p:
         print(f"FAIL: the telescoping piston: {p}")
         return 1
-    canvas.img.resize((640, 760), Image.NEAREST).save(out / "telescoping.png")
+    canvas.img.resize((840, 800), Image.NEAREST).save(out / "telescoping.png")
     print(f"Wrote {out / 'telescoping.png'}")
     return 0
 

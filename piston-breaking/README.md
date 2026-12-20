@@ -54,7 +54,22 @@ bend, beside a plain one that leaves it; and sneaking to take parts off with an 
 All RESULT_LINE
 
 Each was seen to fail with its feature broken on purpose, on throwaway branches since deleted:
-RED_LINES
+CI run 50670066687 (each step in leaving a block of shaft behind, and parts with no piston
+staying: 13 movement tests failed, e.g. "Eight straight expanders, unpowered: beyond the head,
+path[1] at 2, 1, 7 is pistonbreaking:expander_shaft[axis=x]"); run 50670070961 (an expander
+dropped for each block of shaft taken away: "Breaking the shaft of a piston going out dropped [1
+pistonbreaking:telescoping_piston, 1 pistonbreaking:piston_expander, ...], not one telescoping
+piston"); run 50670075370 (the head ignoring what is in its way: 5 failed, e.g. "Still up against
+obsidian, 20 ticks later: the piston at 1, 1, 4 is 7 out, not 3" and "The pushed block isn't one
+past the head, at 4, 1, 0: there is minecraft:air"); run 50670079601 (other pistons allowed to
+push the shaft: "A piston from the game pushing a telescoping piston: at 3, 1, 5 there is
+pistonbreaking:piston_back[facing=north], not a piston"); run 50670700124 (no check on loading:
+"The piston loaded with a hole in its shaft didn't fold within 10 ticks: it stayed 3 out"); and
+run 50670087911 (sneaking with an expander in hand installing it, as in milestone 1: "A sneaking
+click holding an expander: the parts are [three straight], not [one]"). The loading test at
+first passed with its check switched off (runs 50670084442 and 50670520382): the parts' own
+checks, still running after the head arrived, found the hole first. It now waits for those
+before making the hole.
 
 Not checked: nobody has seen the expanders, the mark, the tooltip, the shaft, the bent head or
 the movement in a game window, so how the parts look and whether they slide smoothly is not

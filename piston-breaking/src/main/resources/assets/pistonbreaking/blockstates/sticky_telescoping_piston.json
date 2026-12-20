@@ -170,6 +170,65 @@
         "model": "pistonbreaking:block/telescoping_mark",
         "y": 270
       }
+    },
+    {
+      "when": {
+        "extended": "true",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/expander_base_rod",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "extended": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/expander_base_rod",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "extended": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/expander_base_rod"
+      }
+    },
+    {
+      "when": {
+        "extended": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/expander_base_rod",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "extended": "true",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/expander_base_rod",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "extended": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/expander_base_rod",
+        "y": 270
+      }
     }
   ]
 }
