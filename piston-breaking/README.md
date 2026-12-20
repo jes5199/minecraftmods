@@ -80,7 +80,14 @@ front; a front pulled onto a back by a sticky piston; a front carried onto a bac
 halves of an open piston carried together on slime, joining again.
 Each of those checks that the right number of halves is there and that nothing was dropped.
 
-RED_RUNS
+Every new in-game test has been seen to fail with its feature broken on purpose, on throwaway
+branches since deleted: CI run 50569464390 (the change to the game's piston code switched off:
+the four split tests failed, e.g. "An open piston's body pushed from the side: at 4, 1, 2 is
+minecraft:air, not pistonbreaking:piston_back[facing=up]"), run 50569696468 (the same, for the
+slime test added after: "The slime didn't move"), and run 50569466896 (no joining, and end-on
+pushes splitting too: every joining test failed, and the end-on control failed with "An open
+piston pushed into its head: at 3, 1, 2 there is pistonbreaking:piston_front[facing=east], not a
+piston").
 
 0.1.0:
 
@@ -96,6 +103,10 @@ tests failed) and 50566154748 (halves joining whatever way they face, and a lone
 piston: the other test and the stay-apart control failed). Those throwaway branches are deleted.
 
 ## Not checked
+
+For 0.2.0: nobody has seen a split in a game window, so whether the moving half looks right while
+it slides is not verified. Not tried: a split while the world is saved and loaded, very long slime
+contraptions, and pistons from other mods.
 
 Nobody has looked at the blocks in a game window, so how the pictures and models look, and that
 the models face the right way, is not verified. No real player has played with it; the tests use
