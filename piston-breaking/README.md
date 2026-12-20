@@ -51,7 +51,9 @@ way out, and loading one whose shaft lost a block without telling anything; pist
 game failing to push the shaft, the head, the base or a folded telescoping piston; the head
 splitting an open piston from the side as 0.2.0 does; a sticky one pulling a block back round a
 bend, beside a plain one that leaves it; and sneaking to take parts off with an expander in hand.
-All RESULT_LINE
+All passed in CI run 50670992244: the 37 in-game tests (these 14 and the 23 before them) and 25
+unit tests, among them a new check that the unfolded blocks name only the game's piston pictures
+and have no drops of their own.
 
 Each was seen to fail with its feature broken on purpose, on throwaway branches since deleted:
 CI run 50670066687 (each step in leaving a block of shaft behind, and parts with no piston

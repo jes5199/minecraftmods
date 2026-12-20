@@ -127,7 +127,8 @@ playtest notes can point at it, and each says where in the code it lives, so it 
   `sticky_telescoping_head`), `ExpanderShaftBlock` (`expander_shaft`) and `ExpanderElbowBlock`
   (`expander_elbow`), all `ExpanderPartBlock`s, which check that they still belong to a piston and
   break their piston when broken. `Telescope.owner` follows a part back to its base. Their
-  models are `models/block/expander_*.json` and `*telescoping_head_plate.json`, all naming the
+  models are `models/block/expander_*.json` and `*telescoping_head_plate.json` (`expander_base_rod`
+  fills the pushed-out base's open face), all naming the
   game's piston pictures; `tools/render_preview.py` checks those pictures exist in the game and
   draws a short assembly.
 - What the item carries (D8, D9): the `pistonbreaking:expanders` component, `ExpanderParts`. The
