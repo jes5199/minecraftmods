@@ -590,16 +590,13 @@ def main(argv):
         problems = check_joins(new, ex)
         print(f"{'ok' if not problems else 'FAIL'}: {ex['name']}: {len(ex['blocks'])} blocks" + ("" if not problems else ", " + str(len(problems)) + " problems"))
         bad += problems
+    mark = check_mark(new)
+    print("ok: the mark lies across the piston on every side" if not mark else f"FAIL: the mark: {len(mark)} problems")
+    bad += mark
     if bad:
         for b in bad:
             print(f"FAIL: {b}")
         return 1
-    bad = check_mark(new)
-    for b in bad:
-        print(f"FAIL: {b}")
-    if bad:
-        return 1
-    print("ok: the mark lies across the piston on every side")
     try:
         draw_expanders(new, examples, out)
     except Problem as p:
