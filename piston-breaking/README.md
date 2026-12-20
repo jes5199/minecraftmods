@@ -3,7 +3,7 @@
 A NeoForge mod for Minecraft 26.3 (NeoForge 26.3.0.102). Breaking a piston gives you its two
 halves. Put them together and you have a piston again.
 
-## Telescoping pistons (in progress)
+## Telescoping pistons
 
 Bob's design, passed on by jes (tg 23238, 23239): pistons whose head travels along a path of
 expanders, straight and bent. [EXPANDERS.md](EXPANDERS.md) holds every decision (D1–D20) and
@@ -26,6 +26,38 @@ changes part way reverse it from where it is. Obsidian or anything else it can't
 until the way is clear. Breaking any part of it, or blowing it up, gives back the one item with
 all its expanders, and leaves no shaft behind. The shaft can't be pushed by other pistons, and
 nor can a folded telescoping piston (D19).
+
+Milestone 3 is in. Look at a folded telescoping piston and its path shows as white outlines;
+hold an expander while looking at a folded piston (plain, sticky or telescoping) and the part it
+would add shows in green, turned the way a bent one would turn, or in red if it would be refused.
+The item's tooltip lists the path with repeats run together, and the expanders' tooltips say
+how to use them. The mark on a folded telescoping piston now lies the same way on all four sides.
+EXPANDERS.md starts with a short "How to play".
+
+Tested for milestone 3: unit tests for the preview (`ExpanderPreviewTest`: the path in white,
+nothing for the game's piston with nothing in hand or for a piston that is out, the next part
+and head in green, a bend following the look as installing does, red for a part crossing the
+path or over the length limit, and the tooltip's runs); an in-game test that the parts reach
+players in the block entity's update packet; CI starting the game as a client without a window
+(`gradlew runData`) and checking that the preview loaded, and that the dedicated game test
+server never loaded it (`tools/check_client_side.sh`); and `tools/render_preview.py` drawing the
+expander items, the folded pistons and the brief's examples from the mod's real models, failing
+if the models don't join up along the path or the mark lies the wrong way.
+
+Each new gate was seen to fail on a throwaway branch since deleted, CI run 50672820823, with the
+preview never showing red, the elbows' west and east swapped, the mark back as it was, and the
+client side loaded on every side: `aPartThatWouldCrossThePathIsRed` and
+`aPartOverTheLengthLimitIsRed` ("expected: <[PATH, PATH, REFUSED, REFUSED]> but was: <[PATH,
+PATH, NEXT, NEXT]>"); "FAIL: example2-up-then-left block 1 (elbow, ... 'front': 'west' ...): rods
+reach ['down', 'east'], the path goes through ['down', 'west']" (and the self-test, "the join
+check didn't catch an elbow turned the wrong way"); "FAIL: telescoping_mark east face: 6 pixels
+along the piston, not 4"; and "The dedicated server loaded the client side". All pass on the
+work branch, run 50672817042: 36 unit tests and 38 in-game tests.
+
+Not checked for milestone 3: nobody has seen the outlines in a game window, so whether they show,
+their colours and their thickness are not verified; the client run only shows that the client
+side loads without crashing. The pictures come from the repository's own simple renderer, not
+the game's.
 
 Tested: unit tests for the path (`ExpanderPathTest`: straight, the four bends from a horizontal
 facing, bends from a vertical one, several bends, a 30-part winding 3D path, crossing itself and
