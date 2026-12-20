@@ -18,16 +18,19 @@ playtest notes can point at it, and each says where in the code it lives, so it 
 - **D1 Installing.** Right-click a folded piston (plain or sticky, or one that is already
   telescoping) with an expander to add that part to the end of its path. In survival this uses up
   one expander. The first expander turns a plain piston into a telescoping one, facing the same
-  way. Sneaking or not makes no difference when holding an expander.
+  way. This is a plain right-click: sneaking takes a part off instead (D3).
 - **D2 Which way a bend turns.** The bend turns toward the direction you are looking: of the four
   directions at right angles to the shaft at that point, the one closest to where you look. Up and
   down count, so a bend can turn vertically. Hold the bent expander and the preview (D4) shows the
   turn before you click. If two directions are equally close, the first in the game's order
   (down, up, north, south, west, east) wins.
-- **D3 Removing.** Sneak and right-click a folded telescoping piston with an empty hand to take
-  off the last part and get it back. Once the last expander is off, the block is an ordinary piston
-  again. In creative nothing is used up when installing, so nothing is given back either. If the
-  inventory is full, the part drops in front of the piston.
+- **D3 Removing.** Sneak and right-click a folded telescoping piston, with an empty hand or with
+  an expander in it, to take off the last part and get it back. Once the last expander is off,
+  the block is an ordinary piston again. In creative nothing is used up when installing, so
+  nothing is given back either. If the inventory is full, the part drops in front of the piston.
+  (Changed in milestone 2. At first only an empty hand took parts off, and sneaking with an
+  expander installed it; but the part given back lands in the empty hand, so the next sneaking
+  click put it straight back on.)
 - **D4 Preview.** Look at a telescoping piston, or at a plain piston while holding an expander, and
   the programmed path shows as see-through outlines. The part you are about to add shows in a
   different colour, and in red if it is not allowed (D5, D6). A shorter preview also shows in the
@@ -43,7 +46,16 @@ playtest notes can point at it, and each says where in the code it lives, so it 
 - **D8 Breaking.** Breaking the base, or any part of the unfolded assembly, folds the whole
   assembly away at once, with no item drops for the shaft. The base drops as one Telescoping Piston
   item that keeps its expanders (you can see them in the tooltip), so nothing is lost or copied.
-  Explosions are treated the same way.
+  Explosions are treated the same way. In a creative player's hands nothing drops, as with any
+  block. Each part knows its piston only by following the shaft back to the base: a head along
+  its rod, a straight block along its axis, an elbow out by its other end; the base must then
+  have that very block out at that point. A part that leads back to no piston takes itself away,
+  without drops, a moment after anything next to it changes. A base taken away by any means
+  takes its shaft with it; one replaced by `/setblock` leaves that to the parts, since the command
+  skips the base's own clean-up, and they go one after another as each finds the one before it
+  gone. (`/setblock` in strict mode tells nothing at all: those parts go when the game next
+  ticks them at random.) On loading, a base checks that its shaft is all there as far as it was
+  out; if not, it folds what is left away and, if powered, goes out again.
 - **D9 Placing a configured piston.** The path turns with the piston. It is stored relative to the
   direction the piston faced when it was configured, so placing the piston facing another way
   rotates the whole path with it. The turn that takes the old facing to the new one: between two
@@ -53,29 +65,48 @@ playtest notes can point at it, and each says where in the code it lives, so it 
   facing it was set up with alongside the parts.
 - **D10 Pushing.** At each step the head pushes the blocks in front of it in the direction it is
   moving, using the game's own push rules (at most 12 blocks, the usual blocks that can't be moved
-  or that break). This mod's own rules apply too: an open piston hit from the side splits.
+  or that break). This mod's own rules apply too: an open piston hit from the side splits. Where
+  the shaft bends, the head moving into the elbow's block pushes what was there the elbow's new
+  way, so a block pushed along the shaft turns with it and stays just in front of the head.
 - **D11 Blocked.** If the head can't move, extension stops where it is and waits. While power
   stays on it tries again every few ticks, so clearing the obstruction lets it carry on.
 - **D12 Timing.** Each step takes as long as one move of an ordinary piston (2 ticks), and uses
-  the game's own moving-block animation.
+  the game's own moving-block animation. The very last step back, into the base, is not drawn
+  moving: the head just goes. (The game draws its own piston's last step by making the base a
+  moving block for a moment, which would lose what a telescoping piston's base holds.)
 - **D13 Reversing.** Losing power, even while extending, starts folding it back step by step
   along the same path. Getting power back, even while folding, starts extending again from where
   it is.
 - **D14 Sticky.** The head of a sticky telescoping piston pulls the block it touches back
   with it, one step at a time, all the way along the path. As with a sticky piston, it leaves that
-  block behind if the block can't be pulled.
+  block behind if the block can't be pulled. The block it touches is the one in front of its
+  plate, which faces the way the shaft goes on, so the block follows the shaft back round its
+  bends and ends just in front of the base.
 - **D15 The unfolded assembly can't be moved.** Other pistons can't push or pull any part of the
   assembly, as with the game's own extended piston. The 0.2.0 side-split does not apply to the
-  assembly.
+  assembly. (The parts' push reaction is the game's `IMMOVEABLE`, its name in 26.3 for what
+  older versions called `BLOCK`.)
 - **D16 Shapes.** The shaft is 4 pixels thick, like the game's piston arm. An elbow is two half
   shafts meeting at a cube, and the head is a 4-pixel plate on a shaft. You can only walk into or
-  select what you can see.
+  select what you can see. A head that stops on an elbow's block is bent like the elbow: its plate
+  faces the elbow's new way, and its rod goes back the old way through a cube. So the head block
+  has two directions, the way it faces and the way back, not just a facing.
 - **D17 Recipes.** As in the brief. The bent expander takes its redstone in any of the four
   rotations of the L shape, and the items made are all the same. Its direction is set when it is
   installed (D2), not by the recipe.
 - **D18 Looks.** The shaft and head use the game's piston pictures by id (`piston_side`,
-  `piston_top`, `piston_top_sticky`), as the 0.3.0 halves do. The expander items and the elbow hub
-  are original pictures drawn in the game's style. No picture of the game's is copied.
+  `piston_top`, `piston_top_sticky`), as the 0.3.0 halves do. The expander items are original
+  pictures drawn in the game's style. The elbow's cube uses the game's `piston_bottom` by id,
+  so it needs no picture of its own. No picture of the game's is copied. While any of it is out,
+  the base looks like the game's pushed-out piston base (its `piston_base` model) with the mark.
+- **D19 A folded telescoping piston can't be pushed.** The game's pistons don't move blocks that
+  have a block entity, and a telescoping piston keeps its expanders in one, folded or not. So
+  unlike the game's own folded piston, other pistons can't push it, and slime doesn't carry it.
+  Accepted: making it movable would mean carrying its expanders through the move by hand.
+- **D20 Power.** A telescoping piston is powered just when the game's own piston in its place would
+  be: power into any side but its front, or into the block above it (the game's quasi-connected
+  rule). It asks the game's own code (`PistonBaseBlock.getNeighborSignal`), so it follows any
+  change to that rule.
 
 ## Where it lives
 
@@ -85,23 +116,43 @@ playtest notes can point at it, and each says where in the code it lives, so it 
 - Installing and taking off (D1, D3, D5, D7) and the length limit's config (D6):
   `Expanders`. It listens for NeoForge's `PlayerInteractEvent.RightClickBlock`, since the game's
   piston has no hook for using an item on it.
-- What a telescoping piston holds: `TelescopingPistonBlockEntity` (parts, and the extension
-  progress the movement will use). The block is `TelescopingPistonBlock`.
+- What a telescoping piston holds, and its movement (D10–D14, D20): `TelescopingPistonBlockEntity`.
+  It keeps the parts and the progress, how many blocks of the path beyond the base are taken (0
+  folded, parts + 1 all the way out), and ticks on the server: a step every 2 ticks toward all the
+  way out when powered and toward folded when not. Its `moveBlocks` is the game's
+  `PistonBaseBlock.moveBlocks` for a resolver already resolved; the game's
+  `PistonStructureResolver` finds what to push or pull. The block is `TelescopingPistonBlock`
+  (with `extended` for the look). The power rule is read through `mixin/PistonBaseBlockAccess`.
+- The unfolded blocks (D8, D15, D16): `TelescopingHeadBlock` (`telescoping_head`,
+  `sticky_telescoping_head`), `ExpanderShaftBlock` (`expander_shaft`) and `ExpanderElbowBlock`
+  (`expander_elbow`), all `ExpanderPartBlock`s, which check that they still belong to a piston and
+  break their piston when broken. `Telescope.owner` follows a part back to its base. Their
+  models are `models/block/expander_*.json` and `*telescoping_head_plate.json`, all naming the
+  game's piston pictures; `tools/render_preview.py` checks those pictures exist in the game and
+  draws a short assembly.
 - What the item carries (D8, D9): the `pistonbreaking:expanders` component, `ExpanderParts`. The
   loot tables `data/pistonbreaking/loot_table/blocks/*telescoping_piston.json` copy it from the
   block entity; `TelescopingPistonItem` lists it in the tooltip.
 - Recipes (D17): `data/pistonbreaking/recipe/*piston_expander*.json`.
 - Pictures (D18): `tools/make_expander_textures.py` draws the expanders and the mark. The
-  folded piston names the game's `block/piston` and `block/sticky_piston` models and adds the mark.
+  folded piston names the game's `block/piston` and `block/sticky_piston` models and adds the mark;
+  pushed out, it names `block/piston_base`.
+- In-game tests: `GameTests.java`. The movement tests run in a 16-block space,
+  `structure/gametest_big.nbt`, written by `tools/make_empty_structure.py`.
 
 ## Progress
 
 Milestone 1 (done): the path model, the expander items and recipes, installing and taking off,
-the telescoping piston blocks and what they keep, the drop and placing it again. A telescoping
-piston does nothing when powered yet.
+the telescoping piston blocks and what they keep, the drop and placing it again.
 
-Not yet: the movement (D10–D16, milestone 2), the preview outlines (D4), the elbow hub picture
-(D18), and the unfolded assembly breaking (D8 beyond the folded base).
+Milestone 2 (done): the movement (D10–D14, D20), the unfolded blocks and their shapes (D15,
+D16), breaking any of it and explosions (D8), no orphaned shaft, saving and loading part way
+out, and sneaking to take a part off with an expander in hand (D3).
+
+Not yet: the preview outlines (D4). Not seen in a game window: how the moving parts and the bent
+head look, and whether the animation runs smoothly. Not tried: real multiplayer, a real server
+restart (the tests save and load the block entity in place instead), a path running into chunks
+that aren't loaded, and pistons from other mods.
 
 ## From the brief
 

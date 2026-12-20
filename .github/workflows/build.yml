@@ -95,6 +95,7 @@ jobs:
           unzip -q -o "$RUNNER_TEMP/client.jar" -d "$RUNNER_TEMP/game" \
             'assets/minecraft/textures/block/piston*' \
             'assets/minecraft/models/block/*piston*' \
+            'assets/minecraft/models/block/block.json' \
             'assets/minecraft/blockstates/piston*' \
             'assets/minecraft/blockstates/sticky_piston*'
           find "$RUNNER_TEMP/game" -type f | sort

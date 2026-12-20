@@ -7,7 +7,7 @@ ASSETS is the assets folder unzipped from the game's client jar (holding minecra
 minecraft/models and minecraft/blockstates). OLD_REF is a git ref (such as piston-breaking-v0.2.0)
 whose models and pictures are drawn as "old"; they are read with `git show`. OUT gets
 preview.png, one picture with a row each for old, new and the game's own, and every tile of it on
-its own, enlarged.
+its own, enlarged; and telescoping.png, a telescoping piston unfolded round a bend.
 
 It fails (exits 1) if a picture named by this mod's models is neither in the game nor in the mod,
 or if a model can't be drawn. No picture of the game's is kept in this repository; they are read
@@ -26,6 +26,18 @@ MOD = Path(__file__).resolve().parent.parent
 MOD_ASSETS = MOD / "src/main/resources/assets"
 REPO_PATH = "piston-breaking/src/main/resources/assets"  # where git show finds the mod's assets
 HALVES = ["piston_back", "piston_front", "sticky_piston_front"]
+# The unfolded telescoping piston's blocks (EXPANDERS.md D16, D18): checked by the same gate, and
+# drawn as a short assembly in telescoping.png.
+PARTS = ["telescoping_head_plate", "sticky_telescoping_head_plate", "expander_rod_half", "expander_shaft", "expander_hub"]
+ASSEMBLY = [
+    ("pistonbreaking:telescoping_piston", {"facing": "up", "extended": "true"}, (0, 0, 0)),
+    ("pistonbreaking:expander_shaft", {"axis": "y"}, (0, 16, 0)),
+    ("pistonbreaking:expander_elbow", {"back": "down", "front": "east"}, (0, 32, 0)),
+    ("pistonbreaking:expander_shaft", {"axis": "x"}, (16, 32, 0)),
+    ("pistonbreaking:telescoping_head", {"facing": "east", "back": "west"}, (32, 32, 0)),
+    ("pistonbreaking:sticky_telescoping_piston", {"facing": "east", "extended": "true"}, (0, 0, 32)),
+    ("pistonbreaking:sticky_telescoping_head", {"facing": "up", "back": "west"}, (16, 0, 32)),
+]
 UNIT = 4          # screen pixels per model pixel in preview.png
 TILE_SCALE = 4    # the separate tiles are enlarged this much more, nearest neighbour
 SHADE = {"up": 1.0, "down": 0.5, "north": 0.8, "south": 0.8, "east": 0.6, "west": 0.6}
@@ -284,7 +296,7 @@ def main(argv):
 
     # The gate: every picture the mod's models use must be the game's or the mod's.
     bad = []
-    for half in HALVES:
+    for half in HALVES + PARTS:
         try:
             ids = texture_ids(new, f"pistonbreaking:block/{half}")
         except Problem as p:
@@ -348,6 +360,17 @@ def main(argv):
             img.resize((tw * TILE_SCALE, th * TILE_SCALE), Image.NEAREST).save(out / f"tile-{slug}.png")
     sheet.save(out / "preview.png")
     print(f"Wrote {out / 'preview.png'} and {3 * len(tiles)} tiles")
+
+    # A telescoping piston, part way out round a bend, and a sticky one with a bent head.
+    canvas = Canvas(320, 380, 90, 230)
+    try:
+        for block, state, off in ASSEMBLY:
+            draw_block(canvas, new, block, state, off)
+    except Problem as p:
+        print(f"FAIL: the telescoping piston: {p}")
+        return 1
+    canvas.img.resize((640, 760), Image.NEAREST).save(out / "telescoping.png")
+    print(f"Wrote {out / 'telescoping.png'}")
     return 0
 
 

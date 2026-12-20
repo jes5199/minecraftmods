@@ -1457,17 +1457,34 @@ public final class GameTests {
         BlockPos brokenObsidian = new BlockPos(5, 1, 8);
         put(helper, keptObsidian, Blocks.OBSIDIAN.defaultBlockState());
         put(helper, brokenObsidian, Blocks.OBSIDIAN.defaultBlockState());
+        // The least each has been out since it was loaded.
+        int[] keptLeast = {99};
+        int[] brokenLeast = {99};
+        helper.onEachTick(() -> {
+            if (helper.getLevel().getBlockEntity(helper.absolutePos(kept.base())) instanceof TelescopingPistonBlockEntity piston) {
+                keptLeast[0] = Math.min(keptLeast[0], piston.progress());
+            }
+            if (helper.getLevel().getBlockEntity(helper.absolutePos(broken.base())) instanceof TelescopingPistonBlockEntity piston) {
+                brokenLeast[0] = Math.min(brokenLeast[0], piston.progress());
+            }
+        });
         helper.startSequence()
                 .thenExecute(() -> powerAll(helper, rigs))
                 .thenWaitUntil(() -> rigs.forEach(rig -> assertOut(helper, rig, 3, "Up against obsidian")))
                 .thenExecute(() -> {
                     TelescopingPistonBlockEntity loaded = reload(helper, kept.base(), tag -> { });
                     helper.assertTrue(loaded.progress() == 3 && loaded.parts().equals(kept.parts()), "Loaded, it is " + loaded.progress() + " out with " + loaded.parts());
-                    // Quietly: no neighbour is told, so only the piston's own check on loading can find it.
+                    // Quietly: no neighbour is told, so only the piston's own check on loading finds it at once.
                     helper.getLevel().setBlock(helper.absolutePos(broken.cells().get(2)), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
                     reload(helper, broken.base(), tag -> { });
+                    keptLeast[0] = 99;
+                    brokenLeast[0] = 99;
                 })
-                .thenIdle(2)
+                .thenIdle(10)
+                .thenExecute(() -> {
+                    helper.assertTrue(keptLeast[0] == 3, "The piston loaded whole moved in to " + keptLeast[0]);
+                    helper.assertTrue(brokenLeast[0] < 3, "The piston loaded with a hole in its shaft didn't fold within 10 ticks: it stayed " + brokenLeast[0] + " out");
+                })
                 .thenWaitUntil(() -> rigs.forEach(rig -> assertOut(helper, rig, 3, "Loaded")))
                 .thenExecute(() -> {
                     unpower(helper, keptObsidian);
