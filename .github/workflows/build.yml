@@ -66,6 +66,56 @@ jobs:
           path: piston-breaking/build/libs/pistonbreaking-*.jar
           if-no-files-found: error
 
+  # Draws Piston Breaking's halves, old and new, next to the game's own pistons, using the game's
+  # pictures from Mojang's client jar (read here, never kept in the repository). Fails if a
+  # picture the halves name isn't in the game. The pictures are uploaded, not committed.
+  piston-breaking-preview:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: piston-breaking
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Get the game's piston pictures, models and block states
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(grep '^minecraft_version=' gradle.properties | cut -d= -f2)
+          manifest=https://piston-meta.mojang.com/mc/game/version_manifest_v2.json
+          version_url=$(curl -fsSL "$manifest" | jq -er --arg v "$version" '.versions[] | select(.id == $v) | .url')
+          read -r jar_url jar_sha1 < <(curl -fsSL "$version_url" | jq -er '.downloads.client | "\(.url) \(.sha1)"')
+          curl -fsSL -o "$RUNNER_TEMP/client.jar" "$jar_url"
+          echo "$jar_sha1  $RUNNER_TEMP/client.jar" | sha1sum -c -
+          mkdir -p "$RUNNER_TEMP/game"
+          unzip -q -o "$RUNNER_TEMP/client.jar" -d "$RUNNER_TEMP/game" \
+            'assets/minecraft/textures/block/piston*' \
+            'assets/minecraft/models/block/*piston*' \
+            'assets/minecraft/blockstates/piston*' \
+            'assets/minecraft/blockstates/sticky_piston*' \
+            'assets/minecraft/models/block/cube.json' \
+            'assets/minecraft/models/block/block.json'
+          find "$RUNNER_TEMP/game" -type f | sort
+          for f in "$RUNNER_TEMP"/game/assets/minecraft/models/block/*piston*.json; do echo "== $f"; cat "$f"; echo; done
+
+      - name: Install Pillow
+        run: python3 -m pip install --quiet pillow
+
+      - name: Draw and check the halves
+        run: python3 -I tools/render_preview.py "$RUNNER_TEMP/game/assets" piston-breaking-v0.2.0 "$RUNNER_TEMP/preview"
+
+      - name: Upload the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: piston-breaking-preview
+          path: ${{ runner.temp }}/preview/
+          if-no-files-found: warn
+
   gametest:
     name: game tests (${{ matrix.mod }})
     runs-on: ubuntu-latest

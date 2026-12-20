@@ -1,18 +1,17 @@
 package io.github.jes5199.pistonbreaking;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-
-import javax.imageio.ImageIO;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
 
-/** Checks that everything the game reads from the jar is there and names our own pictures. */
+/** Checks that everything the game reads from the jar is there and names the game's piston pictures. */
 class AssetsTest {
     private static final String[] HALVES = {"piston_back", "piston_front", "sticky_piston_front"};
     private static final String[] FACINGS = {"up", "down", "north", "south", "east", "west"};
@@ -33,22 +32,26 @@ class AssetsTest {
     }
 
     @Test
-    void theModelsUseOnlyThisModsOwnPictures() throws IOException {
+    void theModelsUseTheGamesOwnPistonPictures() throws IOException {
+        // The halves name the game's piston pictures, so they look like the game's piston. No
+        // picture of the game's is copied into this mod. tools/render_preview.py checks in CI
+        // that every name below is a picture the game has.
+        Set<String> allowed = Set.of("minecraft:block/piston_side", "minecraft:block/piston_bottom", "minecraft:block/piston_inner",
+                "minecraft:block/piston_top", "minecraft:block/piston_top_sticky");
+        Pattern texture = Pattern.compile("\"(?:particle|side|bottom|inside|platform|unsticky)\"\\s*:\\s*\"([^\"]+)\"");
         for (String half : HALVES) {
             String model = text("/assets/pistonbreaking/models/block/" + half + ".json");
-            assertTrue(!model.contains("minecraft:"), half + "'s model uses something of the game's: " + model);
-        }
-        String[] pictures = {"piston_back_side", "piston_back_bottom", "piston_back_open", "piston_front_face", "sticky_piston_front_face",
-            "piston_front_inner", "piston_front_plate_side", "piston_front_rod"};
-        for (String picture : pictures) {
-            BufferedImage image;
-            try (InputStream in = AssetsTest.class.getResourceAsStream("/assets/pistonbreaking/textures/block/" + picture + ".png")) {
-                assertTrue(in != null, "Missing picture: " + picture);
-                image = ImageIO.read(in);
+            Matcher m = texture.matcher(model);
+            int found = 0;
+            while (m.find()) {
+                found++;
+                assertTrue(allowed.contains(m.group(1)), half + "'s model names a picture that isn't one of the game's piston pictures: " + m.group(1));
             }
-            assertEquals(16, image.getWidth(), picture + " is the wrong size");
-            assertEquals(16, image.getHeight(), picture + " is the wrong size");
+            assertTrue(found >= 2, half + "'s model names no pictures: " + model);
         }
+        assertTrue(text("/assets/pistonbreaking/models/block/sticky_piston_front.json").contains("\"minecraft:block/piston_top_sticky\""),
+                "The sticky front doesn't have the sticky face");
+        assertTrue(AssetsTest.class.getResource("/assets/pistonbreaking/textures") == null, "This mod has pictures of its own again");
     }
 
     @Test

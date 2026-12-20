@@ -24,6 +24,24 @@ For 0.2.0:
   splits too; pushed end-on an open piston stays unmovable; a piston moving in or out is
   unchanged; halves moved together on slime arrive lined up and join again.
 
+For 0.3.0:
+
+- tg 23233: "minecraft: can we make the detatched texture match the original textures more
+  closely"
+
+## New in 0.3.0
+
+- The halves now look like the pieces of the game's own piston. Their models name the game's
+  pictures (`minecraft:block/piston_side`, `piston_bottom`, `piston_inner`, `piston_top` and
+  `piston_top_sticky`) and cut them the way the game's piston base and head do; the rod uses the
+  wooden strip of `piston_side`, turned to run along it, as the game's arm does. The mod's own
+  drawn pictures and `tools/make_textures.py` are gone; no picture of the game's is in the
+  repository or the jar.
+- `tools/render_preview.py` draws the old halves, the new halves and the game's pistons side by
+  side from the game's client jar. CI runs it on every push (job `piston-breaking-preview`,
+  pictures in the artifact `piston-breaking-preview`), and it fails if a picture the halves name
+  isn't in the game.
+
 ## New in 0.2.0
 
 - An open (pushed-out) piston that another piston pushes from the side splits. If the push hits
@@ -67,8 +85,8 @@ For 0.2.0:
 - A back is 12 pixels deep, the size of a pushed-out piston's base; a front is the plate and
   rod of a piston's head.
 - An explosion decides separately whether each half survives, so it can leave one half.
-- The pictures are drawn by `tools/make_textures.py`. None is copied from the game. Once the
-  halves join, the piston looks like the game's own piston, because it is one.
+- The halves use the game's own piston pictures, named by id in their models (see 0.3.0). None
+  is copied into the mod. Once the halves join, the piston is the game's own piston.
 
 ## Tested
 
