@@ -82,4 +82,22 @@ public final class ExpanderPreview {
         }
         return Collections.unmodifiableList(boxes);
     }
+
+    /** One part and how many times it comes in a row: "straight ×3" in a tooltip. */
+    public record Run(ExpanderPath.Part part, int count) {
+    }
+
+    /** D4's shorter preview, for the item's tooltip: the parts with repeats run together. */
+    public static List<Run> runs(List<ExpanderPath.Part> parts) {
+        List<Run> runs = new ArrayList<>();
+        for (ExpanderPath.Part part : parts) {
+            int last = runs.size() - 1;
+            if (last >= 0 && runs.get(last).part().equals(part)) {
+                runs.set(last, new Run(part, runs.get(last).count() + 1));
+            } else {
+                runs.add(new Run(part, 1));
+            }
+        }
+        return Collections.unmodifiableList(runs);
+    }
 }

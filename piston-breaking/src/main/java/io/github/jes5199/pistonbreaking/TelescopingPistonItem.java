@@ -4,6 +4,7 @@ import java.util.function.Consumer;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -12,6 +13,8 @@ import net.minecraft.world.level.block.Block;
 
 /** A Telescoping Piston as an item, carrying its expanders (D8). Its tooltip lists them. */
 public class TelescopingPistonItem extends BlockItem {
+    private static final int RUNS_PER_LINE = 4;
+
     public TelescopingPistonItem(Block block, Properties properties) {
         super(block, properties);
     }
@@ -24,8 +27,25 @@ public class TelescopingPistonItem extends BlockItem {
             return;
         }
         tooltip.accept(Component.translatable("tooltip.pistonbreaking.expanders", carried.parts().size()).withStyle(ChatFormatting.GRAY));
-        for (ExpanderPath.Part part : carried.parts()) {
-            tooltip.accept(Component.literal("  ").append(Expanders.describe(part)).withStyle(ChatFormatting.DARK_GRAY));
+        // D4's shorter preview: the path in order, repeats run together, a few to a line.
+        MutableComponent line = null;
+        int onLine = 0;
+        for (ExpanderPreview.Run run : ExpanderPreview.runs(carried.parts())) {
+            Component piece = run.count() == 1 ? Expanders.describe(run.part())
+                    : Component.translatable("tooltip.pistonbreaking.times", Expanders.describe(run.part()), run.count());
+            if (line == null) {
+                line = Component.literal("  ").append(piece);
+            } else {
+                line.append(", ").append(piece);
+            }
+            if (++onLine == RUNS_PER_LINE) {
+                tooltip.accept(line.withStyle(ChatFormatting.DARK_GRAY));
+                line = null;
+                onLine = 0;
+            }
+        }
+        if (line != null) {
+            tooltip.accept(line.withStyle(ChatFormatting.DARK_GRAY));
         }
         tooltip.accept(Component.translatable("tooltip.pistonbreaking.set_up_facing",
                 Component.translatable("tooltip.pistonbreaking.direction." + carried.facing().getName())).withStyle(ChatFormatting.DARK_GRAY));

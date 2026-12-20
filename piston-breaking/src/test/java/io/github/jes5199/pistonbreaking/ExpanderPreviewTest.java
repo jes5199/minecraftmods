@@ -112,4 +112,13 @@ class ExpanderPreviewTest {
         assertTrue(Look.PATH.argb != Look.NEXT.argb && Look.NEXT.argb != Look.REFUSED.argb && Look.PATH.argb != Look.REFUSED.argb);
         assertEquals(0xFF, (Look.REFUSED.argb >> 16) & 0xFF, "Refused isn't red");
     }
+
+    @Test
+    void theTooltipRunsRepeatsTogether() {
+        Part up = Part.bend(Dir.UP);
+        assertEquals(List.of(new ExpanderPreview.Run(S, 3), new ExpanderPreview.Run(up, 2), new ExpanderPreview.Run(S, 1)),
+                ExpanderPreview.runs(List.of(S, S, S, up, up, S)));
+        assertEquals(List.of(), ExpanderPreview.runs(List.of()));
+        assertEquals(List.of(new ExpanderPreview.Run(up, 1), new ExpanderPreview.Run(Part.bend(Dir.DOWN), 1)), ExpanderPreview.runs(List.of(up, Part.bend(Dir.DOWN))));
+    }
 }

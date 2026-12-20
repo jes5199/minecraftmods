@@ -64,8 +64,8 @@ public class PistonBreaking {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<ExpanderParts>> EXPANDERS = COMPONENTS.registerComponentType("expanders",
             builder -> builder.persistent(ExpanderParts.CODEC).networkSynchronized(ExpanderParts.STREAM_CODEC));
 
-    public static final DeferredItem<Item> PISTON_EXPANDER = ITEMS.registerSimpleItem("piston_expander");
-    public static final DeferredItem<Item> BENT_PISTON_EXPANDER = ITEMS.registerSimpleItem("bent_piston_expander");
+    public static final DeferredItem<ExpanderItem> PISTON_EXPANDER = ITEMS.registerItem("piston_expander", properties -> new ExpanderItem(false, properties));
+    public static final DeferredItem<ExpanderItem> BENT_PISTON_EXPANDER = ITEMS.registerItem("bent_piston_expander", properties -> new ExpanderItem(true, properties));
 
     public static final DeferredBlock<TelescopingPistonBlock> TELESCOPING_PISTON = BLOCKS.registerBlock("telescoping_piston",
             properties -> new TelescopingPistonBlock(false, properties),

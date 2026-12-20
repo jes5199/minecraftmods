@@ -373,6 +373,42 @@ def self_test_joins(src, examples):
     return False
 
 
+# On a face, which model axis the picture's u (left to right) and v run along, before any rotation.
+UV_AXES = {"up": (0, 2), "down": (0, 2), "north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1)}
+
+
+def check_mark(src):
+    """The mark (6 by 4 pixels) must lie the same way on every side: its long side across the
+    piston, which in the unturned model faces north (z), and its picture's long side along that."""
+    bad = []
+    for name in ("telescoping_mark", "telescoping_mark_inventory"):
+        ident = f"pistonbreaking:block/{name}"
+        _, elements = load_model(src, ident)
+        axis = 2 if name == "telescoping_mark" else 1  # the inventory piston faces up
+        faces = 0
+        for e in elements:
+            for face, f in e["faces"].items():
+                if f["texture"] != "#mark":
+                    continue
+                faces += 1
+                plane = FACE[face][0]
+                others = [i for i in range(3) if i != plane]
+                size = {i: round(e["to"][i] - e["from"][i]) for i in others}
+                along = [i for i in others if i == axis]
+                across = [i for i in others if i != axis]
+                u_axis = UV_AXES[face][0] if f.get("rotation", 0) % 180 == 0 else UV_AXES[face][1]
+                where = f"{name} {face} face"
+                if along and size[along[0]] != 4:
+                    bad.append(f"{where}: {size[along[0]]} pixels along the piston, not 4")
+                if size[across[0]] != 6:
+                    bad.append(f"{where}: {size[across[0]]} pixels across the piston, not 6")
+                if u_axis != across[0]:
+                    bad.append(f"{where}: the picture's long side runs along the piston, not across it")
+        if faces < 4:
+            bad.append(f"{name}: only {faces} faces show the mark, not 4")
+    return bad
+
+
 def font(size):
     try:
         return ImageFont.load_default(size=size)
@@ -558,6 +594,12 @@ def main(argv):
         for b in bad:
             print(f"FAIL: {b}")
         return 1
+    bad = check_mark(new)
+    for b in bad:
+        print(f"FAIL: {b}")
+    if bad:
+        return 1
+    print("ok: the mark lies across the piston on every side")
     try:
         draw_expanders(new, examples, out)
     except Problem as p:

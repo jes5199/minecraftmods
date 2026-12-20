@@ -9,7 +9,7 @@
   "tooltip.pistonbreaking.expanders": "Expanders: %s",
   "tooltip.pistonbreaking.straight": "Straight",
   "tooltip.pistonbreaking.bend": "Bend %s",
-  "tooltip.pistonbreaking.set_up_facing": "Set up facing %s",
+  "tooltip.pistonbreaking.set_up_facing": "Set up facing %s; turns with the piston when placed",
   "tooltip.pistonbreaking.direction.up": "up",
   "tooltip.pistonbreaking.direction.down": "down",
   "tooltip.pistonbreaking.direction.north": "north",
@@ -24,5 +24,9 @@
   "block.pistonbreaking.telescoping_head": "Telescoping Piston Head",
   "block.pistonbreaking.sticky_telescoping_head": "Sticky Telescoping Piston Head",
   "block.pistonbreaking.expander_shaft": "Expander Shaft",
-  "block.pistonbreaking.expander_elbow": "Expander Elbow"
+  "block.pistonbreaking.expander_elbow": "Expander Elbow",
+  "tooltip.pistonbreaking.times": "%s ×%s",
+  "tooltip.pistonbreaking.expander.use": "Use on a folded piston to make its push one block longer",
+  "tooltip.pistonbreaking.bent_expander.use": "Use on a folded piston: one block longer, then a turn toward where you look",
+  "tooltip.pistonbreaking.expander.remove": "Sneak and use on it to take the last one back off"
 }
