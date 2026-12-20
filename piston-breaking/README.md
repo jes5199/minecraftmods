@@ -1,0 +1,55 @@
+# Piston Breaking
+
+A NeoForge mod for Minecraft 26.3 (NeoForge 26.3.0.102). Breaking a piston gives you its two
+halves. Put them together and you have a piston again.
+
+## What jes asked for
+
+- tg 23201: "would we be able to make a mod that breaks a piston into two parts: piston front and
+  piston back (or sticky piston front for sticky pistons)"
+- tg 23204: "B, does nothing alone, normal push, it's own mod called "Piston Breaking", release to
+  github when ready"
+
+"B" was the choice that the halves can be placed as blocks, and that a front put on a back makes
+a real piston.
+
+## What it does
+
+- Three new blocks, each with an item: **Piston Back**, **Piston Front** and **Sticky Piston
+  Front**. They are placed the way a piston is: facing away from you.
+- Breaking a piston, sticky or not, pulled in or pushed out, by its base or by its head, gives
+  one Piston Back and one Piston Front (or Sticky Piston Front). It no longer gives a piston.
+- A back on its own does nothing, even when powered ("does nothing alone").
+- A front on its own is pushed and pulled by pistons like any other block ("normal push").
+- When a front sits on a back's open face and both point the same way, the two become a real
+  piston from the game, pushed out. From then on everything is the game's own: with no power it
+  pulls itself in on the next ticks, and a sticky one pulls the block in front of it back with
+  it. It works whichever half is placed second, and when a front is pushed onto a back by
+  another piston.
+
+## Chosen without jes (assumed)
+
+- Crafting: Piston Back + Piston Front makes a Piston; Piston Back + Sticky Piston Front makes a
+  Sticky Piston; Piston Front + slime ball makes a Sticky Piston Front. All shapeless. The
+  game's own piston recipe still works.
+- There is no recipe that makes a back or a front from scratch: they come from breaking pistons.
+- The halves are as hard as a piston, quickest to break with a pickaxe, and each drops itself.
+- A back is 12 pixels deep, the size of a pushed-out piston's base; a front is the plate and
+  rod of a piston's head.
+- An explosion decides separately whether each half survives, so it can leave one half.
+- The pictures are drawn by `tools/make_textures.py`. None is copied from the game. Once the
+  halves join, the piston looks like the game's own piston, because it is one.
+
+## Tested
+
+Unit tests check the joining rule and that every file the game reads is in the jar. In-game tests
+on a real test server (`./gradlew runGameTestServer`, run in CI) check joining in four directions
+and both orders, with and without power; that halves which don't fit stay apart; a player
+placing the halves; breaking pistons in every way; a powered back on its own; a front pushed and
+pulled; a front pushed onto a back; and the recipes.
+
+## Not checked
+
+Nobody has looked at the blocks in a game window, so how the pictures and models look, and that
+the models face the right way, is not verified. No real player has played with it; the tests use
+the game's stand-in player.

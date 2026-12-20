@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    "pistonbreaking:piston_front",
+    "minecraft:slime_ball"
+  ],
+  "result": {
+    "count": 1,
+    "id": "pistonbreaking:sticky_piston_front"
+  }
+}

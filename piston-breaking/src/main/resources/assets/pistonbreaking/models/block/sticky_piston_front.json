@@ -1,0 +1,7 @@
+{
+  "parent": "pistonbreaking:block/piston_front",
+  "textures": {
+    "particle": "pistonbreaking:block/sticky_piston_front_face",
+    "face": "pistonbreaking:block/sticky_piston_front_face"
+  }
+}

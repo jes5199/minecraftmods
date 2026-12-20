@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "pistonbreaking:block/sticky_piston_front"
+  }
+}

@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        mod: [throw-place, lucky-block-fight, the-mock]
+        mod: [throw-place, lucky-block-fight, the-mock, piston-breaking]
     defaults:
       run:
         working-directory: ${{ matrix.mod }}
@@ -58,13 +58,21 @@ jobs:
           path: the-mock/build/libs/themock-*.jar
           if-no-files-found: error
 
+      - name: Upload Piston Breaking's jar
+        if: matrix.mod == 'piston-breaking'
+        uses: actions/upload-artifact@v4
+        with:
+          name: piston-breaking-jar
+          path: piston-breaking/build/libs/pistonbreaking-*.jar
+          if-no-files-found: error
+
   gametest:
     name: game tests (${{ matrix.mod }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        mod: [lucky-block-fight, the-mock]
+        mod: [lucky-block-fight, the-mock, piston-breaking]
     defaults:
       run:
         working-directory: ${{ matrix.mod }}

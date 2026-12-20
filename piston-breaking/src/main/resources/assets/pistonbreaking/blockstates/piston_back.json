@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=up": {
+      "model": "pistonbreaking:block/piston_back"
+    },
+    "facing=down": {
+      "model": "pistonbreaking:block/piston_back",
+      "x": 180
+    },
+    "facing=north": {
+      "model": "pistonbreaking:block/piston_back",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "pistonbreaking:block/piston_back",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east": {
+      "model": "pistonbreaking:block/piston_back",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west": {
+      "model": "pistonbreaking:block/piston_back",
+      "x": 90,
+      "y": 270
+    }
+  }
+}
