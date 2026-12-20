@@ -1,5 +1,24 @@
 {
   "block.pistonbreaking.piston_back": "Piston Back",
   "block.pistonbreaking.piston_front": "Piston Front",
-  "block.pistonbreaking.sticky_piston_front": "Sticky Piston Front"
+  "block.pistonbreaking.sticky_piston_front": "Sticky Piston Front",
+  "item.pistonbreaking.piston_expander": "Piston Expander",
+  "item.pistonbreaking.bent_piston_expander": "Bent Piston Expander",
+  "block.pistonbreaking.telescoping_piston": "Telescoping Piston",
+  "block.pistonbreaking.sticky_telescoping_piston": "Sticky Telescoping Piston",
+  "tooltip.pistonbreaking.expanders": "Expanders: %s",
+  "tooltip.pistonbreaking.straight": "Straight",
+  "tooltip.pistonbreaking.bend": "Bend %s",
+  "tooltip.pistonbreaking.set_up_facing": "Set up facing %s",
+  "tooltip.pistonbreaking.direction.up": "up",
+  "tooltip.pistonbreaking.direction.down": "down",
+  "tooltip.pistonbreaking.direction.north": "north",
+  "tooltip.pistonbreaking.direction.south": "south",
+  "tooltip.pistonbreaking.direction.east": "east",
+  "tooltip.pistonbreaking.direction.west": "west",
+  "message.pistonbreaking.not_folded": "Fold the piston in before changing its expanders",
+  "message.pistonbreaking.refused.too_long": "A piston can't hold more than %s expanders",
+  "message.pistonbreaking.refused.bend_not_at_right_angles": "A bend has to turn at right angles to the shaft",
+  "message.pistonbreaking.refused.crosses_itself": "That would make the path cross itself",
+  "message.pistonbreaking.refused.through_base": "That would take the path through the piston"
 }

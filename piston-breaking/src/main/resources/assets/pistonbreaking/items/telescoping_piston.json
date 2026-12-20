@@ -1,0 +1,15 @@
+{
+  "model": {
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:model",
+        "model": "minecraft:block/piston_inventory"
+      },
+      {
+        "type": "minecraft:model",
+        "model": "pistonbreaking:block/telescoping_mark_inventory"
+      }
+    ]
+  }
+}

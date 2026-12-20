@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -51,7 +53,55 @@ class AssetsTest {
         }
         assertTrue(text("/assets/pistonbreaking/models/block/sticky_piston_front.json").contains("\"minecraft:block/piston_top_sticky\""),
                 "The sticky front doesn't have the sticky face");
-        assertTrue(AssetsTest.class.getResource("/assets/pistonbreaking/textures") == null, "This mod has pictures of its own again");
+        // The only pictures of the mod's own are the expanders' and the telescoping mark (EXPANDERS.md
+        // D18), drawn by tools/make_expander_textures.py. CI runs it with --check, which also fails
+        // on any other picture in the folder.
+        String script = Files.readString(Path.of("tools/make_expander_textures.py"));
+        for (String picture : OWN_PICTURES) {
+            assertTrue(AssetsTest.class.getResource("/assets/pistonbreaking/textures/" + picture) != null, "Missing from the jar: " + picture);
+            assertTrue(script.contains("\"" + picture + "\""), picture + " isn't drawn by tools/make_expander_textures.py");
+        }
+    }
+
+    private static final String[] OWN_PICTURES = {"item/piston_expander.png", "item/bent_piston_expander.png", "block/telescoping_mark.png"};
+    private static final String[] TELESCOPING = {"telescoping_piston", "sticky_telescoping_piston"};
+
+    @Test
+    void theTelescopingPistonsLookLikeTheGamesPistonsWithAMark() throws IOException {
+        String names = text("/assets/pistonbreaking/lang/en_us.json");
+        for (String piston : TELESCOPING) {
+            String vanilla = piston.startsWith("sticky") ? "minecraft:block/sticky_piston" : "minecraft:block/piston";
+            String states = text("/assets/pistonbreaking/blockstates/" + piston + ".json");
+            for (String facing : FACINGS) {
+                assertTrue(states.contains("\"facing\": \"" + facing + "\""), piston + " has no look facing " + facing);
+            }
+            assertTrue(states.contains("\"" + vanilla + "\""), piston + " doesn't use the game's model " + vanilla);
+            assertTrue(states.contains("\"pistonbreaking:block/telescoping_mark\""), piston + " has no mark");
+            String item = text("/assets/pistonbreaking/items/" + piston + ".json");
+            assertTrue(item.contains("\"" + vanilla + "_inventory\"") && item.contains("\"pistonbreaking:block/telescoping_mark_inventory\""), piston + "'s item doesn't look like the game's with a mark");
+            assertTrue(names.contains("\"block.pistonbreaking." + piston + "\""), piston + " has no name");
+        }
+        for (String expander : new String[] {"piston_expander", "bent_piston_expander"}) {
+            assertTrue(text("/assets/pistonbreaking/items/" + expander + ".json").contains("\"pistonbreaking:item/" + expander + "\""), expander + " has no item model");
+            assertTrue(text("/assets/pistonbreaking/models/item/" + expander + ".json").contains("\"pistonbreaking:item/" + expander + "\""), expander + "'s model doesn't use its picture");
+            assertTrue(names.contains("\"item.pistonbreaking." + expander + "\""), expander + " has no name");
+        }
+        for (String problem : new String[] {"too_long", "bend_not_at_right_angles", "crosses_itself", "through_base"}) {
+            assertTrue(names.contains("\"message.pistonbreaking.refused." + problem + "\""), "No message for " + problem);
+        }
+    }
+
+    @Test
+    void breakingATelescopingPistonGivesOneItemThatKeepsItsExpanders() throws IOException {
+        String pickaxe = text("/data/minecraft/tags/block/mineable/pickaxe.json");
+        for (String piston : TELESCOPING) {
+            String loot = text("/data/pistonbreaking/loot_table/blocks/" + piston + ".json");
+            assertTrue(loot.contains("\"name\": \"pistonbreaking:" + piston + "\""), piston + " doesn't drop itself: " + loot);
+            assertTrue(loot.contains("\"minecraft:copy_components\"") && loot.contains("\"pistonbreaking:expanders\"") && loot.contains("\"block_entity\""),
+                    piston + "'s drop doesn't keep its expanders: " + loot);
+            assertTrue(!loot.contains("survives_explosion"), piston + " can be lost in an explosion, against D8: " + loot);
+            assertTrue(pickaxe.contains("\"pistonbreaking:" + piston + "\""), piston + " isn't quickest to break with a pickaxe");
+        }
     }
 
     @Test

@@ -1,6 +1,7 @@
 package io.github.jes5199.pistonbreaking;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,6 +19,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -75,6 +77,13 @@ public final class GameTests {
         test("a_front_pulled_onto_a_back_becomes_a_piston", GameTests::aFrontPulledOntoABackBecomesAPiston);
         test("a_front_carried_on_slime_onto_a_back_becomes_a_piston", GameTests::aFrontCarriedOnSlimeOntoABackBecomesAPiston);
         test("halves_carried_together_on_slime_join_again", GameTests::halvesCarriedTogetherOnSlimeJoinAgain);
+        // Telescoping pistons, milestone 1 (EXPANDERS.md).
+        test("expanders_install_on_pistons_and_are_used_up", GameTests::expandersInstallOnPistonsAndAreUsedUp);
+        test("taking_off_an_expander_gives_it_back", GameTests::takingOffAnExpanderGivesItBack);
+        test("taking_off_the_last_expander_leaves_a_piston", GameTests::takingOffTheLastExpanderLeavesAPiston);
+        test("an_expander_that_would_cross_the_path_is_refused", GameTests::anExpanderThatWouldCrossThePathIsRefused);
+        test("a_broken_telescoping_piston_keeps_its_expanders", GameTests::aBrokenTelescopingPistonKeepsItsExpanders);
+        test("the_expander_recipes", GameTests::theExpanderRecipes);
     }
 
     private GameTests() {
@@ -708,5 +717,267 @@ public final class GameTests {
                 helper.succeed();
             });
         });
+    }
+
+    // Telescoping pistons, milestone 1: installing and taking off expanders, the drop, and the
+    // recipes (EXPANDERS.md D1, D2, D3, D5, D7, D8, D9, D17). No movement yet.
+
+    private static final ExpanderPath.Part STRAIGHT = ExpanderPath.Part.straight();
+
+    private static ExpanderPath.Part bend(ExpanderPath.Dir toward) {
+        return ExpanderPath.Part.bend(toward);
+    }
+
+    /** The game's stand-in player, in survival, with nothing in its pockets, standing up, looking this way (pitch: + is down; yaw 0 is south, 90 west). */
+    private static FakePlayer survivalPlayer(GameTestHelper helper, float pitch, float yaw) {
+        FakePlayer player = FakePlayerFactory.getMinecraft(helper.getLevel());
+        player.setGameMode(GameType.SURVIVAL);
+        player.getInventory().clearContent();
+        player.setShiftKeyDown(false);
+        player.setXRot(pitch);
+        player.setYRot(yaw);
+        return player;
+    }
+
+    /** Right-clicks the top of this block with this stack in the main hand, as the game does for a player: through the game mode, so mods' click events fire. */
+    private static InteractionResult rightClick(GameTestHelper helper, FakePlayer player, BlockPos pos, ItemStack stack) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        BlockPos block = helper.absolutePos(pos);
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(block).add(0.0, 0.5, 0.0), Direction.UP, block, false);
+        return player.gameMode.useItemOn(player, helper.getLevel(), stack, InteractionHand.MAIN_HAND, hit);
+    }
+
+    /** The parts of the telescoping piston at this place, or null if there isn't one. */
+    private static List<ExpanderPath.Part> partsAt(GameTestHelper helper, BlockPos pos) {
+        return helper.getLevel().getBlockEntity(helper.absolutePos(pos)) instanceof TelescopingPistonBlockEntity piston ? piston.parts() : null;
+    }
+
+    private static void assertTelescoping(GameTestHelper helper, BlockPos pos, boolean sticky, Direction facing, List<ExpanderPath.Part> parts, String what) {
+        BlockState state = at(helper, pos);
+        Block expected = TelescopingPistonBlock.telescopingFor(sticky);
+        helper.assertTrue(state.is(expected) && state.getValue(TelescopingPistonBlock.FACING) == facing,
+                what + ": at " + pos.toShortString() + " is " + describe(state) + ", not a " + (sticky ? "sticky " : "") + "telescoping piston facing " + facing);
+        helper.assertTrue(parts.equals(partsAt(helper, pos)), what + ": the parts are " + partsAt(helper, pos) + ", not " + parts);
+    }
+
+    private static int countInInventory(FakePlayer player, Item item) {
+        int found = 0;
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+            ItemStack stack = player.getInventory().getItem(slot);
+            found += stack.is(item) ? stack.getCount() : 0;
+        }
+        return found;
+    }
+
+    /** Puts a folded telescoping piston here with these parts, as if they had been installed. */
+    private static void telescoping(GameTestHelper helper, BlockPos pos, boolean sticky, Direction facing, List<ExpanderPath.Part> parts) {
+        put(helper, pos, TelescopingPistonBlock.telescopingFor(sticky).defaultBlockState().setValue(TelescopingPistonBlock.FACING, facing));
+        ((TelescopingPistonBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(pos))).setParts(parts);
+    }
+
+    /**
+     * D1, D2. A survival player puts a straight expander on a piston facing east, then a bent one
+     * while looking south: the piston becomes a telescoping piston facing east with a straight
+     * part and a bend south, and each expander is used up. A sticky piston facing up, given a bent
+     * expander by a player looking west and a little up, turns west: up doesn't count when the
+     * shaft goes up.
+     */
+    private static void expandersInstallOnPistonsAndAreUsedUp(GameTestHelper helper) {
+        floor(helper);
+        put(helper, new BlockPos(2, 1, 4), piston(Direction.EAST));
+        put(helper, new BlockPos(6, 1, 4), stickyPiston(Direction.UP));
+        FakePlayer player = survivalPlayer(helper, 0.0F, 0.0F);
+        ItemStack straights = new ItemStack(PistonBreaking.PISTON_EXPANDER.get(), 2);
+        ItemStack bents = new ItemStack(PistonBreaking.BENT_PISTON_EXPANDER.get(), 2);
+
+        rightClick(helper, player, new BlockPos(2, 1, 4), straights);
+        assertTelescoping(helper, new BlockPos(2, 1, 4), false, Direction.EAST, List.of(STRAIGHT), "A piston given a straight expander");
+        helper.assertTrue(straights.getCount() == 1, "Installing a straight expander in survival left " + straights.getCount() + " of 2, not 1");
+        rightClick(helper, player, new BlockPos(2, 1, 4), bents);
+        assertTelescoping(helper, new BlockPos(2, 1, 4), false, Direction.EAST, List.of(STRAIGHT, bend(ExpanderPath.Dir.SOUTH)), "Then a bent expander, looking south");
+        helper.assertTrue(bents.getCount() == 1, "Installing a bent expander in survival left " + bents.getCount() + " of 2, not 1");
+
+        player.setXRot(-30.0F);
+        player.setYRot(90.0F);
+        rightClick(helper, player, new BlockPos(6, 1, 4), bents);
+        assertTelescoping(helper, new BlockPos(6, 1, 4), true, Direction.UP, List.of(bend(ExpanderPath.Dir.WEST)), "A sticky piston facing up given a bent expander, looking west and up");
+        helper.assertTrue(bents.isEmpty(), "The last bent expander wasn't used up: " + bents);
+        helper.succeed();
+    }
+
+    /** D3. Sneaking with an empty hand takes the last part off and gives it back. */
+    private static void takingOffAnExpanderGivesItBack(GameTestHelper helper) {
+        floor(helper);
+        put(helper, new BlockPos(4, 1, 4), piston(Direction.EAST));
+        FakePlayer player = survivalPlayer(helper, 0.0F, 0.0F);
+        rightClick(helper, player, new BlockPos(4, 1, 4), new ItemStack(PistonBreaking.PISTON_EXPANDER.get()));
+        rightClick(helper, player, new BlockPos(4, 1, 4), new ItemStack(PistonBreaking.BENT_PISTON_EXPANDER.get()));
+        assertTelescoping(helper, new BlockPos(4, 1, 4), false, Direction.EAST, List.of(STRAIGHT, bend(ExpanderPath.Dir.SOUTH)), "Before taking one off");
+        helper.assertTrue(countInInventory(player, PistonBreaking.BENT_PISTON_EXPANDER.get()) == 0, "The player had a bent expander before taking one off");
+
+        player.setShiftKeyDown(true);
+        rightClick(helper, player, new BlockPos(4, 1, 4), ItemStack.EMPTY);
+        player.setShiftKeyDown(false);
+        assertTelescoping(helper, new BlockPos(4, 1, 4), false, Direction.EAST, List.of(STRAIGHT), "After taking the last part off");
+        helper.assertTrue(countInInventory(player, PistonBreaking.BENT_PISTON_EXPANDER.get()) == 1,
+                "Taking off a bent expander gave the player " + countInInventory(player, PistonBreaking.BENT_PISTON_EXPANDER.get()) + " of them, not 1");
+        helper.assertTrue(countInInventory(player, PistonBreaking.PISTON_EXPANDER.get()) == 0, "Taking off the bend gave back a straight expander too");
+        helper.assertTrue(collectDrops(helper).isEmpty(), "Taking off an expander dropped something");
+        helper.succeed();
+    }
+
+    /** D3. Taking off the only expander leaves the game's own piston, facing the same way. */
+    private static void takingOffTheLastExpanderLeavesAPiston(GameTestHelper helper) {
+        floor(helper);
+        put(helper, new BlockPos(2, 1, 4), piston(Direction.NORTH));
+        put(helper, new BlockPos(6, 1, 4), stickyPiston(Direction.UP));
+        FakePlayer player = survivalPlayer(helper, 0.0F, 0.0F);
+        rightClick(helper, player, new BlockPos(2, 1, 4), new ItemStack(PistonBreaking.PISTON_EXPANDER.get()));
+        rightClick(helper, player, new BlockPos(6, 1, 4), new ItemStack(PistonBreaking.PISTON_EXPANDER.get()));
+        assertTelescoping(helper, new BlockPos(2, 1, 4), false, Direction.NORTH, List.of(STRAIGHT), "Before");
+        assertTelescoping(helper, new BlockPos(6, 1, 4), true, Direction.UP, List.of(STRAIGHT), "Before");
+
+        player.setShiftKeyDown(true);
+        rightClick(helper, player, new BlockPos(2, 1, 4), ItemStack.EMPTY);
+        rightClick(helper, player, new BlockPos(6, 1, 4), ItemStack.EMPTY);
+        player.setShiftKeyDown(false);
+        assertPiston(helper, new BlockPos(2, 1, 4), Direction.NORTH, false, false, "A telescoping piston with its last expander taken off");
+        assertPiston(helper, new BlockPos(6, 1, 4), Direction.UP, true, false, "A sticky telescoping piston with its last expander taken off");
+        helper.assertTrue(countInInventory(player, PistonBreaking.PISTON_EXPANDER.get()) == 2,
+                "Taking off two straight expanders gave back " + countInInventory(player, PistonBreaking.PISTON_EXPANDER.get()));
+        helper.assertTrue(count(helper, PistonBreaking.TELESCOPING_PISTON.get()) + count(helper, PistonBreaking.STICKY_TELESCOPING_PISTON.get()) == 0, "A telescoping piston is left");
+        helper.succeed();
+    }
+
+    /**
+     * D5, D7. An expander that would make the path cross itself, or go through the base, is
+     * refused, and nothing is used up; so is one put on a piston that is pushed out. The control:
+     * the same player and stack, on a path where the bend fits, installs it.
+     */
+    private static void anExpanderThatWouldCrossThePathIsRefused(GameTestHelper helper) {
+        floor(helper);
+        // Facing east: two straight, north, west. A bend south would bring the head back onto the second expander.
+        List<ExpanderPath.Part> loop = List.of(STRAIGHT, STRAIGHT, bend(ExpanderPath.Dir.NORTH), bend(ExpanderPath.Dir.WEST));
+        telescoping(helper, new BlockPos(1, 1, 7), false, Direction.EAST, loop);
+        // Facing east: up, west. A bend down would put the head on the base.
+        List<ExpanderPath.Part> overTheTop = List.of(bend(ExpanderPath.Dir.UP), bend(ExpanderPath.Dir.WEST));
+        telescoping(helper, new BlockPos(1, 1, 2), true, Direction.EAST, overTheTop);
+        pushedOut(helper, new BlockPos(6, 1, 2), Direction.UP, false, Direction.WEST);
+        telescoping(helper, new BlockPos(6, 1, 6), false, Direction.EAST, List.of(STRAIGHT));
+        FakePlayer player = survivalPlayer(helper, 0.0F, 0.0F);
+        ItemStack bents = new ItemStack(PistonBreaking.BENT_PISTON_EXPANDER.get(), 3);
+        ItemStack straights = new ItemStack(PistonBreaking.PISTON_EXPANDER.get(), 1);
+
+        InteractionResult crossing = rightClick(helper, player, new BlockPos(1, 1, 7), bents);
+        assertTelescoping(helper, new BlockPos(1, 1, 7), false, Direction.EAST, loop, "A bend that would cross the path");
+        helper.assertTrue(bents.getCount() == 3, "A refused bend was used up: " + bents.getCount() + " of 3 left");
+        helper.assertTrue(!crossing.consumesAction(), "A refused bend was reported as done: " + crossing);
+
+        player.setXRot(90.0F);
+        rightClick(helper, player, new BlockPos(1, 1, 2), bents);
+        assertTelescoping(helper, new BlockPos(1, 1, 2), true, Direction.EAST, overTheTop, "A bend that would go through the base");
+        helper.assertTrue(bents.getCount() == 3, "A bend into the base was used up: " + bents.getCount() + " of 3 left");
+
+        rightClick(helper, player, new BlockPos(6, 1, 2), straights);
+        assertPiston(helper, new BlockPos(6, 1, 2), Direction.UP, false, true, "A pushed-out piston given an expander");
+        helper.assertTrue(straights.getCount() == 1, "An expander put on a pushed-out piston was used up");
+
+        // The control.
+        player.setXRot(0.0F);
+        rightClick(helper, player, new BlockPos(6, 1, 6), bents);
+        assertTelescoping(helper, new BlockPos(6, 1, 6), false, Direction.EAST, List.of(STRAIGHT, bend(ExpanderPath.Dir.SOUTH)), "The control, a bend that fits");
+        helper.assertTrue(bents.getCount() == 2, "The control bend wasn't used up: " + bents.getCount() + " of 3 left");
+        helper.succeed();
+    }
+
+    /** Every dropped stack in the test's space, after which they are taken away. */
+    private static List<ItemStack> collectDropStacks(GameTestHelper helper) {
+        AABB space = new AABB(Vec3.atLowerCornerOf(helper.absolutePos(new BlockPos(-2, -2, -2))), Vec3.atLowerCornerOf(helper.absolutePos(new BlockPos(SIZE + 2, SIZE + 2, SIZE + 2))));
+        List<ItemStack> drops = new ArrayList<>();
+        for (ItemEntity entity : helper.getLevel().getEntitiesOfClass(ItemEntity.class, space)) {
+            drops.add(entity.getItem().copy());
+            entity.discard();
+        }
+        return drops;
+    }
+
+    /**
+     * D8, D9. A survival player breaks a telescoping piston: it drops one Telescoping Piston item
+     * holding its expanders, and nothing else. Placed again facing north, its bend turns with it:
+     * set up facing east with a bend south (to the right), facing north it bends east (still to
+     * the right).
+     */
+    private static void aBrokenTelescopingPistonKeepsItsExpanders(GameTestHelper helper) {
+        floor(helper);
+        collectDrops(helper);
+        put(helper, new BlockPos(2, 1, 2), piston(Direction.EAST));
+        FakePlayer player = survivalPlayer(helper, 0.0F, 0.0F);
+        rightClick(helper, player, new BlockPos(2, 1, 2), new ItemStack(PistonBreaking.PISTON_EXPANDER.get()));
+        rightClick(helper, player, new BlockPos(2, 1, 2), new ItemStack(PistonBreaking.BENT_PISTON_EXPANDER.get()));
+        List<ExpanderPath.Part> parts = List.of(STRAIGHT, bend(ExpanderPath.Dir.SOUTH));
+        assertTelescoping(helper, new BlockPos(2, 1, 2), false, Direction.EAST, parts, "Before breaking");
+
+        breakAsPlayer(helper, new BlockPos(2, 1, 2));
+        helper.assertTrue(at(helper, new BlockPos(2, 1, 2)).isAir(), "The telescoping piston wasn't broken: " + describe(at(helper, new BlockPos(2, 1, 2))));
+        List<ItemStack> drops = collectDropStacks(helper);
+        helper.assertTrue(drops.size() == 1 && drops.get(0).is(PistonBreaking.TELESCOPING_PISTON_ITEM.get()) && drops.get(0).getCount() == 1,
+                "Breaking a telescoping piston dropped " + drops + ", not one telescoping piston");
+        ItemStack dropped = drops.get(0);
+        ExpanderParts carried = dropped.get(PistonBreaking.EXPANDERS.get());
+        helper.assertTrue(new ExpanderParts(Direction.EAST, parts).equals(carried), "The dropped telescoping piston carries " + carried + ", not its expanders facing east");
+
+        // Looking south, level: the game's piston would face north, toward the player.
+        player = survivalPlayer(helper, 0.0F, 0.0F);
+        player.setItemInHand(InteractionHand.MAIN_HAND, dropped);
+        BlockPos floorBlock = helper.absolutePos(new BlockPos(6, 0, 4));
+        dropped.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(floorBlock).add(0.0, 0.5, 0.0), Direction.UP, floorBlock, false)));
+        List<ExpanderPath.Part> turned = List.of(STRAIGHT, bend(ExpanderPath.Dir.EAST));
+        assertTelescoping(helper, new BlockPos(6, 1, 4), false, Direction.NORTH, turned, "The telescoping piston placed again, facing north");
+        TelescopingPistonBlockEntity placed = (TelescopingPistonBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(new BlockPos(6, 1, 4)));
+        List<ExpanderPath.Node> path = placed.path();
+        helper.assertTrue(path.get(path.size() - 1).pos().equals(new ExpanderPath.Vec(1, 0, -2)) && path.get(path.size() - 1).in() == ExpanderPath.Dir.EAST,
+                "Placed facing north, the head would end at " + path.get(path.size() - 1) + ", not one east of two north");
+        helper.assertTrue(dropped.isEmpty(), "Placing the telescoping piston in survival didn't use it up");
+        helper.assertTrue(collectDrops(helper).isEmpty(), "Placing it dropped something");
+        helper.succeed();
+    }
+
+    /** A 3 by 3 grid from rows of W (planks, oak and birch by turns, to show any planks will do), R (redstone) and . (nothing). */
+    private static ItemStack craft3x3(GameTestHelper helper, String... rows) {
+        List<ItemStack> grid = new ArrayList<>();
+        int planks = 0;
+        for (String row : rows) {
+            for (char c : row.toCharArray()) {
+                grid.add(switch (c) {
+                    case 'W' -> new ItemStack(planks++ % 2 == 0 ? Items.OAK_PLANKS : Items.BIRCH_PLANKS);
+                    case 'R' -> new ItemStack(Items.REDSTONE);
+                    default -> ItemStack.EMPTY;
+                });
+            }
+        }
+        ServerLevel level = helper.getLevel();
+        CraftingInput input = CraftingInput.of(3, 3, grid);
+        return level.recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, level)
+                .map(recipe -> recipe.value().assemble(input))
+                .orElse(ItemStack.EMPTY);
+    }
+
+    /** D17: the recipes from the brief. The bent expander's L of redstone in all four turns makes the same item. */
+    private static void theExpanderRecipes(GameTestHelper helper) {
+        Item straight = PistonBreaking.PISTON_EXPANDER.get();
+        Item bent = PistonBreaking.BENT_PISTON_EXPANDER.get();
+        ItemStack made = craft3x3(helper, "WWW", "RRR", "WWW");
+        helper.assertTrue(made.is(straight) && made.getCount() == 1, "WWW RRR WWW made " + made + ", not one piston expander");
+        for (String[] l : List.of(new String[] {"WRW", "RRW", "WWW"}, new String[] {"WRW", "WRR", "WWW"}, new String[] {"WWW", "RRW", "WRW"}, new String[] {"WWW", "WRR", "WRW"})) {
+            made = craft3x3(helper, l);
+            helper.assertTrue(made.is(bent) && made.getCount() == 1, Arrays.toString(l) + " made " + made + ", not one bent piston expander");
+        }
+        // Controls: a plank short, or the redstone running down instead of across, makes nothing of these.
+        made = craft3x3(helper, "WWW", "RRR", "WW.");
+        helper.assertTrue(!made.is(straight) && !made.is(bent), "WWW RRR WW. made " + made);
+        made = craft3x3(helper, "WRW", "WRW", "WRW");
+        helper.assertTrue(!made.is(straight) && !made.is(bent), "WRW WRW WRW made " + made);
+        helper.assertTrue(craft(helper, 1, 2, Items.SLIME_BALL, Items.PISTON).is(Items.STICKY_PISTON), "The control: slime on a piston no longer makes a sticky piston");
+        helper.succeed();
     }
 }

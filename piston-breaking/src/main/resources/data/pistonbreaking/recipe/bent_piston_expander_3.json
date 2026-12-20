@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "group": "pistonbreaking:bent_piston_expander",
+  "key": {
+    "W": "#minecraft:planks",
+    "R": "minecraft:redstone"
+  },
+  "pattern": [
+    "WWW",
+    "RRW",
+    "WRW"
+  ],
+  "result": {
+    "id": "pistonbreaking:bent_piston_expander"
+  }
+}

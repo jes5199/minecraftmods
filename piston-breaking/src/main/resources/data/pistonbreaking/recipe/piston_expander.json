@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "W": "#minecraft:planks",
+    "R": "minecraft:redstone"
+  },
+  "pattern": [
+    "WWW",
+    "RRR",
+    "WWW"
+  ],
+  "result": {
+    "id": "pistonbreaking:piston_expander"
+  }
+}

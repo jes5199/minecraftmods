@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "modifier": {
+            "type": "minecraft:copy_components",
+            "include": [
+              "pistonbreaking:expanders"
+            ],
+            "source": "block_entity"
+          },
+          "name": "pistonbreaking:sticky_telescoping_piston"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "pistonbreaking:blocks/sticky_telescoping_piston"
+}

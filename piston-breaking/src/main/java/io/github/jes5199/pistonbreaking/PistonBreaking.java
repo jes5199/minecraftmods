@@ -1,24 +1,35 @@
 package io.github.jes5199.pistonbreaking;
 
+import java.util.Set;
+import java.util.function.Supplier;
+
 import org.slf4j.Logger;
 
 import com.mojang.logging.LogUtils;
 
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * Piston Breaking. jes (tg 23201): "would we be able to make a mod that breaks a piston into two
  * parts: piston front and piston back (or sticky piston front for sticky pistons)". README.md
- * holds his answers and what is assumed.
+ * holds his answers and what is assumed. The telescoping pistons are Bob's design: EXPANDERS.md.
  */
 @Mod(PistonBreaking.MODID)
 public class PistonBreaking {
@@ -27,6 +38,8 @@ public class PistonBreaking {
 
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MODID);
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MODID);
+    public static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MODID);
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
 
     /** As hard as a piston, and quickest to break with a pickaxe, as a piston is. */
     public static final DeferredBlock<PistonHalf> PISTON_BACK = BLOCKS.registerBlock("piston_back",
@@ -43,11 +56,39 @@ public class PistonBreaking {
     public static final DeferredItem<BlockItem> PISTON_FRONT_ITEM = ITEMS.registerSimpleBlockItem("piston_front", PISTON_FRONT);
     public static final DeferredItem<BlockItem> STICKY_PISTON_FRONT_ITEM = ITEMS.registerSimpleBlockItem("sticky_piston_front", STICKY_PISTON_FRONT);
 
-    public PistonBreaking(IEventBus modBus) {
+    // Telescoping pistons (EXPANDERS.md).
+
+    /** D8, D9: the expanders a Telescoping Piston item carries, and the way it faced when they went on. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<ExpanderParts>> EXPANDERS = COMPONENTS.registerComponentType("expanders",
+            builder -> builder.persistent(ExpanderParts.CODEC).networkSynchronized(ExpanderParts.STREAM_CODEC));
+
+    public static final DeferredItem<Item> PISTON_EXPANDER = ITEMS.registerSimpleItem("piston_expander");
+    public static final DeferredItem<Item> BENT_PISTON_EXPANDER = ITEMS.registerSimpleItem("bent_piston_expander");
+
+    public static final DeferredBlock<TelescopingPistonBlock> TELESCOPING_PISTON = BLOCKS.registerBlock("telescoping_piston",
+            properties -> new TelescopingPistonBlock(false, properties),
+            properties -> properties.mapColor(MapColor.STONE).strength(1.5F).sound(SoundType.STONE));
+    public static final DeferredBlock<TelescopingPistonBlock> STICKY_TELESCOPING_PISTON = BLOCKS.registerBlock("sticky_telescoping_piston",
+            properties -> new TelescopingPistonBlock(true, properties),
+            properties -> properties.mapColor(MapColor.STONE).strength(1.5F).sound(SoundType.STONE));
+
+    public static final DeferredItem<TelescopingPistonItem> TELESCOPING_PISTON_ITEM = ITEMS.registerItem("telescoping_piston",
+            properties -> new TelescopingPistonItem(TELESCOPING_PISTON.get(), properties.useBlockDescriptionPrefix()));
+    public static final DeferredItem<TelescopingPistonItem> STICKY_TELESCOPING_PISTON_ITEM = ITEMS.registerItem("sticky_telescoping_piston",
+            properties -> new TelescopingPistonItem(STICKY_TELESCOPING_PISTON.get(), properties.useBlockDescriptionPrefix()));
+
+    public static final Supplier<BlockEntityType<TelescopingPistonBlockEntity>> TELESCOPING_PISTON_ENTITY = BLOCK_ENTITIES.register("telescoping_piston",
+            () -> new BlockEntityType<>(TelescopingPistonBlockEntity::new, Set.of(TELESCOPING_PISTON.get(), STICKY_TELESCOPING_PISTON.get())));
+
+    public PistonBreaking(IEventBus modBus, ModContainer container) {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
+        COMPONENTS.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
         GameTests.register(modBus);
         modBus.addListener(this::addToCreativeTabs);
+        container.registerConfig(ModConfig.Type.SERVER, Expanders.SERVER_CONFIG);
+        NeoForge.EVENT_BUS.addListener(Expanders::onRightClickBlock);
     }
 
     private void addToCreativeTabs(BuildCreativeModeTabContentsEvent event) {
@@ -55,6 +96,8 @@ public class PistonBreaking {
             event.accept(PISTON_BACK_ITEM);
             event.accept(PISTON_FRONT_ITEM);
             event.accept(STICKY_PISTON_FRONT_ITEM);
+            event.accept(PISTON_EXPANDER);
+            event.accept(BENT_PISTON_EXPANDER);
         }
     }
 }

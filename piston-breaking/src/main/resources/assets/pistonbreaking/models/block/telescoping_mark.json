@@ -1,0 +1,77 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "minecraft:block/piston_side",
+    "mark": "pistonbreaking:block/telescoping_mark"
+  },
+  "elements": [
+    {
+      "from": [
+        5,
+        -0.05,
+        10
+      ],
+      "to": [
+        11,
+        16.05,
+        14
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            6,
+            4
+          ],
+          "texture": "#mark",
+          "cullface": "up"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            6,
+            4
+          ],
+          "texture": "#mark",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        -0.05,
+        6,
+        9
+      ],
+      "to": [
+        16.05,
+        10,
+        15
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            0,
+            6,
+            4
+          ],
+          "texture": "#mark",
+          "cullface": "east"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            6,
+            4
+          ],
+          "texture": "#mark",
+          "cullface": "west"
+        }
+      }
+    }
+  ]
+}
