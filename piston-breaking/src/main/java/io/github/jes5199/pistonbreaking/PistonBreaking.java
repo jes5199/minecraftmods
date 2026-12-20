@@ -87,7 +87,7 @@ public class PistonBreaking {
         BLOCK_ENTITIES.register(modBus);
         GameTests.register(modBus);
         modBus.addListener(this::addToCreativeTabs);
-        container.registerConfig(ModConfig.Type.SERVER, Expanders.SERVER_CONFIG);
+        container.registerConfig(ModConfig.Type.SYNCED, Expanders.SERVER_CONFIG);
         NeoForge.EVENT_BUS.addListener(Expanders::onRightClickBlock);
     }
 
