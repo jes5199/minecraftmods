@@ -13,6 +13,36 @@ halves. Put them together and you have a piston again.
 "B" was the choice that the halves can be placed as blocks, and that a front put on a back makes
 a real piston.
 
+For 0.2.0:
+
+- tg 23214: "we want an open piston that gets pushed from the side by another piston to snap the
+  open piston into the two parts and move the half"
+- tg 23217: "and they should automatically connect/reconnect if they are placed as they were
+  before"
+- tg 23218: "yeah start now but don't cut a new release until at least midnight Portland time"
+- tg 23220: "I think we agree with all of the defaults": a sticky piston pulling from the side
+  splits too; pushed end-on an open piston stays unmovable; a piston moving in or out is
+  unchanged; halves moved together on slime arrive lined up and join again.
+
+## New in 0.2.0
+
+- An open (pushed-out) piston that another piston pushes from the side splits. If the push hits
+  its body, the body moves on as a Piston Back and the head stays where it was as a Piston Front
+  (a Sticky Piston Front for a sticky piston). If the push hits the head, the head moves on as a
+  front and the body stays as a back. Nothing is dropped, and nothing is made from nothing.
+- A sticky piston pulling either half of an open piston from the side splits it the same way;
+  the pulled half comes with it (confirmed by jes, tg 23220).
+- Pushed end-on, into its head or from behind its body, an open piston stays whole and can't be
+  moved, as in the game without this mod (confirmed by jes, tg 23220). A closed piston is still
+  pushed whole, like any block. A piston in the middle of moving in or out is unchanged
+  (confirmed by jes, tg 23220).
+- Halves that come back to where they were join again however they get there: placed by hand,
+  pushed in, pulled in by a sticky piston, or carried on slime. Two halves carried together on
+  slime arrive lined up and join (confirmed by jes, tg 23220).
+- This is done by a small change to the game's own piston code: when it asks whether an open
+  piston can move, side-on, it now gets the answer for the half alone; and just before the move,
+  the piston is split into its halves, so only the half moves.
+
 ## What it does
 
 - Three new blocks, each with an item: **Piston Back**, **Piston Front** and **Sticky Piston
@@ -41,6 +71,18 @@ a real piston.
   halves join, the piston looks like the game's own piston, because it is one.
 
 ## Tested
+
+0.2.0 adds in-game tests for: an open piston's body pushed from the side, normal and sticky; its
+head pushed from the side; a sticky piston pulling the body, and another pulling the head; the
+controls (pushed into its head, pushed from behind, and a closed piston pushed from the side);
+a split piston joining again when a sticky piston pulls its back home; a back pushed in under a
+front; a front pulled onto a back by a sticky piston; a front carried onto a back on slime; and both
+halves of an open piston carried together on slime, joining again.
+Each of those checks that the right number of halves is there and that nothing was dropped.
+
+RED_RUNS
+
+0.1.0:
 
 Unit tests check the joining rule and that every file the game reads is in the jar. In-game tests
 on a real test server (`./gradlew runGameTestServer`, run in CI) check joining in four directions

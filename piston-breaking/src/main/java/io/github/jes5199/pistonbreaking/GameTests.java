@@ -74,6 +74,7 @@ public final class GameTests {
         test("a_back_pushed_in_behind_a_front_becomes_a_piston", GameTests::aBackPushedInBehindAFrontBecomesAPiston);
         test("a_front_pulled_onto_a_back_becomes_a_piston", GameTests::aFrontPulledOntoABackBecomesAPiston);
         test("a_front_carried_on_slime_onto_a_back_becomes_a_piston", GameTests::aFrontCarriedOnSlimeOntoABackBecomesAPiston);
+        test("halves_carried_together_on_slime_join_again", GameTests::halvesCarriedTogetherOnSlimeJoinAgain);
     }
 
     private GameTests() {
@@ -681,6 +682,29 @@ public final class GameTests {
                 helper.assertTrue(at(helper, new BlockPos(3, 2, 4)).is(Blocks.SLIME_BLOCK), "The slime block didn't move: at 3, 2, 4 is " + describe(at(helper, new BlockPos(3, 2, 4))));
                 assertPiston(helper, new BlockPos(3, 1, 5), Direction.UP, false, false, "A front carried on slime onto a back");
                 assertHalves(helper, 0, 0, 0, "After a front rode on slime");
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * Two slime blocks stuck to the side of an open piston, one on its body and one on its head,
+     * are pushed: both halves go with them, arrive lined up, and join again (jes, tg 23220). With
+     * no power where it arrives, the piston then closes, as any piston does.
+     */
+    private static void halvesCarriedTogetherOnSlimeJoinAgain(GameTestHelper helper) {
+        floor(helper);
+        pushedOut(helper, new BlockPos(3, 2, 2), Direction.UP, false, Direction.DOWN);
+        put(helper, new BlockPos(2, 2, 2), Blocks.SLIME_BLOCK.defaultBlockState());
+        put(helper, new BlockPos(2, 3, 2), Blocks.SLIME_BLOCK.defaultBlockState());
+        put(helper, new BlockPos(1, 2, 2), piston(Direction.EAST));
+        helper.runAfterDelay(SETTLE, () -> {
+            assertPiston(helper, new BlockPos(3, 2, 2), Direction.UP, false, true, "Before the push");
+            power(helper, new BlockPos(0, 2, 2));
+            helper.runAfterDelay(SETTLE, () -> {
+                helper.assertTrue(at(helper, new BlockPos(3, 3, 2)).is(Blocks.SLIME_BLOCK), "The slime didn't move: at 3, 3, 2 is " + describe(at(helper, new BlockPos(3, 3, 2))));
+                assertPiston(helper, new BlockPos(4, 2, 2), Direction.UP, false, false, "Both halves carried together on slime");
+                assertHalves(helper, 0, 0, 0, "After both halves rode on slime");
                 helper.succeed();
             });
         });
