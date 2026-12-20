@@ -837,14 +837,17 @@ public final class GameTests {
         assertTelescoping(helper, new BlockPos(2, 1, 4), false, Direction.NORTH, List.of(STRAIGHT), "Before");
         assertTelescoping(helper, new BlockPos(6, 1, 4), true, Direction.UP, List.of(STRAIGHT), "Before");
 
+        // Counted after each: the part given back can land in the empty hand, which the next click empties.
         player.setShiftKeyDown(true);
         rightClick(helper, player, new BlockPos(2, 1, 4), ItemStack.EMPTY);
+        int first = countInInventory(player, PistonBreaking.PISTON_EXPANDER.get());
+        player.getInventory().clearContent();
         rightClick(helper, player, new BlockPos(6, 1, 4), ItemStack.EMPTY);
+        int second = countInInventory(player, PistonBreaking.PISTON_EXPANDER.get());
         player.setShiftKeyDown(false);
         assertPiston(helper, new BlockPos(2, 1, 4), Direction.NORTH, false, false, "A telescoping piston with its last expander taken off");
         assertPiston(helper, new BlockPos(6, 1, 4), Direction.UP, true, false, "A sticky telescoping piston with its last expander taken off");
-        helper.assertTrue(countInInventory(player, PistonBreaking.PISTON_EXPANDER.get()) == 2,
-                "Taking off two straight expanders gave back " + countInInventory(player, PistonBreaking.PISTON_EXPANDER.get()));
+        helper.assertTrue(first == 1 && second == 1, "Taking off the last straight expander gave back " + first + " and " + second + ", not 1 each");
         helper.assertTrue(count(helper, PistonBreaking.TELESCOPING_PISTON.get()) + count(helper, PistonBreaking.STICKY_TELESCOPING_PISTON.get()) == 0, "A telescoping piston is left");
         helper.succeed();
     }
