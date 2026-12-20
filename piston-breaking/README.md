@@ -3,6 +3,21 @@
 A NeoForge mod for Minecraft 26.3 (NeoForge 26.3.0.102). Breaking a piston gives you its two
 halves. Put them together and you have a piston again.
 
+## Telescoping pistons (in progress)
+
+Bob's design, passed on by jes (tg 23238, 23239): pistons whose head travels along a path of
+expanders, straight and bent. [EXPANDERS.md](EXPANDERS.md) holds every decision (D1–D18) and
+where each lives in the code.
+
+Milestone 1 is in: the **Piston Expander** (planks, redstone across the middle, planks) and the
+**Bent Piston Expander** (planks with an L of three redstone, any of its four turns).
+Right-click a folded piston, plain or sticky, with one to add it to the end of the path; a bend
+turns toward where you look. Sneak and right-click with an empty hand to take the last one back
+off. A piston with expanders is a **Telescoping Piston** (or Sticky Telescoping Piston): it looks
+like the game's piston with a small mark, and breaks into one item that keeps its expanders and
+turns them with it when placed facing another way. Paths that would cross themselves or go
+through the base are refused, and use nothing up. It doesn't move yet: that is milestone 2.
+
 ## What jes asked for
 
 - tg 23201: "would we be able to make a mod that breaks a piston into two parts: piston front and
