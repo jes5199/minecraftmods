@@ -66,6 +66,14 @@ public final class GameTests {
         test("a_front_alone_is_pushed_and_pulled_like_a_block", GameTests::aFrontAloneIsPushedAndPulledLikeABlock);
         test("a_front_pushed_onto_a_back_becomes_a_piston", GameTests::aFrontPushedOntoABackBecomesAPiston);
         test("the_halves_craft_back_into_pistons", GameTests::theHalvesCraftBackIntoPistons);
+        test("an_open_piston_pushed_from_the_side_splits", GameTests::anOpenPistonPushedFromTheSideSplits);
+        test("an_open_pistons_head_pushed_from_the_side_splits", GameTests::anOpenPistonsHeadPushedFromTheSideSplits);
+        test("a_sticky_piston_pulling_an_open_piston_from_the_side_splits_it", GameTests::aStickyPistonPullingAnOpenPistonFromTheSideSplitsIt);
+        test("end_on_pushes_leave_an_open_piston_alone", GameTests::endOnPushesLeaveAnOpenPistonAlone);
+        test("a_split_piston_snaps_back_when_its_back_is_pulled_home", GameTests::aSplitPistonSnapsBackWhenItsBackIsPulledHome);
+        test("a_back_pushed_in_behind_a_front_becomes_a_piston", GameTests::aBackPushedInBehindAFrontBecomesAPiston);
+        test("a_front_pulled_onto_a_back_becomes_a_piston", GameTests::aFrontPulledOntoABackBecomesAPiston);
+        test("a_front_carried_on_slime_onto_a_back_becomes_a_piston", GameTests::aFrontCarriedOnSlimeOntoABackBecomesAPiston);
     }
 
     private GameTests() {
@@ -451,5 +459,230 @@ public final class GameTests {
         helper.assertTrue(craft(helper, 2, 1, front, front).isEmpty(), "Two fronts made " + craft(helper, 2, 1, front, front));
         helper.assertTrue(craft(helper, 2, 1, back, back).isEmpty(), "Two backs made " + craft(helper, 2, 1, back, back));
         helper.succeed();
+    }
+
+    // 0.2.0. jes (tg 23214): "we want an open piston that gets pushed from the side by another
+    // piston to snap the open piston into the two parts and move the half". And (tg 23217): "they
+    // should automatically connect/reconnect if they are placed as they were before".
+
+    private static BlockState piston(Direction facing) {
+        return Blocks.PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, facing);
+    }
+
+    private static BlockState stickyPiston(Direction facing) {
+        return Blocks.STICKY_PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, facing);
+    }
+
+    private static void power(GameTestHelper helper, BlockPos pos) {
+        put(helper, pos, Blocks.REDSTONE_BLOCK.defaultBlockState());
+    }
+
+    private static void unpower(GameTestHelper helper, BlockPos pos) {
+        put(helper, pos, Blocks.AIR.defaultBlockState());
+    }
+
+    /** How many blocks of this kind there are in the test's space. */
+    private static int count(GameTestHelper helper, Block block) {
+        int found = 0;
+        for (int x = 0; x < SIZE; x++) {
+            for (int y = 0; y < SIZE; y++) {
+                for (int z = 0; z < SIZE; z++) {
+                    found += at(helper, new BlockPos(x, y, z)).is(block) ? 1 : 0;
+                }
+            }
+        }
+        return found;
+    }
+
+    private static void assertIs(GameTestHelper helper, BlockPos pos, BlockState expected, String what) {
+        helper.assertTrue(at(helper, pos).equals(expected), what + ": at " + pos.toShortString() + " is " + describe(at(helper, pos)) + ", not " + describe(expected));
+    }
+
+    /** Nothing was made from nothing and nothing was lost: these many halves, and nothing lying on the ground. */
+    private static void assertHalves(GameTestHelper helper, int backs, int fronts, int stickyFronts, String what) {
+        int b = count(helper, PistonBreaking.PISTON_BACK.get());
+        int f = count(helper, PistonBreaking.PISTON_FRONT.get());
+        int s = count(helper, PistonBreaking.STICKY_PISTON_FRONT.get());
+        helper.assertTrue(b == backs && f == fronts && s == stickyFronts,
+                what + ": there are " + b + " backs, " + f + " fronts and " + s + " sticky fronts, not " + backs + ", " + fronts + " and " + stickyFronts);
+        Map<Item, Integer> dropped = collectDrops(helper);
+        helper.assertTrue(dropped.isEmpty(), what + ": something was dropped: " + dropped);
+    }
+
+    /** A piston pushes the body of an open piston from the side: the body moves on as a back, and the head stays as a front. */
+    private static void anOpenPistonPushedFromTheSideSplits(GameTestHelper helper) {
+        floor(helper);
+        pushedOut(helper, new BlockPos(3, 1, 2), Direction.UP, false, Direction.DOWN);
+        pushedOut(helper, new BlockPos(3, 1, 6), Direction.UP, true, Direction.DOWN);
+        put(helper, new BlockPos(2, 1, 2), piston(Direction.EAST));
+        put(helper, new BlockPos(2, 1, 6), piston(Direction.EAST));
+        helper.runAfterDelay(SETTLE, () -> {
+            assertPiston(helper, new BlockPos(3, 1, 2), Direction.UP, false, true, "Before the push");
+            assertPiston(helper, new BlockPos(3, 1, 6), Direction.UP, true, true, "Before the push");
+            power(helper, new BlockPos(1, 1, 2));
+            power(helper, new BlockPos(1, 1, 6));
+            helper.runAfterDelay(SETTLE, () -> {
+                assertIs(helper, new BlockPos(4, 1, 2), back(Direction.UP), "An open piston's body pushed from the side");
+                assertIs(helper, new BlockPos(3, 2, 2), front(Direction.UP, false), "The head of an open piston whose body was pushed away");
+                assertIs(helper, new BlockPos(4, 1, 6), back(Direction.UP), "An open sticky piston's body pushed from the side");
+                assertIs(helper, new BlockPos(3, 2, 6), front(Direction.UP, true), "The head of an open sticky piston whose body was pushed away");
+                helper.assertTrue(at(helper, new BlockPos(2, 1, 2)).getValue(PistonBaseBlock.EXTENDED), "The pushing piston didn't push out");
+                helper.assertTrue(count(helper, Blocks.STICKY_PISTON) == 0 && count(helper, Blocks.PISTON) == 2,
+                        "After the split there are " + count(helper, Blocks.PISTON) + " pistons and " + count(helper, Blocks.STICKY_PISTON) + " sticky pistons, not just the 2 that pushed");
+                assertHalves(helper, 2, 1, 1, "After two pistons were split");
+                helper.succeed();
+            });
+        });
+    }
+
+    /** A piston pushes the head of an open piston from the side: the head moves on as a front, and the body stays as a back. */
+    private static void anOpenPistonsHeadPushedFromTheSideSplits(GameTestHelper helper) {
+        floor(helper);
+        pushedOut(helper, new BlockPos(2, 1, 4), Direction.UP, false, Direction.DOWN);
+        put(helper, new BlockPos(1, 2, 4), piston(Direction.EAST));
+        helper.runAfterDelay(SETTLE, () -> {
+            assertPiston(helper, new BlockPos(2, 1, 4), Direction.UP, false, true, "Before the push");
+            power(helper, new BlockPos(0, 2, 4));
+            helper.runAfterDelay(SETTLE, () -> {
+                assertIs(helper, new BlockPos(3, 2, 4), front(Direction.UP, false), "An open piston's head pushed from the side");
+                assertIs(helper, new BlockPos(2, 1, 4), back(Direction.UP), "The body of an open piston whose head was pushed away, still powered");
+                assertHalves(helper, 1, 1, 0, "After a head was pushed off");
+                helper.succeed();
+            });
+        });
+    }
+
+    /** A sticky piston pulls the body, and another pulls the head, of an open piston from the side: what it pulls comes away as a half. */
+    private static void aStickyPistonPullingAnOpenPistonFromTheSideSplitsIt(GameTestHelper helper) {
+        floor(helper);
+        put(helper, new BlockPos(2, 1, 2), stickyPiston(Direction.EAST));
+        power(helper, new BlockPos(1, 1, 2));
+        put(helper, new BlockPos(2, 2, 6), stickyPiston(Direction.EAST));
+        power(helper, new BlockPos(1, 2, 6));
+        helper.runAfterDelay(SETTLE, () -> {
+            assertPiston(helper, new BlockPos(2, 1, 2), Direction.EAST, true, true, "The puller, before");
+            // The open pistons to pull: one whose body touches the first puller's head, one whose head touches the second's.
+            pushedOut(helper, new BlockPos(4, 1, 2), Direction.UP, false, Direction.DOWN);
+            pushedOut(helper, new BlockPos(4, 1, 6), Direction.UP, false, Direction.DOWN);
+            helper.runAfterDelay(SETTLE, () -> {
+                assertPiston(helper, new BlockPos(4, 1, 2), Direction.UP, false, true, "Before the pull");
+                assertPiston(helper, new BlockPos(4, 1, 6), Direction.UP, false, true, "Before the pull");
+                unpower(helper, new BlockPos(1, 1, 2));
+                unpower(helper, new BlockPos(1, 2, 6));
+                helper.runAfterDelay(SETTLE, () -> {
+                    assertIs(helper, new BlockPos(3, 1, 2), back(Direction.UP), "An open piston's body pulled from the side");
+                    assertIs(helper, new BlockPos(4, 2, 2), front(Direction.UP, false), "The head of an open piston whose body was pulled away");
+                    assertIs(helper, new BlockPos(3, 2, 6), front(Direction.UP, false), "An open piston's head pulled from the side");
+                    assertIs(helper, new BlockPos(4, 1, 6), back(Direction.UP), "The body of an open piston whose head was pulled away");
+                    assertHalves(helper, 2, 2, 0, "After two pulls");
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
+     * Controls. Pushed end-on, into its head or from behind its body, an open piston stays whole
+     * and doesn't move, as in the game without this mod. A closed piston pushed from the side
+     * still moves whole.
+     */
+    private static void endOnPushesLeaveAnOpenPistonAlone(GameTestHelper helper) {
+        floor(helper);
+        pushedOut(helper, new BlockPos(3, 1, 2), Direction.EAST, false, Direction.SOUTH);
+        put(helper, new BlockPos(5, 1, 2), piston(Direction.WEST));
+        pushedOut(helper, new BlockPos(3, 1, 6), Direction.EAST, true, Direction.SOUTH);
+        put(helper, new BlockPos(2, 1, 6), piston(Direction.EAST));
+        put(helper, new BlockPos(6, 1, 4), piston(Direction.UP));
+        put(helper, new BlockPos(5, 1, 4), piston(Direction.EAST));
+        helper.runAfterDelay(SETTLE, () -> {
+            power(helper, new BlockPos(6, 1, 2));
+            power(helper, new BlockPos(1, 1, 6));
+            power(helper, new BlockPos(5, 1, 5));
+            helper.runAfterDelay(SETTLE, () -> {
+                assertPiston(helper, new BlockPos(3, 1, 2), Direction.EAST, false, true, "An open piston pushed into its head");
+                assertPiston(helper, new BlockPos(3, 1, 6), Direction.EAST, true, true, "An open sticky piston pushed from behind");
+                helper.assertTrue(!at(helper, new BlockPos(5, 1, 2)).getValue(PistonBaseBlock.EXTENDED), "A piston pushing into an open piston's head pushed out");
+                helper.assertTrue(!at(helper, new BlockPos(2, 1, 6)).getValue(PistonBaseBlock.EXTENDED), "A piston pushing an open piston from behind pushed out");
+                assertPiston(helper, new BlockPos(7, 1, 4), Direction.UP, false, false, "A closed piston pushed from the side");
+                assertHalves(helper, 0, 0, 0, "After end-on pushes and a closed piston pushed");
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * A sticky piston pushes an open piston's body away from the side, which splits it, then
+     * pulls the back home under its front: they snap together again, and the power still under
+     * it keeps the new piston open.
+     */
+    private static void aSplitPistonSnapsBackWhenItsBackIsPulledHome(GameTestHelper helper) {
+        floor(helper);
+        pushedOut(helper, new BlockPos(3, 1, 2), Direction.UP, false, Direction.DOWN);
+        put(helper, new BlockPos(2, 1, 2), stickyPiston(Direction.EAST));
+        helper.runAfterDelay(SETTLE, () -> {
+            power(helper, new BlockPos(1, 1, 2));
+            helper.runAfterDelay(SETTLE, () -> {
+                assertIs(helper, new BlockPos(4, 1, 2), back(Direction.UP), "Pushed from the side by a sticky piston");
+                unpower(helper, new BlockPos(1, 1, 2));
+                helper.runAfterDelay(SETTLE, () -> {
+                    assertPiston(helper, new BlockPos(3, 1, 2), Direction.UP, false, true, "A back pulled home under its front");
+                    assertHalves(helper, 0, 0, 0, "After the round trip");
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /** A back pushed in under a front snaps to it. With no power it then closes, as any piston does. */
+    private static void aBackPushedInBehindAFrontBecomesAPiston(GameTestHelper helper) {
+        floor(helper);
+        put(helper, new BlockPos(3, 1, 2), back(Direction.UP));
+        put(helper, new BlockPos(4, 2, 2), front(Direction.UP, false));
+        put(helper, new BlockPos(2, 1, 2), piston(Direction.EAST));
+        helper.runAfterDelay(2, () -> {
+            power(helper, new BlockPos(1, 1, 2));
+            helper.runAfterDelay(SETTLE, () -> {
+                assertPiston(helper, new BlockPos(4, 1, 2), Direction.UP, false, false, "A back pushed in under a front");
+                assertHalves(helper, 0, 0, 0, "After a back was pushed in");
+                helper.succeed();
+            });
+        });
+    }
+
+    /** A sticky piston pulls a front onto a back: they snap. */
+    private static void aFrontPulledOntoABackBecomesAPiston(GameTestHelper helper) {
+        floor(helper);
+        put(helper, new BlockPos(7, 2, 6), stickyPiston(Direction.WEST));
+        power(helper, new BlockPos(8, 2, 6));
+        helper.runAfterDelay(SETTLE, () -> {
+            put(helper, new BlockPos(5, 2, 6), front(Direction.UP, false));
+            put(helper, new BlockPos(6, 1, 6), back(Direction.UP));
+            helper.runAfterDelay(2, () -> {
+                unpower(helper, new BlockPos(8, 2, 6));
+                helper.runAfterDelay(SETTLE, () -> {
+                    assertPiston(helper, new BlockPos(6, 1, 6), Direction.UP, false, false, "A front pulled onto a back");
+                    assertHalves(helper, 0, 0, 0, "After a front was pulled on");
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /** A front stuck to a slime block rides with it onto a back: they snap. */
+    private static void aFrontCarriedOnSlimeOntoABackBecomesAPiston(GameTestHelper helper) {
+        floor(helper);
+        put(helper, new BlockPos(1, 2, 4), piston(Direction.EAST));
+        put(helper, new BlockPos(2, 2, 4), Blocks.SLIME_BLOCK.defaultBlockState());
+        put(helper, new BlockPos(2, 2, 5), front(Direction.UP, false));
+        put(helper, new BlockPos(3, 1, 5), back(Direction.UP));
+        helper.runAfterDelay(2, () -> {
+            power(helper, new BlockPos(0, 2, 4));
+            helper.runAfterDelay(SETTLE, () -> {
+                helper.assertTrue(at(helper, new BlockPos(3, 2, 4)).is(Blocks.SLIME_BLOCK), "The slime block didn't move: at 3, 2, 4 is " + describe(at(helper, new BlockPos(3, 2, 4))));
+                assertPiston(helper, new BlockPos(3, 1, 5), Direction.UP, false, false, "A front carried on slime onto a back");
+                assertHalves(helper, 0, 0, 0, "After a front rode on slime");
+                helper.succeed();
+            });
+        });
     }
 }

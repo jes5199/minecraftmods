@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "io.github.jes5199.pistonbreaking.mixin",
+  "mixins": [
+    "PistonBaseBlockMixin"
+  ],
+  "client": [],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "minVersion": "0.8"
+}
