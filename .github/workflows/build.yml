@@ -96,17 +96,19 @@ jobs:
             'assets/minecraft/textures/block/piston*' \
             'assets/minecraft/models/block/*piston*' \
             'assets/minecraft/blockstates/piston*' \
-            'assets/minecraft/blockstates/sticky_piston*' \
-            'assets/minecraft/models/block/cube.json' \
-            'assets/minecraft/models/block/block.json'
+            'assets/minecraft/blockstates/sticky_piston*'
           find "$RUNNER_TEMP/game" -type f | sort
-          for f in "$RUNNER_TEMP"/game/assets/minecraft/models/block/*piston*.json; do echo "== $f"; cat "$f"; echo; done
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
 
       - name: Install Pillow
-        run: python3 -m pip install --quiet pillow
+        run: python -m pip install --quiet pillow
 
       - name: Draw and check the halves
-        run: python3 -I tools/render_preview.py "$RUNNER_TEMP/game/assets" piston-breaking-v0.2.0 "$RUNNER_TEMP/preview"
+        run: python -I tools/render_preview.py "$RUNNER_TEMP/game/assets" piston-breaking-v0.2.0 "$RUNNER_TEMP/preview"
 
       - name: Upload the pictures
         if: always()
