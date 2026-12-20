@@ -158,3 +158,15 @@ jobs:
       - name: Check that every game test ran
         if: always()
         run: ./tools/check_gametest_log.sh "$RUNNER_TEMP/gametest.log"
+
+      # Piston Breaking has a client side (the expander preview). Start the game as a client,
+      # without a window (the data run), to see that it loads; and check that the dedicated game
+      # test server above never loaded it.
+      - name: Start the client side without a window
+        if: matrix.mod == 'piston-breaking'
+        shell: bash
+        run: ./gradlew runData 2>&1 | tee "$RUNNER_TEMP/client.log"
+
+      - name: Check the client side loads on the client and not on the server
+        if: always() && matrix.mod == 'piston-breaking'
+        run: ./tools/check_client_side.sh "$RUNNER_TEMP/client.log" "$RUNNER_TEMP/gametest.log"

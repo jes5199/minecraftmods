@@ -106,6 +106,8 @@ public final class GameTests {
         bigTest("other_pistons_cant_push_the_shaft", 200, GameTests::otherPistonsCantPushTheShaft);
         bigTest("the_head_splits_an_open_piston_from_the_side", 200, GameTests::theHeadSplitsAnOpenPistonFromTheSide);
         bigTest("a_sticky_head_pulls_a_block_back_round_the_bend", 300, GameTests::aStickyHeadPullsABlockBackRoundTheBend);
+        // Milestone 3: what the preview (D4) needs on the client.
+        test("a_telescoping_pistons_parts_are_sent_to_players", GameTests::aTelescopingPistonsPartsAreSentToPlayers);
     }
 
     private GameTests() {
@@ -1594,5 +1596,35 @@ public final class GameTests {
                     helper.assertTrue(countBig(helper, state -> state.is(Blocks.EMERALD_BLOCK)) == 2, "There are " + countBig(helper, state -> state.is(Blocks.EMERALD_BLOCK)) + " emerald blocks, not 2");
                 })
                 .thenSucceed();
+    }
+
+    // Milestone 3 (EXPANDERS.md D4). The preview is drawn on the client, from the parts the server sends.
+
+    /**
+     * D4: the preview needs a piston's parts on the client. The packet the server sends players
+     * when the block entity changes is for this block entity's type, and a block entity read
+     * from it, as the client reads it, has the same parts, bends included, and is folded.
+     */
+    private static void aTelescopingPistonsPartsAreSentToPlayers(GameTestHelper helper) {
+        floor(helper);
+        BlockPos pos = new BlockPos(4, 1, 4);
+        List<ExpanderPath.Part> parts = List.of(STRAIGHT, bend(ExpanderPath.Dir.UP), STRAIGHT, bend(ExpanderPath.Dir.WEST));
+        telescoping(helper, pos, true, Direction.EAST, parts);
+        ServerLevel level = helper.getLevel();
+        TelescopingPistonBlockEntity entity = entityAt(helper, pos);
+        helper.assertTrue(entity.getUpdatePacket() instanceof net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket,
+                "The piston sends players no block entity data: " + entity.getUpdatePacket());
+        net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket packet =
+                (net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket) entity.getUpdatePacket();
+        helper.assertTrue(packet.getType() == PistonBreaking.TELESCOPING_PISTON_ENTITY.get(), "The packet is for " + packet.getType() + ", not a telescoping piston");
+        CompoundTag sent = packet.getTag().copy();
+        // The client knows the type from the packet; loadStatic wants it in the tag.
+        sent.putString("id", "pistonbreaking:telescoping_piston");
+        BlockEntity read = BlockEntity.loadStatic(helper.absolutePos(pos), at(helper, pos), sent, level.registryAccess());
+        helper.assertTrue(read instanceof TelescopingPistonBlockEntity, "Reading " + packet.getTag() + " made " + read);
+        TelescopingPistonBlockEntity client = (TelescopingPistonBlockEntity) read;
+        helper.assertTrue(parts.equals(client.parts()), "A player would see the parts " + client.parts() + ", not " + parts + ", from " + packet.getTag());
+        helper.assertTrue(client.isFolded(), "A player would see the piston " + client.progress() + " out, not folded");
+        helper.succeed();
     }
 }
