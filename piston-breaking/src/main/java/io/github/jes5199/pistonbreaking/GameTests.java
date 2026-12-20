@@ -1471,6 +1471,8 @@ public final class GameTests {
         helper.startSequence()
                 .thenExecute(() -> powerAll(helper, rigs))
                 .thenWaitUntil(() -> rigs.forEach(rig -> assertOut(helper, rig, 3, "Up against obsidian")))
+                // Long enough for the parts' own checks after arriving to be over, so that they don't find the hole first.
+                .thenIdle(10)
                 .thenExecute(() -> {
                     TelescopingPistonBlockEntity loaded = reload(helper, kept.base(), tag -> { });
                     helper.assertTrue(loaded.progress() == 3 && loaded.parts().equals(kept.parts()), "Loaded, it is " + loaded.progress() + " out with " + loaded.parts());

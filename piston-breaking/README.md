@@ -6,32 +6,63 @@ halves. Put them together and you have a piston again.
 ## Telescoping pistons (in progress)
 
 Bob's design, passed on by jes (tg 23238, 23239): pistons whose head travels along a path of
-expanders, straight and bent. [EXPANDERS.md](EXPANDERS.md) holds every decision (D1–D18) and
+expanders, straight and bent. [EXPANDERS.md](EXPANDERS.md) holds every decision (D1–D20) and
 where each lives in the code.
 
-Milestone 1 is in: the **Piston Expander** (planks, redstone across the middle, planks) and the
-**Bent Piston Expander** (planks with an L of three redstone, any of its four turns).
-Right-click a folded piston, plain or sticky, with one to add it to the end of the path; a bend
-turns toward where you look. Sneak and right-click with an empty hand to take the last one back
-off. A piston with expanders is a **Telescoping Piston** (or Sticky Telescoping Piston): it looks
-like the game's piston with a small mark, and breaks into one item that keeps its expanders and
-turns them with it when placed facing another way. Paths that would cross themselves or go
-through the base are refused, and use nothing up. It doesn't move yet: that is milestone 2.
+The **Piston Expander** (planks, redstone across the middle, planks) and the **Bent Piston
+Expander** (planks with an L of three redstone, any of its four turns). Right-click a folded
+piston, plain or sticky, with one to add it to the end of the path; a bend turns toward where you
+look. Sneak and right-click, with an empty hand or an expander in it, to take the last one back
+off. A piston with expanders is a **Telescoping Piston** (or Sticky Telescoping Piston): folded,
+it looks like the game's piston with a small mark, and breaks into one item that keeps its
+expanders and turns them with it when placed facing another way. Paths that would cross
+themselves or go through the base are refused, and use nothing up.
+
+Milestone 2 is in: powered, a telescoping piston pushes its head out along the path one block
+every 2 ticks, leaving a 4-pixel shaft behind it, turning at each bent expander, and pushing
+blocks in front of it by the game's rules (a pushed block turns with the shaft). Unpowered, it
+folds back the same way; a sticky one pulls the block in front of it all the way back. Power
+changes part way reverse it from where it is. Obsidian or anything else it can't push stops it
+until the way is clear. Breaking any part of it, or blowing it up, gives back the one item with
+all its expanders, and leaves no shaft behind. The shaft can't be pushed by other pistons, and
+nor can a folded telescoping piston (D19).
 
 Tested: unit tests for the path (`ExpanderPathTest`: straight, the four bends from a horizontal
 facing, bends from a vertical one, several bends, a 30-part winding 3D path, crossing itself and
 passing through the base refused, the length limit, turning a path, and choosing a bend from
-where you look), and six in-game tests (installing and using up, taking one off and getting it
-back, taking the last one off, refusals using nothing up, breaking and placing again facing
-another way, and the recipes). All passed in CI run 50666851279, with the 17 older in-game tests.
-They were seen to fail on a throwaway branch since deleted, CI run 50667082146, with the
-crossing and base checks and the using-up switched off: `aPathThatCrossesItselfIsRefused`
-("expected: <CROSSES_ITSELF> but was: <null>"), `aPathThroughTheBaseIsRefused`, and three
-in-game tests, e.g. "Installing a straight expander in survival left 2 of 2, not 1" and "A bend
-that would cross the path: the parts are [...]".
+where you look). In-game tests for milestone 1: installing and using up, taking one off and
+getting it back, taking the last one off, refusals using nothing up, breaking and placing again
+facing another way, and the recipes. Those were seen to fail on a throwaway branch since deleted,
+CI run 50667082146, with the crossing and base checks and the using-up switched off:
+`aPathThatCrossesItselfIsRefused` ("expected: <CROSSES_ITSELF> but was: <null>"),
+`aPathThroughTheBaseIsRefused`, and three in-game tests, e.g. "Installing a straight expander in
+survival left 2 of 2, not 1" and "A bend that would cross the path: the parts are [...]".
 
-Not checked: nobody has seen the expanders, the mark or the tooltip in a game window, or played
-it with a real player rather than the game's stand-in.
+In-game tests for milestone 2, each checking where it makes sense that nothing was dropped and
+that no shaft, elbow, head or moving block is left once folded: eight straight expanders out and
+back, about 2 ticks a step (the brief's example 1); bends north, south, east and west; bends up
+and down, a turn from a piston facing up (example 2) and from one facing down; forward 3, up,
+forward 2, right, onward (example 3); a 16-part path winding in all three axes; a pushed block
+turning with the shaft; obsidian stopping the head, which carries on once it is gone; power taken
+away part way out, and given back part way in; breaking a part of a piston still going out, the
+head and the base of ones all the way out, an explosion, and `/setblock` on the base (one item
+holding all the parts, nothing else, nothing left); saving and loading the block entity part
+way out, and loading one whose shaft lost a block without telling anything; pistons from the
+game failing to push the shaft, the head, the base or a folded telescoping piston; the head
+splitting an open piston from the side as 0.2.0 does; a sticky one pulling a block back round a
+bend, beside a plain one that leaves it; and sneaking to take parts off with an expander in hand.
+All RESULT_LINE
+
+Each was seen to fail with its feature broken on purpose, on throwaway branches since deleted:
+RED_LINES
+
+Not checked: nobody has seen the expanders, the mark, the tooltip, the shaft, the bent head or
+the movement in a game window, so how the parts look and whether they slide smoothly is not
+verified; the last step back, into the base, isn't drawn moving (D12). Not tried: real
+multiplayer (it changes blocks only on the server, which the game sends to players), a real
+server restart (the tests write the block entity out and read it back in place), paths running
+into chunks that aren't loaded, and pistons from other mods. It hasn't been played with by a real
+player rather than the game's stand-in.
 
 ## What jes asked for
 
