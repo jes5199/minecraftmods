@@ -40,7 +40,10 @@ For 0.3.0:
 - `tools/render_preview.py` draws the old halves, the new halves and the game's pistons side by
   side from the game's client jar. CI runs it on every push (job `piston-breaking-preview`,
   pictures in the artifact `piston-breaking-preview`), and it fails if a picture the halves name
-  isn't in the game.
+  isn't in the game. It was seen to fail on a throwaway branch since deleted: CI run 50660345148,
+  with `piston_bottom` misspelled, failed with "FAIL: piston_back: missing textures
+  minecraft:block/piston_botom" (and `AssetsTest` failed the build too); and seen to pass on main,
+  run 50660340695, whose pictures show the new halves matching the game's piston pieces.
 
 ## New in 0.2.0
 
