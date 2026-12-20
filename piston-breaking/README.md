@@ -48,6 +48,11 @@ and both orders, with and without power; that halves which don't fit stay apart;
 placing the halves; breaking pistons in every way; a powered back on its own; a front pushed and
 pulled; a front pushed onto a back; and the recipes.
 
+Every in-game test has been seen to fail with its feature broken on purpose: CI runs 50566309701
+(joining, the loot change and the recipes switched off, and fronts made unpushable: 7 of the 8
+tests failed) and 50566154748 (halves joining whatever way they face, and a lone back acting as a
+piston: the other test and the stay-apart control failed). Those throwaway branches are deleted.
+
 ## Not checked
 
 Nobody has looked at the blocks in a game window, so how the pictures and models look, and that
