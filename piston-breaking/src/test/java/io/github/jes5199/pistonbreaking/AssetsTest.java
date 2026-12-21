@@ -156,6 +156,25 @@ class AssetsTest {
         }
     }
 
+    /** Every message and tooltip the code names in full has words in the lang file. Names built from a prefix ("...refused.", "...direction.") are left out. */
+    @Test
+    void everyMessageTheCodeNamesHasWords() throws IOException {
+        String names = text("/assets/pistonbreaking/lang/en_us.json");
+        Pattern key = Pattern.compile("\"((?:message|tooltip)\\.pistonbreaking\\.[a-z0-9_.]*[a-z0-9_])\"");
+        int found = 0;
+        try (java.util.stream.Stream<Path> files = Files.walk(Path.of("src/main/java"))) {
+            for (Path file : files.filter(f -> f.toString().endsWith(".java")).toList()) {
+                Matcher m = key.matcher(Files.readString(file));
+                while (m.find()) {
+                    found++;
+                    assertTrue(names.contains("\"" + m.group(1) + "\":"), file.getFileName() + " names " + m.group(1) + ", which the lang file doesn't have");
+                }
+            }
+        }
+        // The control: the search finds the messages it is there for.
+        assertTrue(found >= 10, "Found only " + found + " message names in src/main/java");
+    }
+
     private static String text(String path) throws IOException {
         try (InputStream in = AssetsTest.class.getResourceAsStream(path)) {
             assertTrue(in != null, "Missing from the jar: " + path);

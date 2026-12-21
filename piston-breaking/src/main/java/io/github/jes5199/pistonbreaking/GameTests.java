@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
@@ -13,6 +14,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.gametest.framework.FunctionGameTestInstance;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestData;
@@ -22,6 +26,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -33,10 +38,12 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.block.piston.PistonHeadBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.PistonType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -108,6 +115,10 @@ public final class GameTests {
         bigTest("a_sticky_head_pulls_a_block_back_round_the_bend", 300, GameTests::aStickyHeadPullsABlockBackRoundTheBend);
         // Milestone 3: what the preview (D4) needs on the client.
         test("a_telescoping_pistons_parts_are_sent_to_players", GameTests::aTelescopingPistonsPartsAreSentToPlayers);
+        // Saying what happened (EXPANDERS.md D1, D3): a playtester couldn't tell where expanders go.
+        test("a_missed_use_says_where_expanders_go_and_changes_nothing", GameTests::aMissedUseSaysWhereExpandersGoAndChangesNothing);
+        test("an_expander_in_hand_still_opens_chests_doors_and_crafting_tables", GameTests::anExpanderInHandStillOpensChestsDoorsAndCraftingTables);
+        test("installing_and_taking_off_say_how_many", GameTests::installingAndTakingOffSayHowMany);
     }
 
     private GameTests() {
@@ -1625,6 +1636,156 @@ public final class GameTests {
         TelescopingPistonBlockEntity client = (TelescopingPistonBlockEntity) read;
         helper.assertTrue(parts.equals(client.parts()), "A player would see the parts " + client.parts() + ", not " + parts + ", from " + packet.getTag());
         helper.assertTrue(client.isFolded(), "A player would see the piston " + client.progress() + " out, not folded");
+        helper.succeed();
+    }
+
+    // Saying what happened (EXPANDERS.md D1, D3).
+
+    /** A fake player that keeps what it is told on the action bar and counts the screens it is shown, where the factory's forgets both. */
+    private static final class WatchedPlayer extends FakePlayer {
+        final List<Component> told = new ArrayList<>();
+        int screens;
+
+        WatchedPlayer(ServerLevel level) {
+            super(level, FakePlayerFactory.getMinecraft(level).getGameProfile());
+            setGameMode(GameType.SURVIVAL);
+        }
+
+        @Override
+        public void sendOverlayMessage(Component message) {
+            told.add(message);
+        }
+
+        @Override
+        public OptionalInt openMenu(MenuProvider menu) {
+            screens++;
+            return OptionalInt.empty();
+        }
+
+        @Override
+        public OptionalInt openMenu(MenuProvider menu, Consumer<RegistryFriendlyByteBuf> extraData) {
+            screens++;
+            return OptionalInt.empty();
+        }
+
+        /** What the player was told since last asked, as message names with their numbers, "message.pistonbreaking.installed[1, 32]". */
+        List<String> heard() {
+            List<String> heard = new ArrayList<>();
+            for (Component message : told) {
+                heard.add(message.getContents() instanceof TranslatableContents words ? words.getKey() + Arrays.toString(words.getArgs()) : message.getString());
+            }
+            told.clear();
+            return heard;
+        }
+    }
+
+    private static final String HINT = "message.pistonbreaking.hint[]";
+    private static final String NOT_FOLDED = "message.pistonbreaking.not_folded[]";
+
+    /**
+     * D1, D7. An expander used on stone, on the air, or on the head of a pushed-out piston isn't
+     * used up and changes nothing, and the player is told once where expanders go, or to fold the
+     * piston first. Sneaking with one on a piston of the game's says it has none to take off. The
+     * control: the same player and stack on a folded piston installs one, and is told so.
+     */
+    private static void aMissedUseSaysWhereExpandersGoAndChangesNothing(GameTestHelper helper) {
+        floor(helper);
+        ServerLevel level = helper.getLevel();
+        WatchedPlayer player = new WatchedPlayer(level);
+        ItemStack expanders = new ItemStack(PistonBreaking.PISTON_EXPANDER.get(), 2);
+        put(helper, new BlockPos(6, 1, 6), piston(Direction.EAST));
+        pushedOut(helper, new BlockPos(2, 1, 6), Direction.UP, false, Direction.WEST);
+
+        InteractionResult onStone = rightClick(helper, player, new BlockPos(4, 0, 4), expanders);
+        List<String> onStoneSaid = player.heard();
+        helper.assertTrue(List.of(HINT).equals(onStoneSaid), "Used on stone, an expander said " + onStoneSaid + ", not just the hint");
+        helper.assertTrue(at(helper, new BlockPos(4, 1, 4)).isAir() && at(helper, new BlockPos(4, 0, 4)).is(Blocks.STONE),
+                "Used on stone, an expander changed it: " + describe(at(helper, new BlockPos(4, 0, 4))) + " under " + describe(at(helper, new BlockPos(4, 1, 4))));
+        helper.assertTrue(expanders.getCount() == 2 && !onStone.consumesAction(), "Used on stone, an expander was used up or reported done: " + expanders.getCount() + " left, " + onStone);
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, expanders);
+        player.gameMode.useItem(player, level, expanders, InteractionHand.MAIN_HAND);
+        helper.assertTrue(List.of(HINT).equals(player.heard()), "Used on the air, an expander didn't say just the hint");
+        helper.assertTrue(expanders.getCount() == 2, "Used on the air, an expander was used up");
+
+        rightClick(helper, player, new BlockPos(2, 2, 6), expanders);
+        helper.assertTrue(List.of(NOT_FOLDED).equals(player.heard()), "Used on a pushed-out piston's head, an expander didn't say to fold it first");
+        assertPiston(helper, new BlockPos(2, 1, 6), Direction.UP, false, true, "A pushed-out piston whose head was given an expander");
+        rightClick(helper, player, new BlockPos(2, 1, 6), expanders);
+        helper.assertTrue(List.of(NOT_FOLDED).equals(player.heard()), "Used on a pushed-out piston, an expander didn't say to fold it first");
+
+        player.setShiftKeyDown(true);
+        rightClick(helper, player, new BlockPos(6, 1, 6), expanders);
+        player.setShiftKeyDown(false);
+        helper.assertTrue(List.of("message.pistonbreaking.none_to_take_off[]").equals(player.heard()), "Sneaking with an expander on a plain piston didn't say it has none");
+        assertPiston(helper, new BlockPos(6, 1, 6), Direction.EAST, false, false, "A plain piston sneak-clicked with an expander");
+        helper.assertTrue(expanders.getCount() == 2, "The missed uses used up " + (2 - expanders.getCount()) + " expanders");
+
+        // The control.
+        rightClick(helper, player, new BlockPos(6, 1, 6), expanders);
+        assertTelescoping(helper, new BlockPos(6, 1, 6), false, Direction.EAST, List.of(STRAIGHT), "The control, an expander on a folded piston");
+        List<String> heard = player.heard();
+        helper.assertTrue(heard.size() == 1 && heard.get(0).startsWith("message.pistonbreaking.installed["), "The control said " + heard + ", not that it was installed");
+        helper.succeed();
+    }
+
+    /**
+     * D1. With an expander in hand, a right-click on a chest or a crafting table still opens it
+     * and one on a door still opens the door: the expander doesn't take the click, use itself up,
+     * or say anything. The control: the same click on stone says the hint.
+     */
+    private static void anExpanderInHandStillOpensChestsDoorsAndCraftingTables(GameTestHelper helper) {
+        floor(helper);
+        WatchedPlayer player = new WatchedPlayer(helper.getLevel());
+        ItemStack expanders = new ItemStack(PistonBreaking.BENT_PISTON_EXPANDER.get(), 2);
+        put(helper, new BlockPos(2, 1, 2), Blocks.CHEST.defaultBlockState());
+        put(helper, new BlockPos(6, 1, 2), Blocks.CRAFTING_TABLE.defaultBlockState());
+        put(helper, new BlockPos(4, 1, 6), Blocks.OAK_DOOR.defaultBlockState());
+        put(helper, new BlockPos(4, 2, 6), Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
+        helper.assertTrue(!at(helper, new BlockPos(4, 1, 6)).getValue(DoorBlock.OPEN), "The door was open to begin with");
+
+        InteractionResult chest = rightClick(helper, player, new BlockPos(2, 1, 2), expanders);
+        helper.assertTrue(player.screens == 1 && chest.consumesAction(), "A click on a chest with an expander showed " + player.screens + " screens, not 1, and gave " + chest);
+        InteractionResult table = rightClick(helper, player, new BlockPos(6, 1, 2), expanders);
+        helper.assertTrue(player.screens == 2 && table.consumesAction(), "A click on a crafting table with an expander showed " + (player.screens - 1) + " screens, not 1, and gave " + table);
+        InteractionResult door = rightClick(helper, player, new BlockPos(4, 1, 6), expanders);
+        helper.assertTrue(at(helper, new BlockPos(4, 1, 6)).getValue(DoorBlock.OPEN) && door.consumesAction(), "A click on a door with an expander didn't open it: " + describe(at(helper, new BlockPos(4, 1, 6))) + ", " + door);
+        helper.assertTrue(player.heard().isEmpty(), "Opening things with an expander in hand said something");
+        helper.assertTrue(expanders.getCount() == 2, "Opening things used up an expander");
+
+        // The control: the player is heard, so the silence above means something.
+        rightClick(helper, player, new BlockPos(4, 0, 4), expanders);
+        helper.assertTrue(List.of(HINT).equals(player.heard()), "The control: an expander on stone didn't say the hint");
+        helper.succeed();
+    }
+
+    /**
+     * D1, D3, D6. Each expander installed says which it is of the most a piston can hold, and
+     * each one taken off says how many are left, once each.
+     */
+    private static void installingAndTakingOffSayHowMany(GameTestHelper helper) {
+        floor(helper);
+        WatchedPlayer player = new WatchedPlayer(helper.getLevel());
+        BlockPos pos = new BlockPos(4, 1, 4);
+        put(helper, pos, stickyPiston(Direction.NORTH));
+        int max = Expanders.maxExpanders();
+        ItemStack expanders = new ItemStack(PistonBreaking.PISTON_EXPANDER.get(), 3);
+        for (int n = 1; n <= 3; n++) {
+            rightClick(helper, player, pos, expanders);
+            List<String> heard = player.heard();
+            String expected = "message.pistonbreaking.installed[" + n + ", " + max + "]";
+            helper.assertTrue(List.of(expected).equals(heard), "Installing expander " + n + " said " + heard + ", not " + expected);
+        }
+        assertTelescoping(helper, pos, true, Direction.NORTH, List.of(STRAIGHT, STRAIGHT, STRAIGHT), "Three installed");
+
+        player.setShiftKeyDown(true);
+        rightClick(helper, player, pos, ItemStack.EMPTY);
+        helper.assertTrue(List.of("message.pistonbreaking.taken_off[2]").equals(player.heard()), "Taking one of three off didn't say 2 are left");
+        rightClick(helper, player, pos, ItemStack.EMPTY);
+        rightClick(helper, player, pos, ItemStack.EMPTY);
+        player.setShiftKeyDown(false);
+        helper.assertTrue(List.of("message.pistonbreaking.taken_off[1]", "message.pistonbreaking.taken_off[0]").equals(player.heard()), "Taking the last two off didn't say 1 then 0 left");
+        assertPiston(helper, pos, Direction.NORTH, true, false, "All three taken off");
         helper.succeed();
     }
 }

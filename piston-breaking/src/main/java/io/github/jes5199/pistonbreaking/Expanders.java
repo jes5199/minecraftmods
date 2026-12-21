@@ -6,6 +6,8 @@ import java.util.Locale;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -23,7 +25,9 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * Installing and taking off expanders (EXPANDERS.md D1, D2, D3, D5, D6, D7). A plain right-click
  * with an expander installs it; a sneaking right-click takes the last part off. The game's piston has
  * no hook for using an item on it, so this listens for every right-click on a block instead, and
- * only acts on pistons: the game's (plain or sticky) and the telescoping ones.
+ * only acts on pistons: the game's (plain or sticky) and the telescoping ones. Every other click
+ * goes on as usual; if nothing else uses it, {@link ExpanderItem} says where an expander goes
+ * ({@link #missedUseMessage}). Each outcome is told to the player on the action bar.
  */
 public final class Expanders {
     private static final ModConfigSpec.Builder CONFIG = new ModConfigSpec.Builder();
@@ -105,7 +109,7 @@ public final class Expanders {
             return null;
         }
         if (!target.folded()) {
-            refuse(level, player, Component.translatable("message.pistonbreaking.not_folded"));
+            tell(level, player, notFoldedMessage());
             return InteractionResult.FAIL;
         }
         ExpanderPath.Dir facing = ExpanderParts.dir(target.facing());
@@ -113,7 +117,7 @@ public final class Expanders {
         List<ExpanderPath.Part> longer = ExpanderPath.plus(target.parts(), part);
         ExpanderPath.Problem problem = ExpanderPath.check(facing, longer, maxExpanders());
         if (problem != null) {
-            refuse(level, player, Component.translatable("message.pistonbreaking.refused." + problem.name().toLowerCase(Locale.ROOT), maxExpanders()));
+            tell(level, player, Component.translatable("message.pistonbreaking.refused." + problem.name().toLowerCase(Locale.ROOT), maxExpanders()));
             return InteractionResult.FAIL;
         }
         if (level.isClientSide()) {
@@ -131,6 +135,8 @@ public final class Expanders {
         }
         entity.setParts(longer);
         stack.consume(1, player);
+        tell(level, player, installedMessage(longer.size(), maxExpanders()));
+        level.playSound(null, pos, SoundEvents.PISTON_CONTRACT, SoundSource.BLOCKS, 0.4F, 1.6F);
         return InteractionResult.SUCCESS;
     }
 
@@ -144,13 +150,15 @@ public final class Expanders {
             return null;
         }
         if (!entity.isFolded()) {
-            refuse(level, player, Component.translatable("message.pistonbreaking.not_folded"));
+            tell(level, player, notFoldedMessage());
             return InteractionResult.FAIL;
         }
         if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }
         List<ExpanderPath.Part> parts = entity.parts();
+        tell(level, player, takenOffMessage(Math.max(0, parts.size() - 1)));
+        level.playSound(null, pos, SoundEvents.PISTON_CONTRACT, SoundSource.BLOCKS, 0.4F, 1.2F);
         if (!parts.isEmpty()) {
             ExpanderPath.Part last = parts.get(parts.size() - 1);
             List<ExpanderPath.Part> shorter = parts.subList(0, parts.size() - 1);
@@ -171,10 +179,45 @@ public final class Expanders {
         return InteractionResult.SUCCESS;
     }
 
-    private static void refuse(Level level, Player player, Component why) {
+    /** Tells this player alone, on the action bar rather than in chat. Only the server tells, so it is said once. */
+    static void tell(Level level, Player player, Component what) {
         if (!level.isClientSide()) {
-            player.sendOverlayMessage(why);
+            player.sendOverlayMessage(what);
         }
+    }
+
+    /** D7. */
+    public static Component notFoldedMessage() {
+        return Component.translatable("message.pistonbreaking.not_folded");
+    }
+
+    /** D1: "Expander 3 of 32 added; sneak-use to take it off". */
+    public static Component installedMessage(int count, int max) {
+        return Component.translatable("message.pistonbreaking.installed", count, max);
+    }
+
+    /** D3: "Expander taken off (2 left)". */
+    public static Component takenOffMessage(int left) {
+        return Component.translatable("message.pistonbreaking.taken_off", left);
+    }
+
+    /**
+     * D1: what an expander says when it is used and nothing took it: on air (state null) or on a
+     * block that isn't a piston, where an expander goes; on any part of a piston that is out or
+     * moving, D7's "fold it first"; sneaking on a folded piston of the game's, that it has none to
+     * take off.
+     */
+    public static Component missedUseMessage(BlockState state, boolean sneaking) {
+        if (state != null) {
+            boolean pushedOutBase = (state.is(Blocks.PISTON) || state.is(Blocks.STICKY_PISTON)) && state.getValue(PistonBaseBlock.EXTENDED);
+            if (pushedOutBase || state.is(Blocks.PISTON_HEAD) || state.is(Blocks.MOVING_PISTON) || state.getBlock() instanceof ExpanderPartBlock) {
+                return notFoldedMessage();
+            }
+            if (sneaking && (state.is(Blocks.PISTON) || state.is(Blocks.STICKY_PISTON))) {
+                return Component.translatable("message.pistonbreaking.none_to_take_off");
+            }
+        }
+        return Component.translatable("message.pistonbreaking.hint");
     }
 
     /** A line naming one part, for tooltips: "Straight" or "Bend up". */

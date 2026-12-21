@@ -26,7 +26,11 @@
   "block.pistonbreaking.expander_shaft": "Expander Shaft",
   "block.pistonbreaking.expander_elbow": "Expander Elbow",
   "tooltip.pistonbreaking.times": "%s ×%s",
-  "tooltip.pistonbreaking.expander.use": "Use on a folded piston to make its push one block longer",
-  "tooltip.pistonbreaking.bent_expander.use": "Use on a folded piston: one block longer, then a turn toward where you look",
-  "tooltip.pistonbreaking.expander.remove": "Sneak and use on it to take the last one back off"
+  "tooltip.pistonbreaking.expander.use": "Right-click a piston to add",
+  "tooltip.pistonbreaking.expander.remove": "Sneak-right-click a piston to take one off",
+  "tooltip.pistonbreaking.bent_expander.turn": "Turns toward where you look",
+  "message.pistonbreaking.hint": "Piston Expanders go into a piston: use one on a folded piston",
+  "message.pistonbreaking.none_to_take_off": "This piston has no expanders to take off",
+  "message.pistonbreaking.installed": "Expander %s of %s added; sneak-use to take it off",
+  "message.pistonbreaking.taken_off": "Expander taken off (%s left)"
 }
