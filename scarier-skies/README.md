@@ -85,3 +85,19 @@ CI (`.github/workflows/build.yml`) is the compiler; nothing is built locally.
   before and after from the ground (`tools/render_sky_preview.py`). The pictures are uploaded as
   `scarier-skies-preview` for one day. They are made from Mojang's textures: download them, then
   delete the artifact; never commit them.
+
+## What was checked for 0.1.0
+
+- The unit tests (30) pass. The real client started on a GitHub runner under Xvfb: the game's
+  OpenGL backend found no GLX visual there and it fell back to Vulkan in software (Mesa's
+  lavapipe), carved 25 faces (`Scarier Skies: carved 25 faces into the clouds`), and was still
+  running 30 seconds later. The preview, with the same code on the game's own clouds, also carved
+  25: 3 of 8 × 8 and 22 of 6 × 6, 326 cells cut. The dedicated server side found the mod and built
+  nothing from it.
+- Each gate was seen to fail on a throwaway branch since deleted, CI run 50877269645: with the
+  mixin given no faces, `The client carved 0 faces: expected more than 0`; with the orientation
+  test expecting the face's top-left at the north-west, `theFacesTopRowLiesAlongTheSouthEdgeAndItsLeftOnTheWest()
+  FAILED ... array contents differ at index [180]`.
+- Not checked: nobody has looked at the carved clouds in a game window. The client start only
+  shows that the game carved its map and kept running at the title screen; the pictures come from
+  the repository's own renderer, not the game's.
