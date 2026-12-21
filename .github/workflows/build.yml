@@ -1,6 +1,8 @@
 name: Build
 
-on: [push, pull_request]
+# Preview pictures are made from the game's own textures, so they are only uploaded on a run
+# started by hand (workflow_dispatch); the checks that draw them still run on every push.
+on: [push, pull_request, workflow_dispatch]
 
 jobs:
   build:
@@ -141,7 +143,7 @@ jobs:
         run: python -I tools/render_preview.py "$RUNNER_TEMP/game/assets" piston-breaking-v0.2.0 "$RUNNER_TEMP/preview" "$RUNNER_TEMP/examples.json"
 
       - name: Upload the pictures
-        if: always()
+        if: always() && github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
           name: piston-breaking-preview
@@ -251,7 +253,7 @@ jobs:
         run: python -I tools/render_sky_preview.py "$RUNNER_TEMP/game/assets" "$RUNNER_TEMP/carved" "$RUNNER_TEMP/preview"
 
       - name: Upload the pictures
-        if: always()
+        if: always() && github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
           name: scarier-skies-preview
