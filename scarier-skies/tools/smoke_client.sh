@@ -66,6 +66,9 @@ if [ -n "$found" ]; then
 fi
 stop
 
+# Which way the game drew: it tries OpenGL, then Vulkan.
+grep -E 'Failed to create backend|BackendCreationException|Backend library' "$log" | head -n 6
+
 fail=0
 if [ ! -s "$log" ]; then
     echo "::error title=Client start::The client wrote no output"
