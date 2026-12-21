@@ -10,14 +10,17 @@ playtest notes can point at it, and each says where in the code it lives, so it 
    Bent Piston Expander (planks with an L of three redstone, any of its four turns).
 2. **Install**: right-click a folded piston, plain or sticky, with an expander. Each one makes
    the push one block longer; a bent one then turns toward where you look. The piston becomes a
-   Telescoping Piston, with a small mark on its sides.
+   Telescoping Piston, with a small mark on its sides. The action bar says which expander it
+   was of the most a piston can hold ("Expander 3 of 32 added"). Used on anything else, an
+   expander says where it goes.
 3. **See the path**: look at a folded telescoping piston and its path shows as white outlines.
    Hold an expander and the part it would add shows in green, or in red if it isn't allowed
    (the path would cross itself or the piston, or the piston already holds the most it can).
 4. **Power it** like any piston. The head goes out along the path a block at a time, pushing
    what is in front of it, and folds back when the power goes. A sticky one pulls a block back.
 5. **Take parts off**: sneak and right-click the folded piston, with an empty hand or an
-   expander, to get the last part back. With none left it is a plain piston again.
+   expander, to get the last part back ("Expander taken off (2 left)"). With none left it is a
+   plain piston again.
 6. **Break** it, or any block of its shaft, and you get one Telescoping Piston item that keeps
    all its expanders; place it facing another way and the path turns with it.
 
@@ -35,7 +38,17 @@ playtest notes can point at it, and each says where in the code it lives, so it 
 - **D1 Installing.** Right-click a folded piston (plain or sticky, or one that is already
   telescoping) with an expander to add that part to the end of its path. In survival this uses up
   one expander. The first expander turns a plain piston into a telescoping one, facing the same
-  way. This is a plain right-click: sneaking takes a part off instead (D3).
+  way. This is a plain right-click: sneaking takes a part off instead (D3). The action bar, seen
+  only by that player, says "Expander 3 of 32 added; sneak-use to take it off" (the most is D6's
+  setting), and the piston gives a short click (the game's piston sound, quiet and high). An
+  expander used on anything else, the air included, isn't used up and says "Piston Expanders go
+  into a piston: use one on a folded piston"; on any part of a piston that is out or moving it
+  says D7's "Fold the piston in before changing its expanders". It says so only when nothing
+  else took the click, so a chest, door or crafting table still opens with an expander in hand.
+  In the off hand it says so only when the main hand is empty. The tooltips say "Right-click a
+  piston to add" and "Sneak-right-click a piston to take one off", and the bent one adds "Turns
+  toward where you look". (Changed after milestone 3: a playtester asked "we can't place the
+  piston expander blocks?", since a click anywhere else did nothing at all.)
 - **D2 Which way a bend turns.** The bend turns toward the direction you are looking: of the four
   directions at right angles to the shaft at that point, the one closest to where you look. Up and
   down count, so a bend can turn vertically. Hold the bent expander and the preview (D4) shows the
@@ -45,6 +58,8 @@ playtest notes can point at it, and each says where in the code it lives, so it 
   an expander in it, to take off the last part and get it back. Once the last expander is off,
   the block is an ordinary piston again. In creative nothing is used up when installing, so
   nothing is given back either. If the inventory is full, the part drops in front of the piston.
+  The action bar says "Expander taken off (2 left)", with a lower click. Sneaking with an
+  expander on a piston of the game's says it has no expanders to take off.
   (Changed in milestone 2. At first only an empty hand took parts off, and sneaking with an
   expander installed it; but the part given back lands in the empty hand, so the next sneaking
   click put it straight back on.)
@@ -139,7 +154,12 @@ playtest notes can point at it, and each says where in the code it lives, so it 
   to head; `check` says what is wrong with a path; `rotate` turns it; `bendToward` picks a bend.
 - Installing and taking off (D1, D3, D5, D7) and the length limit's config (D6):
   `Expanders`. It listens for NeoForge's `PlayerInteractEvent.RightClickBlock`, since the game's
-  piston has no hook for using an item on it.
+  piston has no hook for using an item on it, and cancels the click only on a piston. What the
+  action bar says is chosen there too (`installedMessage`, `takenOffMessage`,
+  `missedUseMessage`) and sent by `Expanders.tell`. A click that nothing else took reaches the
+  item, `ExpanderItem` (`useOn` for a block, `use` for the air), which says the hint; the game asks
+  the item only after the block clicked has passed, which is why chests and doors still open.
+  The words are in `lang/en_us.json`; `AssetsTest` checks every message the code names is there.
 - What a telescoping piston holds, and its movement (D10–D14, D20): `TelescopingPistonBlockEntity`.
   It keeps the parts and the progress, how many blocks of the path beyond the base are taken (0
   folded, parts + 1 all the way out), and ticks on the server: a step every 2 ticks toward all the
@@ -168,13 +188,16 @@ playtest notes can point at it, and each says where in the code it lives, so it 
   and `client/ExpanderPreviewRenderer` draw them through NeoForge's
   `ExtractBlockOutlineRenderStateEvent`. Nothing else refers to the `client` package, so a
   dedicated server never loads it. The parts reach the client in the block entity's update tag.
-- Tooltips: `ExpanderItem` (how to use an expander) and `TelescopingPistonItem` (its parts).
+- Tooltips: `ExpanderItem` (how to use an expander, D1–D3) and `TelescopingPistonItem` (its
+  parts).
 - Pictures for checking by eye: `tools/ExpanderExamples.java` lays out the brief's examples with
   `ExpanderPath.unfold`; `tools/render_preview.py` draws them from two sides with the mod's real
   models and blockstates, and fails if the models don't join up along the path or the mark lies
   the wrong way. CI uploads them in the `piston-breaking-preview` artifact.
 - In-game tests: `GameTests.java`. The movement tests run in a 16-block space,
-  `structure/gametest_big.nbt`, written by `tools/make_empty_structure.py`.
+  `structure/gametest_big.nbt`, written by `tools/make_empty_structure.py`. The tests of what
+  the action bar says use `GameTests.WatchedPlayer`, a fake player that keeps what it is told
+  and counts the screens it is shown.
 
 ## Progress
 
@@ -190,8 +213,9 @@ the mark lying the same way on every side, and pictures of the expanders, the fo
 the brief's examples drawn from the mod's models in CI.
 
 Not seen in a game window: the preview outlines (the client side is only seen to load, in a
-client run with no window), how the moving parts and the bent head look, and whether the
-animation runs smoothly. The pictures are drawn by the repository's own simple renderer, not the
+client run with no window), how the moving parts and the bent head look, whether the
+animation runs smoothly, and the action bar messages and the install click (the tests see the
+messages a fake player is sent, not a screen, and don't hear the sound). The pictures are drawn by the repository's own simple renderer, not the
 game's: no lighting beyond a shade per side, and the items flat. Not tried: real multiplayer, a real server
 restart (the tests save and load the block entity in place instead), a path running into chunks
 that aren't loaded, and pistons from other mods.
