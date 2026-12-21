@@ -31,7 +31,7 @@ if ! grep -qF 'scarierskies' "$server_log"; then
     echo "::error title=Server side::$server_log never mentions scarierskies: the mod wasn't there"
     fail=1
 fi
-if ! grep -qiE 'dedicated_server|DEDICATED_SERVER|serverdata' "$server_log"; then
+if ! grep -qE 'Starting FancyModLoader .*\(DEDICATED_SERVER' "$server_log"; then
     echo "::error title=Server side::$server_log doesn't say it is the dedicated server's side"
     fail=1
 fi

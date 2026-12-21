@@ -45,6 +45,11 @@ while :; do
     if ! kill -0 "$pid" 2>/dev/null; then
         break
     fi
+    # With no way to draw, the game logs both failures and then waits, so don't wait with it.
+    if grep -qF 'Failed to create backend OpenGL' "$log" && grep -qF 'Failed to create backend Vulkan' "$log"; then
+        echo "::error title=Client start::The game could make neither an OpenGL nor a Vulkan backend"
+        break
+    fi
     if [ $(( $(date +%s) - start )) -ge "$limit" ]; then
         echo "::error title=Client start::No carving line after ${limit}s"
         break
