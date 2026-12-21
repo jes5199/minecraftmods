@@ -27,6 +27,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -48,6 +50,7 @@ import net.minecraft.world.level.block.state.properties.PistonType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
@@ -113,6 +116,8 @@ public final class GameTests {
         bigTest("other_pistons_cant_push_the_shaft", 200, GameTests::otherPistonsCantPushTheShaft);
         bigTest("the_head_splits_an_open_piston_from_the_side", 200, GameTests::theHeadSplitsAnOpenPistonFromTheSide);
         bigTest("a_sticky_head_pulls_a_block_back_round_the_bend", 300, GameTests::aStickyHeadPullsABlockBackRoundTheBend);
+        // A playtester standing on one facing up was left behind (EXPANDERS.md D21).
+        bigTest("what_stands_on_the_head_is_carried_and_what_is_in_front_is_pushed", 200, GameTests::whatStandsOnTheHeadIsCarriedAndWhatIsInFrontIsPushed);
         // Milestone 3: what the preview (D4) needs on the client.
         test("a_telescoping_pistons_parts_are_sent_to_players", GameTests::aTelescopingPistonsPartsAreSentToPlayers);
         // Saying what happened (EXPANDERS.md D1, D3): a playtester couldn't tell where expanders go.
@@ -1606,6 +1611,92 @@ public final class GameTests {
                     helper.assertTrue(at(helper, new BlockPos(4, 1, 9)).is(Blocks.EMERALD_BLOCK), "The plain piston's block moved back: at 4, 1, 9 is " + describe(at(helper, new BlockPos(4, 1, 9))));
                     helper.assertTrue(countBig(helper, state -> state.is(Blocks.EMERALD_BLOCK)) == 2, "There are " + countBig(helper, state -> state.is(Blocks.EMERALD_BLOCK)) + " emerald blocks, not 2");
                 })
+                .thenSucceed();
+    }
+
+    /** Which part of the rig, base included, this entity is inside, or null if none. */
+    private static String insideTheRig(GameTestHelper helper, Rig rig, Entity entity) {
+        AABB box = entity.getBoundingBox().deflate(0.001);
+        for (BlockPos cell : rig.cells()) {
+            BlockPos pos = helper.absolutePos(cell);
+            VoxelShape shape = helper.getLevel().getBlockState(pos).getCollisionShape(helper.getLevel(), pos);
+            for (AABB part : shape.toAabbs()) {
+                if (part.move(pos).intersects(box)) {
+                    return "it is inside " + describe(at(helper, cell)) + " at " + cell.toShortString();
+                }
+            }
+        }
+        return null;
+    }
+
+    private static String where(GameTestHelper helper, Entity entity) {
+        Vec3 origin = Vec3.atLowerCornerOf(helper.absolutePos(BlockPos.ZERO));
+        Vec3 at = entity.position().subtract(origin);
+        return String.format(java.util.Locale.ROOT, "it is at %.3f, %.3f, %.3f%s", at.x, at.y, at.z, entity.isRemoved() ? " and removed" : "");
+    }
+
+    /** D21: what is wrong with where an entity that stood on the base of this rig, facing up, is now that it is all the way out: it should stand on the head's plate. Null if nothing. */
+    private static String notCarriedToTheTop(GameTestHelper helper, Rig rig, Entity entity, String what) {
+        double originY = helper.absolutePos(BlockPos.ZERO).getY();
+        double top = helper.absolutePos(rig.cells().get(rig.fullyOut())).getY() + 1.0;
+        double baseTop = helper.absolutePos(rig.base()).getY() + 1.0;
+        double feet = entity.getY();
+        String inside = insideTheRig(helper, rig, entity);
+        return !entity.isRemoved() && feet >= top - 0.01 && feet <= top + 0.1 && inside == null ? null
+                : String.format(java.util.Locale.ROOT, "%s: its feet are at y %.3f, not on the head's plate at y %.1f (the base's top is at y %.1f); %s%s",
+                        what, feet - originY, top - originY, baseTop - originY, where(helper, entity), inside == null ? "" : ", and " + inside);
+    }
+
+    /** D21: what is wrong with where an entity that stood just in front of this rig, facing east, is now that it is all the way out: it should be just past the head. Null if nothing. */
+    private static String notPushedPastTheHead(GameTestHelper helper, Rig rig, Entity entity, String what) {
+        double originX = helper.absolutePos(BlockPos.ZERO).getX();
+        double face = helper.absolutePos(rig.cells().get(rig.fullyOut())).getX() + 1.0;
+        double back = entity.getBoundingBox().minX;
+        String inside = insideTheRig(helper, rig, entity);
+        return !entity.isRemoved() && back >= face - 0.01 && back <= face + 0.1 && inside == null ? null
+                : String.format(java.util.Locale.ROOT, "%s: its back is at x %.3f, not just past the head's plate at x %.1f; %s%s",
+                        what, back - originX, face - originX, where(helper, entity), inside == null ? "" : ", and " + inside);
+    }
+
+    /**
+     * D21. An armor stand and a pig with no AI, each standing on a folded telescoping piston
+     * facing up with three straight expanders, are carried up with the head, as the game's piston
+     * carries what stands on it, and end standing on the head's plate, not left at the base or
+     * inside the shaft. An armor stand just in front of one facing east is pushed along ahead of
+     * the head and ends just past it.
+     */
+    private static void whatStandsOnTheHeadIsCarriedAndWhatIsInFrontIsPushed(GameTestHelper helper) {
+        Rig standRig = new Rig(new BlockPos(4, 1, 4), Direction.UP, straights(3));
+        Rig pigRig = new Rig(new BlockPos(11, 1, 4), Direction.UP, straights(3));
+        Rig sideways = new Rig(new BlockPos(1, 1, 12), Direction.EAST, straights(3));
+        List<Rig> rigs = List.of(standRig, pigRig, sideways);
+        bigFloor(helper);
+        rigs.forEach(rig -> build(helper, rig));
+        Entity stand = helper.spawn(EntityTypes.ARMOR_STAND, new BlockPos(4, 2, 4));
+        Entity pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, new BlockPos(11, 2, 4));
+        Entity pushed = helper.spawn(EntityTypes.ARMOR_STAND, new BlockPos(2, 1, 12));
+        helper.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> powerAll(helper, rigs))
+                .thenWaitUntil(() -> rigs.forEach(rig -> assertOut(helper, rig, rig.fullyOut(), "Carrying and pushing, all the way out")))
+                .thenIdle(10)
+                .thenExecute(() -> {
+                    // Every one that is wrong is reported, not just the first.
+                    List<String> wrong = new ArrayList<>();
+                    for (String problem : Arrays.asList(
+                            notCarriedToTheTop(helper, standRig, stand, "An armor stand on a telescoping piston facing up"),
+                            notCarriedToTheTop(helper, pigRig, pig, "A pig with no AI on a telescoping piston facing up"),
+                            notPushedPastTheHead(helper, sideways, pushed, "An armor stand in front of a telescoping piston facing east"))) {
+                        if (problem != null) {
+                            wrong.add(problem);
+                        }
+                    }
+                    helper.assertTrue(wrong.isEmpty(), String.join(". ", wrong));
+                    // Gone before folding, so a fall can't break the stands into drops.
+                    List.of(stand, pig, pushed).forEach(Entity::discard);
+                    unpowerAll(helper, rigs);
+                })
+                .thenWaitUntil(() -> assertFoldedAway(helper, rigs, "After carrying and pushing"))
                 .thenSucceed();
     }
 
