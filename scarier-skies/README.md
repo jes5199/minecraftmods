@@ -83,7 +83,7 @@ CI (`.github/workflows/build.yml`) is the compiler; nothing is built locally.
   mod's own carving code on them (`tools/CarvePreview.java`, which also checks that the carved
   cells are exactly what the game would read from the carved picture), and draws the clouds
   before and after from the ground (`tools/render_sky_preview.py`). The pictures are uploaded as
-  `scarier-skies-preview` for one day. They are made from Mojang's textures: download them, then
+  `scarier-skies-preview` (kept one day) only on a run started by hand (workflow_dispatch). They are made from Mojang's textures: download them, then
   delete the artifact; never commit them.
 
 ## What was checked for 0.1.0

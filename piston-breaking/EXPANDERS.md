@@ -288,7 +288,7 @@ playtest notes can point at it, and each says where in the code it lives, so it 
 - Pictures for checking by eye: `tools/ExpanderExamples.java` lays out the brief's examples with
   `ExpanderPath.unfold`; `tools/render_preview.py` draws them from two sides with the mod's real
   models and blockstates, and fails if the models don't join up along the path or the mark lies
-  the wrong way. CI uploads them in the `piston-breaking-preview` artifact.
+  the wrong way. CI uploads them in the `piston-breaking-preview` artifact, only on a run started by hand.
 - In-game tests: `GameTests.java`. The movement tests run in a 16-block space,
   `structure/gametest_big.nbt`, written by `tools/make_empty_structure.py`. The tests of what
   the action bar says use `GameTests.WatchedPlayer`, a fake player that keeps what it is told
