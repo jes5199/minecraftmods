@@ -146,6 +146,18 @@ playtest notes can point at it, and each says where in the code it lives, so it 
   be: power into any side but its front, or into the block above it (the game's quasi-connected
   rule). It asks the game's own code (`PistonBaseBlock.getNeighborSignal`), so it follows any
   change to that rule.
+- **D21 Carrying and pushing entities.** The moving head and the blocks it pushes push entities
+  as the game's moving blocks do, with the game's own code (`PistonMovingBlockEntity`'s tick):
+  what stands on a head going up rides it to the top and ends standing on the plate, and what is
+  in front of it is shoved along ahead of it. A moving block pushes half a block each tick it
+  ticks. A step is 2 ticks, and the game had ticked it only once when the step ended, so before
+  the fix it pushed half a block a step: in a playtest a player on a piston facing up was left
+  behind. Each moving block now gets its second tick before it arrives. The players' computers
+  aren't sent these moving blocks (the game sends its own piston's through block events), so a
+  player the server moves is teleported to where it put them. The game test
+  `what_stands_on_the_head_is_carried_and_what_is_in_front_is_pushed` failed before the fix (run
+  50877936551: an armor stand ended a block up of four, inside the shaft; a pig with no AI at
+  the base's height; one in front, part way along inside the shaft) and passes with it.
 
 ## Where it lives
 
@@ -160,7 +172,7 @@ playtest notes can point at it, and each says where in the code it lives, so it 
   item, `ExpanderItem` (`useOn` for a block, `use` for the air), which says the hint; the game asks
   the item only after the block clicked has passed, which is why chests and doors still open.
   The words are in `lang/en_us.json`; `AssetsTest` checks every message the code names is there.
-- What a telescoping piston holds, and its movement (D10–D14, D20): `TelescopingPistonBlockEntity`.
+- What a telescoping piston holds, and its movement (D10–D14, D20, D21): `TelescopingPistonBlockEntity`.
   It keeps the parts and the progress, how many blocks of the path beyond the base are taken (0
   folded, parts + 1 all the way out), and ticks on the server: a step every 2 ticks toward all the
   way out when powered and toward folded when not. Its `moveBlocks` is the game's
@@ -212,7 +224,7 @@ Milestone 3 (done): the preview (D4) and the tooltip's shorter one, tooltips on 
 the mark lying the same way on every side, and pictures of the expanders, the folded pistons and
 the brief's examples drawn from the mod's models in CI.
 
-Not seen in a game window: the preview outlines (the client side is only seen to load, in a
+Not seen in a game window: a real player carried up (D21: the tests carry an armor stand and a pig, not a player), the preview outlines (the client side is only seen to load, in a
 client run with no window), how the moving parts and the bent head look, whether the
 animation runs smoothly, and the action bar messages and the install click (the tests see the
 messages a fake player is sent, not a screen, and don't hear the sound). The pictures are drawn by the repository's own simple renderer, not the

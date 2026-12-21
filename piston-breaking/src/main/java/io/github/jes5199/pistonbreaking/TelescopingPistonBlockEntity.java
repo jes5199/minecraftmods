@@ -15,8 +15,10 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -32,6 +34,8 @@ import net.minecraft.world.level.redstone.ExperimentalRedstoneUtils;
 import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Holds a telescoping piston's expanders, in order from the base, with bends in the frame the
@@ -59,6 +63,7 @@ public class TelescopingPistonBlockEntity extends BlockEntity {
     private int wait;
     private boolean checked;
     private final List<BlockPos> inFlight = new ArrayList<>();
+    private final Map<ServerPlayer, Vec3> riders = new HashMap<>();
 
     public TelescopingPistonBlockEntity(BlockPos pos, BlockState state) {
         super(PistonBreaking.TELESCOPING_PISTON_ENTITY.get(), pos, state);
@@ -187,14 +192,49 @@ public class TelescopingPistonBlockEntity extends BlockEntity {
         }
     }
 
-    /** The blocks this piston set moving last step arrive now, as the game's piston makes them arrive when it moves again. */
+    /**
+     * The blocks this piston set moving last step arrive now, as the game's piston makes them
+     * arrive when it moves again. A moving block pushes what is in its way half a block each tick
+     * it ticks, and the game has ticked it only once since the step began, so it gets its second
+     * tick here first (D21): what stood on the head or in front of it goes the whole block.
+     */
     private void finishMoving(Level level) {
         for (BlockPos pos : inFlight) {
             if (level.getBlockEntity(pos) instanceof PistonMovingBlockEntity moving) {
-                moving.finalTick();
+                for (int i = 0; i < 2 && !moving.isRemoved() && moving.getProgress(1.0F) < 1.0F; i++) {
+                    PistonMovingBlockEntity.tick(level, pos, level.getBlockState(pos), moving);
+                }
+                if (!moving.isRemoved()) {
+                    moving.finalTick();
+                }
             }
         }
         inFlight.clear();
+        // The game moves its players on their own computers, from moving blocks they are sent; these are not sent, so a player moved here is told where it now is.
+        for (Map.Entry<ServerPlayer, Vec3> carried : riders.entrySet()) {
+            ServerPlayer player = carried.getKey();
+            if (!player.isRemoved() && player.connection != null && player.level() == level && player.position().distanceToSqr(carried.getValue()) > 1.0E-6) {
+                player.connection.teleport(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot());
+            }
+        }
+        riders.clear();
+    }
+
+    /** D21: the players in the way of the blocks now moving, and where they are, so that finishMoving can tell those that were moved. */
+    private void watchRiders(Level level) {
+        AABB area = null;
+        for (BlockPos pos : inFlight) {
+            AABB cell = new AABB(pos).inflate(0.01);
+            area = area == null ? cell : area.minmax(cell);
+        }
+        if (area == null) {
+            return;
+        }
+        for (Player player : level.players()) {
+            if (player instanceof ServerPlayer serverPlayer && player.getBoundingBox().intersects(area)) {
+                riders.put(serverPlayer, player.position());
+            }
+        }
     }
 
     private boolean loaded(Level level, BlockPos from, Direction way) {
@@ -253,6 +293,7 @@ public class TelescopingPistonBlockEntity extends BlockEntity {
         progress = p + 1;
         BlockState head = headState(path, p + 1);
         inFlight.addAll(moveBlocks(level, resolver, push, true, to, head, move));
+        watchRiders(level);
         if (p == 0) {
             setExtended(level, true);
         } else {
@@ -314,6 +355,7 @@ public class TelescopingPistonBlockEntity extends BlockEntity {
         if (p - 1 > 0) {
             level.updateNeighborsAt(back, Blocks.MOVING_PISTON);
         }
+        watchRiders(level);
         level.playSound(null, back, SoundEvents.PISTON_CONTRACT, SoundSource.BLOCKS, 0.5F, level.getRandom().nextFloat() * 0.15F + 0.6F);
         changed();
         return true;
@@ -448,6 +490,7 @@ public class TelescopingPistonBlockEntity extends BlockEntity {
         clearParts(level, path);
         progress = 0;
         inFlight.clear();
+        riders.clear();
         setExtended(level, false);
         changed();
     }
