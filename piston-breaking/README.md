@@ -6,16 +6,31 @@ halves. Put them together and you have a piston again.
 ## Telescoping pistons
 
 Bob's design, passed on by jes (tg 23238, 23239): pistons whose head travels along a path of
-expanders, straight and bent. [EXPANDERS.md](EXPANDERS.md) holds every decision (D1–D20) and
+expanders, straight and bent. [EXPANDERS.md](EXPANDERS.md) holds every decision (D1–D27) and
 where each lives in the code.
+
+New since 0.3.0, after jes: "we want to be able to put piston expanders next to an unconnected
+piston part and have it on the ground, once both ends are attached it assembles", and "it should
+fall apart when you break it". Expanders now also place as blocks: a straight one along the face
+you put it against, like a log; a bent one with one end at that block and the other toward where
+you look (sneak-right-click it with an empty hand to turn that end). Right-clicking a folded
+piston still installs, as before. Put a Piston Back, a line of expanders from its open face, and
+a Piston Front (or Sticky Piston Front) at the end facing on, in any order, or push the last piece
+in with a piston: once it all lines up it becomes a telescoping piston pushed out where it lies,
+which folds in if it has no power. Breaking a telescoping piston, folded or out, by hand or by an
+explosion, now makes it fall apart into a Piston Back, its Front, and every expander, all at the
+base, with nothing lost to the explosion. Telescoping Piston items from 0.3.0 still place and keep
+their parts, and creative pick-block still gives one. EXPANDERS.md D8 and D22 to D27 have the
+details, and its "Progress" what was tested (CI run 50882484579) and seen to fail with each
+feature broken (runs 50882991899, 50882997976, 50883005310).
 
 The **Piston Expander** (planks, redstone across the middle, planks) and the **Bent Piston
 Expander** (planks with an L of three redstone, any of its four turns). Right-click a folded
 piston, plain or sticky, with one to add it to the end of the path; a bend turns toward where you
 look. Sneak and right-click, with an empty hand or an expander in it, to take the last one back
 off. A piston with expanders is a **Telescoping Piston** (or Sticky Telescoping Piston): folded,
-it looks like the game's piston with a small mark, and breaks into one item that keeps its
-expanders and turns them with it when placed facing another way. Paths that would cross
+it looks like the game's piston with a small mark. (In 0.3.0 it broke into one item that keeps
+its expanders and turns them with it when placed facing another way; such items still place.) Paths that would cross
 themselves or go through the base are refused, and use nothing up.
 
 Milestone 2 is in: powered, a telescoping piston pushes its head out along the path one block
@@ -23,8 +38,8 @@ every 2 ticks, leaving a 4-pixel shaft behind it, turning at each bent expander,
 blocks in front of it by the game's rules (a pushed block turns with the shaft). Unpowered, it
 folds back the same way; a sticky one pulls the block in front of it all the way back. Power
 changes part way reverse it from where it is. Obsidian or anything else it can't push stops it
-until the way is clear. Breaking any part of it, or blowing it up, gives back the one item with
-all its expanders, and leaves no shaft behind. The shaft can't be pushed by other pistons, and
+until the way is clear. Breaking any part of it, or blowing it up, leaves no shaft behind (in
+0.3.0 it gave back one item with all its expanders; it now falls apart, as above). The shaft can't be pushed by other pistons, and
 nor can a folded telescoping piston (D19).
 
 Milestone 3 is in. Look at a folded telescoping piston and its path shows as white outlines;

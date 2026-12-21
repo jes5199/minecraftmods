@@ -11,26 +11,35 @@ playtest notes can point at it, and each says where in the code it lives, so it 
 2. **Install**: right-click a folded piston, plain or sticky, with an expander. Each one makes
    the push one block longer; a bent one then turns toward where you look. The piston becomes a
    Telescoping Piston, with a small mark on its sides. The action bar says which expander it
-   was of the most a piston can hold ("Expander 3 of 32 added"). Used on anything else, an
-   expander says where it goes.
-3. **See the path**: look at a folded telescoping piston and its path shows as white outlines.
+   was of the most a piston can hold ("Expander 3 of 32 added"). Used on the air, an expander
+   says where it goes.
+3. **Or build it on the ground**: put down a Piston Back, then expanders in a line from its open
+   face, then a Piston Front (or Sticky Piston Front) at the end, facing on the way the line goes.
+   A straight expander lies along the face you put it against, like a log; a bent one points one
+   end at the block you put it against and the other toward where you look (sneak-right-click it
+   with an empty hand to turn that end). Put the pieces down in any order: when the last one
+   lines up, they become a telescoping piston, pushed out, just where they lie, and with no power
+   it folds in.
+4. **See the path**: look at a folded telescoping piston and its path shows as white outlines.
    Hold an expander and the part it would add shows in green, or in red if it isn't allowed
    (the path would cross itself or the piston, or the piston already holds the most it can).
-4. **Power it** like any piston. The head goes out along the path a block at a time, pushing
+5. **Power it** like any piston. The head goes out along the path a block at a time, pushing
    what is in front of it, and folds back when the power goes. A sticky one pulls a block back.
-5. **Take parts off**: sneak and right-click the folded piston, with an empty hand or an
+6. **Take parts off**: sneak and right-click the folded piston, with an empty hand or an
    expander, to get the last part back ("Expander taken off (2 left)"). With none left it is a
    plain piston again.
-6. **Break** it, or any block of its shaft, and you get one Telescoping Piston item that keeps
-   all its expanders; place it facing another way and the path turns with it.
+7. **Break** it, or any block of its shaft, and it falls apart: a Piston Back, its Piston Front
+   (or Sticky Piston Front) and every expander it held, all at the base.
 
 ## Parts
 
 - **Piston Expander** (straight): one more block of shaft in the direction the head is already
   going.
 - **Bent Piston Expander**: one more block of shaft, after which the head turns 90°.
+- Either expander, put down in the world, is a loose expander block (D22) until it is part of a
+  piston.
 - **Telescoping Piston** and **Sticky Telescoping Piston**: an ordinary piston with at least one
-  expander installed. Folded up it is one block and looks like the game's piston, with a mark showing
+  expander installed, or built from pieces on the ground (D23). Folded up it is one block and looks like the game's piston, with a mark showing
   that it holds expanders.
 
 ## Decisions (easy to revise)
@@ -41,13 +50,14 @@ playtest notes can point at it, and each says where in the code it lives, so it 
   way. This is a plain right-click: sneaking takes a part off instead (D3). The action bar, seen
   only by that player, says "Expander 3 of 32 added; sneak-use to take it off" (the most is D6's
   setting), and the piston gives a short click (the game's piston sound, quiet and high). An
-  expander used on anything else, the air included, isn't used up and says "Piston Expanders go
-  into a piston: use one on a folded piston"; on any part of a piston that is out or moving it
-  says D7's "Fold the piston in before changing its expanders". It says so only when nothing
+  expander used on the air isn't used up and says where expanders go (until D22 it said so on
+  any block that wasn't a piston; on a block it is now placed instead); on any part of a piston
+  that is out or moving it says D7's "Fold the piston in before changing its expanders". It says so only when nothing
   else took the click, so a chest, door or crafting table still opens with an expander in hand.
   In the off hand it says so only when the main hand is empty. The tooltips say "Right-click a
-  piston to add" and "Sneak-right-click a piston to take one off", and the bent one adds "Turns
-  toward where you look". (Changed after milestone 3: a playtester asked "we can't place the
+  piston to add", "Sneak-right-click a piston to take one off" and (D22) "Or place it between a
+  Piston Back and a Piston Front", and the bent one adds "Turns toward where you look" and
+  "Placed: sneak-right-click with an empty hand to turn it". (Changed after milestone 3: a playtester asked "we can't place the
   piston expander blocks?", since a click anywhere else did nothing at all.)
 - **D2 Which way a bend turns.** The bend turns toward the direction you are looking: of the four
   directions at right angles to the shaft at that point, the one closest to where you look. Up and
@@ -80,11 +90,18 @@ playtest notes can point at it, and each says where in the code it lives, so it 
   override and which is sent to players who join.
 - **D7 Changes only when folded.** You cannot add or remove parts while the piston is out or
   moving. That includes a pushed-out plain piston: fold it first.
-- **D8 Breaking.** Breaking the base, or any part of the unfolded assembly, folds the whole
-  assembly away at once, with no item drops for the shaft. The base drops as one Telescoping Piston
-  item that keeps its expanders (you can see them in the tooltip), so nothing is lost or copied.
-  Explosions are treated the same way. In a creative player's hands nothing drops, as with any
-  block. Each part knows its piston only by following the shaft back to the base: a head along
+- **D8 Breaking.** (Revised after 0.3.0. jes: "it should fall apart when you break it". It used to
+  drop one Telescoping Piston item keeping its expanders.) Breaking a telescoping piston, folded
+  or out, by hand or by an explosion, by its base or by any part of its shaft, drops exactly one
+  Piston Back, one Piston Front (a Sticky Piston Front if it was sticky), one Piston Expander for
+  each straight part and one Bent Piston Expander for each bent one, all at the base. The shaft,
+  elbows and head it had out go with no drops of their own, so nothing is lost or copied. An
+  explosion takes none of it (no decay), and silk touch makes no difference. In a creative
+  player's hands nothing drops, as with any block; creative pick-block gives the one
+  Telescoping Piston item, holding its parts (D27). The drops come from one place only,
+  `TelescopingPistonBlock.getDrops`, and the block has no loot table, since a loot table can't
+  count the parts without a function of its own. Each part knows its piston only by following
+  the shaft back to the base: a head along
   its rod, a straight block along its axis, an elbow out by its other end; the base must then
   have that very block out at that point. A part that leads back to no piston takes itself away,
   without drops, a moment after anything next to it changes. A base taken away by any means
@@ -160,6 +177,55 @@ playtest notes can point at it, and each says where in the code it lives, so it 
   the base's height; one in front, part way along inside the shaft) and passes with it (run
   50878354184, on main at d70d3b0).
 
+- **D22 Placing expanders.** jes: "we want to be able to put piston expanders next to an
+  unconnected piston part and have it on the ground, once both ends are attached it
+  assembles". The expander items keep their ids and are now block items: used on anything but a
+  piston, they place a loose expander block (`loose_expander`, `loose_bent_expander`).
+  Right-clicking a folded piston still installs (D1), and that comes first. On a piston that is
+  out, or sneaking on a piston of the game's, an expander still says why it does nothing (D1,
+  D7) and isn't placed; on the air, or where it can't be placed, it says where it goes ("Piston
+  Expanders go into a folded piston, or on the ground between a Piston Back and a Piston
+  Front"). A straight one lies along the axis of the face it is put against, like a log. A bent
+  one has one end pointing at the block it was put against, and the other toward where the
+  player looks: of the four ways at right angles to the first end, the nearest (D2's rule,
+  `ExpanderPath.bendToward`). Sneak-right-click a loose bent one with an empty hand to turn
+  that second end to the next way at right angles to the first, in the game's order (down, up,
+  north, south, west, east, round again). They look like the shaft and the elbow (the same
+  models, so the game's piston pictures by id, D18), but are fatter to click and to bump into:
+  8 pixels across, where the rod is 4. They are ordinary blocks: pistons push and pull them,
+  slime carries them, an explosion may destroy them as it does any block, and each drops its own
+  item. They are quickest to break with an axe.
+- **D23 Building on the ground.** A lone Piston Back, loose expanders and a lone Piston Front or
+  Sticky Piston Front, lined up, are a telescoping piston in pieces. With no expanders between
+  them a Back and a Front are a piston of the game's, as in 0.1.0.
+- **D24 Lining up.** The chain is walked from the Back at P facing F, starting at P+F. Each block
+  must have an end back toward the block the walk came from: a straight one lies along the way
+  the walk is going, and the walk goes on; a bent one has one of its ends toward the walk, and the
+  walk turns to its other end (either end may be the one it comes in by). The walk must end at
+  a Front facing the way the walk is going as it arrives there. Zero expanders is the 0.1.0
+  snap, unchanged. Anything else, a gap, an expander turned the wrong way or lying across, or
+  a Front facing another way, and nothing happens: the pieces just lie there. More expanders
+  than the limit (D6, the synced config's `maxExpanders`) and nothing happens either, but players
+  within 16 blocks are told on the action bar ("That piston would have 33 expanders; it can't
+  hold more than 32").
+- **D25 When it is checked.** Whenever a Back, a Front or a loose expander is placed, set by a
+  command, pushed into place or pulled into place, in any order, it looks for a whole chain
+  through it on the next tick, as a lone half did in 0.1.0 (the same hook). From that block the
+  chain is followed back to a Back: behind a Front, out of either end of an expander. Then it is
+  walked forward from the Back (D24). Turning a loose bent expander (D22) checks too, though
+  only placing, pushing and pulling were asked for: a chain one turn from lining up should
+  complete when it is turned.
+- **D26 What it makes.** The chain becomes a telescoping piston pushed all the way out, just
+  where it was built: the Back is its base (sticky if the Front was), holding the chain's parts
+  as installed parts are held, and all the way out; each expander becomes the block of shaft or
+  elbow the piston would have put there, and the Front its head. Every block is replaced in place
+  and only then are the neighbours told, so nothing drops and no item is made or lost. It stays
+  all the way out for the tick it is made in, and from the next follows its power: with none it
+  folds in, step by step as usual (D12); with power it stays out.
+- **D27 Telescoping Piston items from 0.3.0.** They still place, keeping their parts and turning
+  them with the piston (D9), and work as before. Nothing makes new ones: there is no recipe, and
+  breaking drops the pieces (D8). Creative pick-block still gives one, holding the parts.
+
 ## Where it lives
 
 - The path (D2, D5, D6's check, D9's turn): `ExpanderPath`, which has no game classes and is unit
@@ -180,6 +246,22 @@ playtest notes can point at it, and each says where in the code it lives, so it 
   `PistonBaseBlock.moveBlocks` for a resolver already resolved; the game's
   `PistonStructureResolver` finds what to push or pull. The block is `TelescopingPistonBlock`
   (with `extended` for the look). The power rule is read through `mixin/PistonBaseBlockAccess`.
+- Loose expanders (D22): `LooseExpanderBlock` (`loose_expander`) and `LooseBentExpanderBlock`
+  (`loose_bent_expander`), placed by `ExpanderItem` (now a `BlockItem`), which first leaves the
+  click to `Expanders` on a folded piston and says `Expanders.refusedUseMessage` on one that is
+  out. Their blockstates name the shaft's and elbow's models; their loot tables
+  `data/pistonbreaking/loot_table/blocks/loose_*expander.json` drop the items.
+- Building on the ground (D23 to D26): the rule is `ChainRule`, which has no game classes and is
+  unit tested in `ChainRuleTest`. Its input is a lookup from a position to what is there (a back
+  and its facing, a front, its facing and whether sticky, a straight expander and its axis, a bent
+  one and its two ends, or anything else); `walk` gives the chain's parts or why there are none,
+  and `backsFor` finds the Backs a chain through a block could start at. `Assembly` reads the
+  world for it, is called from the scheduled tick of `PistonHalf`, `LooseExpanderBlock` and
+  `LooseBentExpanderBlock`, and makes the piston (`Assembly.build`, with
+  `TelescopingPistonBlockEntity.assembled`). With no expanders it calls `PistonHalf.snapPair`,
+  the 0.1.0 snap.
+- Falling apart (D8): `TelescopingPistonBlock.getDrops` and `fallApart`; creative pick-block:
+  `TelescopingPistonBlock.getCloneItemStack`.
 - The unfolded blocks (D8, D15, D16): `TelescopingHeadBlock` (`telescoping_head`,
   `sticky_telescoping_head`), `ExpanderShaftBlock` (`expander_shaft`) and `ExpanderElbowBlock`
   (`expander_elbow`), all `ExpanderPartBlock`s, which check that they still belong to a piston and
@@ -188,9 +270,9 @@ playtest notes can point at it, and each says where in the code it lives, so it 
   fills the pushed-out base's open face), all naming the
   game's piston pictures; `tools/render_preview.py` checks those pictures exist in the game and
   draws a short assembly.
-- What the item carries (D8, D9): the `pistonbreaking:expanders` component, `ExpanderParts`. The
-  loot tables `data/pistonbreaking/loot_table/blocks/*telescoping_piston.json` copy it from the
-  block entity; `TelescopingPistonItem` lists it in the tooltip.
+- What the item carries (D9, D27): the `pistonbreaking:expanders` component, `ExpanderParts`.
+  Pick-block puts it on; `TelescopingPistonItem` lists it in the tooltip. The 0.3.0 loot tables
+  that copied it onto the drop are gone (D8).
 - Recipes (D17): `data/pistonbreaking/recipe/*piston_expander*.json`.
 - Pictures (D18): `tools/make_expander_textures.py` draws the expanders and the mark. The
   folded piston names the game's `block/piston` and `block/sticky_piston` models and adds the mark;
@@ -224,6 +306,40 @@ out, and sneaking to take a part off with an expander in hand (D3).
 Milestone 3 (done): the preview (D4) and the tooltip's shorter one, tooltips on the expanders,
 the mark lying the same way on every side, and pictures of the expanders, the folded pistons and
 the brief's examples drawn from the mod's models in CI.
+
+After 0.3.0 (done): placing expanders as loose blocks (D22), building a telescoping piston on the
+ground (D23 to D26), falling apart when broken (D8, revised), and the 0.3.0 items (D27). The rule
+is unit tested in `ChainRuleTest` (15 tests: no expanders, straight, a bend either end in, a
+vertical bend, a Front facing the wrong way, a straight lying across, a bend turned away, gaps,
+the length limit, a loop of bends, and finding the Back from every block of a chain). In-game
+tests: three chains put down in different orders (Back first and the Front last, straight; the
+Front first and an expander last, with a bend across; the expanders first and the Back last,
+with a bend up), none assembling before its last piece, each seen all the way out where it was
+built and then folding with no power, and one broken into exactly its pieces; a plain and a
+sticky chain assembled with power, staying out, the sticky one pulling a block back; a bend
+turned away, a gap, a straight lying across and a wrong-way Front staying as they lie, beside a
+control that assembles; a chain as long as the limit assembling beside one a part longer that
+doesn't; a loose expander pushed into a gap by a piston of the game's completing a chain;
+breaking loose expanders; placing straight ones against three faces and bent ones from the
+face and the look, and turning one with a sneaking empty hand; creative pick-block; a 0.3.0
+item placed, powered, folded and broken; and every drop counted exactly by item, at the base,
+for a folded piston, a sticky one, a shaft, a head, a base and an explosion. All passed in CI
+run 50882484579: 53 unit tests and 51 in-game tests. Each gate was seen to fail with its
+feature broken on purpose, on throwaway branches since deleted: run 50882991899 (the walk
+ignoring how the pieces line up: `aStraightExpanderLyingAcrossTheChainDoesNotFit`, "expected:
+<MISALIGNED> but was: <null>", and "chains_that_do_not_line_up_stay_apart: A chain that doesn't
+line up changed: at 1, 1, 9 is pistonbreaking:telescoping_piston[...], not the piece
+pistonbreaking:piston_back[facing=east]"); run 50882997976 (falling apart one item short, no
+Back: 4 tests, e.g. "Breaking a piston built from pieces dropped {piston_front=1,
+piston_expander=2, bent_piston_expander=1}, not {piston_back=1, ...}"); and run 50883005310 (no
+check after a push or pull: 7 tests, among them "a_pushed_expander_completes_a_chain: After the
+expander was pushed in: at 3, 1, 4 is pistonbreaking:piston_back[facing=east], not a
+telescoping piston" and the 0.1.0 and 0.2.0 tests of halves pushed, pulled and carried on slime).
+
+Not tested after 0.3.0: the action bar line for a chain over the limit (the game's stand-in
+player isn't among a world's players, so it is never told), how the loose expanders look and
+how easy they are to click in a game window, and pulling a loose expander into place (it runs
+the same hook as pushing, which is tested, and as a pulled Front, which is tested for 0.2.0).
 
 Not seen in a game window: a real player carried up (D21: the tests carry an armor stand and a pig, not a player), the preview outlines (the client side is only seen to load, in a
 client run with no window), how the moving parts and the bent head look, whether the
