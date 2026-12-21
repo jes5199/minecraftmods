@@ -1,0 +1,31 @@
+license="${mod_license}"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+description='''
+Every cloud big enough has the face of a hostile mob cut into it: the sky shows through its eyes and mouth.
+Client only. Servers don't need it.
+'''
+
+# Client only. NeoForge has no displayTest any more: a mod that sends nothing over the network
+# (this one sends nothing) is never asked for by a server, and a client with it can join any server.
+# The mod's one class is @Mod(dist = Dist.CLIENT) and its one mixin is in the "client" list, so a
+# dedicated server that has the jar in its mods folder builds nothing from it.
+[[mixins]]
+config="${mod_id}.mixins.json"
+
+[[dependencies.${mod_id}]]
+    modId="neoforge"
+    type="required"
+    versionRange="[${neo_version},)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="minecraft"
+    type="required"
+    versionRange="${minecraft_version_range}"
+    ordering="NONE"
+    side="BOTH"

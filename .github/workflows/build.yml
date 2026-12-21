@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        mod: [throw-place, lucky-block-fight, the-mock, piston-breaking]
+        mod: [throw-place, lucky-block-fight, the-mock, piston-breaking, scarier-skies]
     defaults:
       run:
         working-directory: ${{ matrix.mod }}
@@ -64,6 +64,15 @@ jobs:
         with:
           name: piston-breaking-jar
           path: piston-breaking/build/libs/pistonbreaking-*.jar
+          if-no-files-found: error
+
+      # Scarier Skies has no release yet. This is the jar to drop into a client's mods folder.
+      - name: Upload Scarier Skies' jar
+        if: matrix.mod == 'scarier-skies'
+        uses: actions/upload-artifact@v4
+        with:
+          name: scarier-skies-jar
+          path: scarier-skies/build/libs/scarierskies-*.jar
           if-no-files-found: error
 
   # Draws Piston Breaking's halves, old and new, next to the game's own pistons, using the game's
@@ -137,6 +146,115 @@ jobs:
         with:
           name: piston-breaking-preview
           path: ${{ runner.temp }}/preview/
+          if-no-files-found: warn
+
+  # Scarier Skies is client only. Start the real game client, without a screen of its own (a
+  # virtual one, with software OpenGL), and wait for it to carve the clouds; then start the
+  # dedicated server's side with the mod and check that it builds nothing from it.
+  scarier-skies-client:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: scarier-skies
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 25
+        uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install a virtual screen and software OpenGL
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 mesa-utils > /dev/null
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24' glxinfo -B | grep -E 'renderer string|core profile version'
+
+      # Gradle's own downloads first, so the client's wait below is for the game alone.
+      - name: Prepare the client run
+        run: ./gradlew --no-daemon compileJava prepareClientRun
+
+      - name: Start the client and wait for the clouds to be carved
+        run: ./tools/smoke_client.sh "$RUNNER_TEMP/client.log" 1200
+
+      - name: Start the dedicated server side without a world
+        if: always()
+        shell: bash
+        run: ./gradlew --no-daemon runServerData 2>&1 | tee "$RUNNER_TEMP/server.log"
+
+      - name: Check the dedicated server side built nothing from the mod
+        if: always()
+        run: ./tools/check_server_side.sh "$RUNNER_TEMP/client.log" "$RUNNER_TEMP/server.log"
+
+      - name: Show the end of the client log
+        if: always()
+        run: tail -n 80 "$RUNNER_TEMP/client.log" || true
+
+  # Runs the mod's own carving code on the game's real cloud map and skins (read from Mojang's
+  # client jar here, never kept in the repository), and draws the clouds before and after. The
+  # pictures are made from Mojang's textures: they are uploaded for a day, to be looked at and then
+  # deleted, and never committed.
+  scarier-skies-preview:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: scarier-skies
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Get the game's clouds and skins
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(grep '^minecraft_version=' gradle.properties | cut -d= -f2)
+          manifest=https://piston-meta.mojang.com/mc/game/version_manifest_v2.json
+          version_url=$(curl -fsSL "$manifest" | jq -er --arg v "$version" '.versions[] | select(.id == $v) | .url')
+          read -r jar_url jar_sha1 < <(curl -fsSL "$version_url" | jq -er '.downloads.client | "\(.url) \(.sha1)"')
+          curl -fsSL -o "$RUNNER_TEMP/client.jar" "$jar_url"
+          echo "$jar_sha1  $RUNNER_TEMP/client.jar" | sha1sum -c -
+          mkdir -p "$RUNNER_TEMP/game"
+          unzip -q -o "$RUNNER_TEMP/client.jar" -d "$RUNNER_TEMP/game" \
+            'assets/minecraft/textures/environment/clouds.png' \
+            'assets/minecraft/textures/entity/*'
+          ls -l "$RUNNER_TEMP/game/assets/minecraft/textures/environment/clouds.png"
+
+      - name: Setup JDK 25
+        uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+
+      # Fails if no face was carved, a face's skin is missing from the game, or the carved cells
+      # aren't exactly what the game would read from the carved picture.
+      - name: Carve the game's clouds with the mod's own code
+        run: |
+          javac -d "$RUNNER_TEMP/carve" src/main/java/io/github/jes5199/scarierskies/{CloudFaces,CellPacking,MobFaces,SkyCarver}.java tools/CarvePreview.java
+          java -Djava.awt.headless=true -cp "$RUNNER_TEMP/carve" CarvePreview "$RUNNER_TEMP/game/assets" "$RUNNER_TEMP/carved"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Pillow
+        run: python -m pip install --quiet pillow
+
+      - name: Draw the clouds before and after
+        run: python -I tools/render_sky_preview.py "$RUNNER_TEMP/game/assets" "$RUNNER_TEMP/carved" "$RUNNER_TEMP/preview"
+
+      - name: Upload the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scarier-skies-preview
+          path: ${{ runner.temp }}/preview/
+          retention-days: 1
           if-no-files-found: warn
 
   gametest:
