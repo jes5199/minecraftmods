@@ -99,7 +99,7 @@ public final class GameTests {
         test("taking_off_an_expander_gives_it_back", GameTests::takingOffAnExpanderGivesItBack);
         test("taking_off_the_last_expander_leaves_a_piston", GameTests::takingOffTheLastExpanderLeavesAPiston);
         test("an_expander_that_would_cross_the_path_is_refused", GameTests::anExpanderThatWouldCrossThePathIsRefused);
-        test("a_broken_telescoping_piston_keeps_its_expanders", GameTests::aBrokenTelescopingPistonKeepsItsExpanders);
+        test("a_broken_telescoping_piston_falls_apart", GameTests::aBrokenTelescopingPistonFallsApart);
         test("the_expander_recipes", GameTests::theExpanderRecipes);
         test("sneaking_takes_parts_off_even_with_an_expander_in_hand", GameTests::sneakingTakesPartsOffEvenWithAnExpanderInHand);
         // Telescoping pistons, milestone 2: the movement (EXPANDERS.md D8, D10 to D16, D19).
@@ -111,7 +111,7 @@ public final class GameTests {
         bigTest("a_pushed_block_turns_with_the_shaft", 200, GameTests::aPushedBlockTurnsWithTheShaft);
         bigTest("obsidian_stops_the_head_until_it_is_gone", 300, GameTests::obsidianStopsTheHeadUntilItIsGone);
         bigTest("power_turned_off_and_on_part_way_reverses_it", 300, GameTests::powerTurnedOffAndOnPartWayReversesIt);
-        bigTest("breaking_any_part_gives_one_item_and_leaves_nothing", 300, GameTests::breakingAnyPartGivesOneItemAndLeavesNothing);
+        bigTest("breaking_any_part_makes_it_fall_apart_and_leaves_nothing", 300, GameTests::breakingAnyPartMakesItFallApartAndLeavesNothing);
         bigTest("a_telescoping_piston_saved_and_loaded_carries_on", 300, GameTests::aTelescopingPistonSavedAndLoadedCarriesOn);
         bigTest("other_pistons_cant_push_the_shaft", 200, GameTests::otherPistonsCantPushTheShaft);
         bigTest("the_head_splits_an_open_piston_from_the_side", 200, GameTests::theHeadSplitsAnOpenPistonFromTheSide);
@@ -124,6 +124,16 @@ public final class GameTests {
         test("a_missed_use_says_where_expanders_go_and_changes_nothing", GameTests::aMissedUseSaysWhereExpandersGoAndChangesNothing);
         test("an_expander_in_hand_still_opens_chests_doors_and_crafting_tables", GameTests::anExpanderInHandStillOpensChestsDoorsAndCraftingTables);
         test("installing_and_taking_off_say_how_many", GameTests::installingAndTakingOffSayHowMany);
+        // Placing expanders, assembling from pieces, and falling apart (EXPANDERS.md D8, D22 to D27).
+        bigTest("chains_assemble_whatever_is_put_down_last", 300, GameTests::chainsAssembleWhateverIsPutDownLast);
+        bigTest("powered_chains_stay_out_and_a_sticky_one_is_sticky", 300, GameTests::poweredChainsStayOutAndAStickyOneIsSticky);
+        bigTest("chains_that_do_not_line_up_stay_apart", 200, GameTests::chainsThatDoNotLineUpStayApart);
+        bigTest("a_chain_over_the_limit_stays_apart", 400, GameTests::aChainOverTheLimitStaysApart);
+        bigTest("a_pushed_expander_completes_a_chain", 200, GameTests::aPushedExpanderCompletesAChain);
+        test("breaking_a_loose_expander_drops_itself", GameTests::breakingALooseExpanderDropsItself);
+        test("placing_expanders_sets_their_ends", GameTests::placingExpandersSetsTheirEnds);
+        test("picking_a_telescoping_piston_gives_the_one_item", GameTests::pickingATelescopingPistonGivesTheOneItem);
+        bigTest("an_old_telescoping_piston_item_still_places_and_works", 300, GameTests::anOldTelescopingPistonItemStillPlacesAndWorks);
     }
 
     private GameTests() {
@@ -950,13 +960,22 @@ public final class GameTests {
         return drops;
     }
 
+    /** What a telescoping piston with these parts falls apart into (D8): a back, its front, and its expanders. */
+    private static Map<Item, Integer> piecesOf(boolean sticky, List<ExpanderPath.Part> parts) {
+        Map<Item, Integer> pieces = new LinkedHashMap<>();
+        pieces.put(PistonBreaking.PISTON_BACK_ITEM.get(), 1);
+        pieces.put((sticky ? PistonBreaking.STICKY_PISTON_FRONT_ITEM : PistonBreaking.PISTON_FRONT_ITEM).get(), 1);
+        for (ExpanderPath.Part part : parts) {
+            pieces.merge(part.type() == ExpanderPath.PartType.STRAIGHT ? PistonBreaking.PISTON_EXPANDER.get() : PistonBreaking.BENT_PISTON_EXPANDER.get(), 1, Integer::sum);
+        }
+        return pieces;
+    }
+
     /**
-     * D8, D9. A survival player breaks a telescoping piston: it drops one Telescoping Piston item
-     * holding its expanders, and nothing else. Placed again facing north, its bend turns with it:
-     * set up facing east with a bend south (to the right), facing north it bends east (still to
-     * the right).
+     * D8 (revised). A survival player breaks a folded telescoping piston, plain and sticky: it falls
+     * apart into a Piston Back, its Front, and one item for each expander, and nothing else.
      */
-    private static void aBrokenTelescopingPistonKeepsItsExpanders(GameTestHelper helper) {
+    private static void aBrokenTelescopingPistonFallsApart(GameTestHelper helper) {
         floor(helper);
         collectDrops(helper);
         put(helper, new BlockPos(2, 1, 2), piston(Direction.EAST));
@@ -968,26 +987,14 @@ public final class GameTests {
 
         breakAsPlayer(helper, new BlockPos(2, 1, 2));
         helper.assertTrue(at(helper, new BlockPos(2, 1, 2)).isAir(), "The telescoping piston wasn't broken: " + describe(at(helper, new BlockPos(2, 1, 2))));
-        List<ItemStack> drops = collectDropStacks(helper);
-        helper.assertTrue(drops.size() == 1 && drops.get(0).is(PistonBreaking.TELESCOPING_PISTON_ITEM.get()) && drops.get(0).getCount() == 1,
-                "Breaking a telescoping piston dropped " + drops + ", not one telescoping piston");
-        ItemStack dropped = drops.get(0);
-        ExpanderParts carried = dropped.get(PistonBreaking.EXPANDERS.get());
-        helper.assertTrue(new ExpanderParts(Direction.EAST, parts).equals(carried), "The dropped telescoping piston carries " + carried + ", not its expanders facing east");
+        Map<Item, Integer> drops = collectDrops(helper);
+        helper.assertTrue(drops.equals(piecesOf(false, parts)), "Breaking a folded telescoping piston dropped " + drops + ", not " + piecesOf(false, parts));
 
-        // Looking south, level: the game's piston would face north, toward the player.
-        player = survivalPlayer(helper, 0.0F, 0.0F);
-        player.setItemInHand(InteractionHand.MAIN_HAND, dropped);
-        BlockPos floorBlock = helper.absolutePos(new BlockPos(6, 0, 4));
-        dropped.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(floorBlock).add(0.0, 0.5, 0.0), Direction.UP, floorBlock, false)));
-        List<ExpanderPath.Part> turned = List.of(STRAIGHT, bend(ExpanderPath.Dir.EAST));
-        assertTelescoping(helper, new BlockPos(6, 1, 4), false, Direction.NORTH, turned, "The telescoping piston placed again, facing north");
-        TelescopingPistonBlockEntity placed = (TelescopingPistonBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(new BlockPos(6, 1, 4)));
-        List<ExpanderPath.Node> path = placed.path();
-        helper.assertTrue(path.get(path.size() - 1).pos().equals(new ExpanderPath.Vec(1, 0, -2)) && path.get(path.size() - 1).in() == ExpanderPath.Dir.EAST,
-                "Placed facing north, the head would end at " + path.get(path.size() - 1) + ", not one east of two north");
-        helper.assertTrue(dropped.isEmpty(), "Placing the telescoping piston in survival didn't use it up");
-        helper.assertTrue(collectDrops(helper).isEmpty(), "Placing it dropped something");
+        List<ExpanderPath.Part> stickyParts = List.of(STRAIGHT, STRAIGHT, bend(ExpanderPath.Dir.UP), bend(ExpanderPath.Dir.WEST), STRAIGHT);
+        telescoping(helper, new BlockPos(6, 1, 6), true, Direction.EAST, stickyParts);
+        breakAsPlayer(helper, new BlockPos(6, 1, 6));
+        drops = collectDrops(helper);
+        helper.assertTrue(drops.equals(piecesOf(true, stickyParts)), "Breaking a folded sticky telescoping piston dropped " + drops + ", not " + piecesOf(true, stickyParts));
         helper.succeed();
     }
 
@@ -1108,6 +1115,12 @@ public final class GameTests {
 
     /** Sets the rig up, folded and unpowered, after checking that its path is allowed and that the space it will take is empty and inside the test. */
     private static void build(GameTestHelper helper, Rig rig) {
+        checkRoom(helper, rig);
+        telescoping(helper, rig.base(), rig.sticky(), rig.facing(), rig.parts());
+    }
+
+    /** Checks that the rig's path is allowed and that the space it will take is empty and inside the test. */
+    private static void checkRoom(GameTestHelper helper, Rig rig) {
         ExpanderPath.Problem problem = ExpanderPath.check(ExpanderParts.dir(rig.facing()), rig.parts(), ExpanderPath.MAX_MAX_EXPANDERS);
         helper.assertTrue(problem == null, "The test's own path " + rig.parts() + " is refused: " + problem);
         for (BlockPos cell : rig.cells()) {
@@ -1115,7 +1128,6 @@ public final class GameTests {
                     "The test's own path leaves its space at " + cell.toShortString());
             helper.assertTrue(at(helper, cell).isAir(), "The test's own path is blocked at " + cell.toShortString() + " by " + describe(at(helper, cell)));
         }
-        telescoping(helper, rig.base(), rig.sticky(), rig.facing(), rig.parts());
     }
 
     private static TelescopingPistonBlockEntity entityAt(GameTestHelper helper, BlockPos pos) {
@@ -1373,13 +1385,25 @@ public final class GameTests {
                 .thenSucceed();
     }
 
-    /** The one item breaking a telescoping piston must drop: a Telescoping Piston holding all its parts, the way it faced. */
-    private static void assertOneItem(GameTestHelper helper, Rig rig, String what) {
-        List<ItemStack> drops = collectBigDrops(helper);
-        helper.assertTrue(drops.size() == 1 && drops.get(0).is(PistonBreaking.TELESCOPING_PISTON_ITEM.get()) && drops.get(0).getCount() == 1,
-                what + " dropped " + drops + ", not one telescoping piston");
-        ExpanderParts carried = drops.get(0).get(PistonBreaking.EXPANDERS.get());
-        helper.assertTrue(new ExpanderParts(rig.facing(), rig.parts()).equals(carried), what + ": the item carries " + carried + ", not " + rig.parts());
+    /**
+     * D8 (revised): what breaking this rig must drop, and nothing else: a back, its front and an
+     * item for each of its expanders, each counted exactly, all of them lying at the base.
+     */
+    private static void assertFallsApart(GameTestHelper helper, Rig rig, String what) {
+        AABB space = new AABB(Vec3.atLowerCornerOf(helper.absolutePos(new BlockPos(-3, -3, -3))), Vec3.atLowerCornerOf(helper.absolutePos(new BlockPos(BIG + 3, BIG + 3, BIG + 3))));
+        Vec3 base = Vec3.atCenterOf(helper.absolutePos(rig.base()));
+        Map<Item, Integer> drops = new LinkedHashMap<>();
+        List<String> away = new ArrayList<>();
+        for (ItemEntity entity : helper.getLevel().getEntitiesOfClass(ItemEntity.class, space)) {
+            drops.merge(entity.getItem().getItem(), entity.getItem().getCount(), Integer::sum);
+            if (entity.position().distanceTo(base) > 1.5) {
+                away.add(entity.getItem() + " " + where(helper, entity));
+            }
+            entity.discard();
+        }
+        Map<Item, Integer> expected = piecesOf(rig.sticky(), rig.parts());
+        helper.assertTrue(drops.equals(expected), what + " dropped " + drops + ", not " + expected);
+        helper.assertTrue(away.isEmpty(), what + ": not everything dropped at the base, at " + rig.base().toShortString() + ": " + away);
     }
 
     /** Nothing of this rig is left: not the base, no shaft, no moving block. */
@@ -1392,13 +1416,14 @@ public final class GameTests {
     }
 
     /**
-     * D8. A survival player breaks a block of shaft while the piston is still going out, the
-     * head of one all the way out, and the base of another. Another is blown up, and the base
-     * of the last is replaced by /setblock. Each one broken drops exactly one Telescoping Piston
-     * item holding all its parts, and nothing else, and leaves nothing behind. /setblock drops
-     * nothing at all, as it never does, and leaves no shaft.
+     * D8 (revised). A survival player breaks a block of shaft while the piston is still going out,
+     * the head of one all the way out, and the base of another. Another is blown up, and the base
+     * of the last is replaced by /setblock. Each one broken falls apart: it drops exactly a back,
+     * a front and its expanders, at the base, and nothing else, and leaves nothing behind. The
+     * explosion takes none of them. /setblock drops nothing at all, as it never does, and leaves
+     * no shaft.
      */
-    private static void breakingAnyPartGivesOneItemAndLeavesNothing(GameTestHelper helper) {
+    private static void breakingAnyPartMakesItFallApartAndLeavesNothing(GameTestHelper helper) {
         Rig halfOut = new Rig(new BlockPos(1, 1, 1), Direction.EAST, straights(8));
         Rig byHead = new Rig(new BlockPos(1, 1, 4), Direction.EAST, List.of(STRAIGHT, STRAIGHT, bend(ExpanderPath.Dir.SOUTH), STRAIGHT));
         Rig byBase = new Rig(new BlockPos(1, 1, 9), Direction.EAST, straights(3));
@@ -1414,21 +1439,21 @@ public final class GameTests {
                     collectBigDrops(helper);
                     helper.assertTrue(at(helper, new BlockPos(3, 1, 1)).getBlock() instanceof ExpanderShaftBlock, "No shaft to break at 3, 1, 1: " + describe(at(helper, new BlockPos(3, 1, 1))));
                     breakAsPlayer(helper, new BlockPos(3, 1, 1));
-                    assertOneItem(helper, halfOut, "Breaking the shaft of a piston going out");
+                    assertFallsApart(helper, halfOut, "Breaking the shaft of a piston going out");
                     assertGone(helper, halfOut, "Breaking the shaft of a piston going out");
                 })
                 .thenWaitUntil(() -> List.of(byHead, byBase, blownUp, setBlock).forEach(rig -> assertOut(helper, rig, rig.fullyOut(), "The others, out")))
                 .thenExecute(() -> {
                     collectBigDrops(helper);
                     breakAsPlayer(helper, byHead.cells().get(byHead.fullyOut()));
-                    assertOneItem(helper, byHead, "Breaking the head");
+                    assertFallsApart(helper, byHead, "Breaking the head");
                     assertGone(helper, byHead, "Breaking the head");
                     breakAsPlayer(helper, byBase.base());
-                    assertOneItem(helper, byBase, "Breaking the base of a piston all the way out");
+                    assertFallsApart(helper, byBase, "Breaking the base of a piston all the way out");
                     assertGone(helper, byBase, "Breaking the base of a piston all the way out");
                     BlockPos shaft = helper.absolutePos(blownUp.cells().get(2));
                     helper.getLevel().explode(null, shaft.getX() + 0.5, shaft.getY() + 0.5, shaft.getZ() + 0.5, 1.5F, Level.ExplosionInteraction.TNT);
-                    assertOneItem(helper, blownUp, "Blowing up the shaft");
+                    assertFallsApart(helper, blownUp, "Blowing up the shaft");
                     assertGone(helper, blownUp, "Blowing up the shaft");
                     BlockPos base = helper.absolutePos(setBlock.base());
                     ServerLevel level = helper.getLevel();
@@ -1774,9 +1799,9 @@ public final class GameTests {
     private static final String NOT_FOLDED = "message.pistonbreaking.not_folded[]";
 
     /**
-     * D1, D7. An expander used on stone, on the air, or on the head of a pushed-out piston isn't
-     * used up and changes nothing, and the player is told once where expanders go, or to fold the
-     * piston first. Sneaking with one on a piston of the game's says it has none to take off. The
+     * D1, D7, D22. An expander used on stone is placed there, silently. One used on the air, or on
+     * the head of a pushed-out piston, isn't used up and changes nothing, and the player is told
+     * once where expanders go, or to fold the piston first. Sneaking with one on a piston of the game's says it has none to take off. The
      * control: the same player and stack on a folded piston installs one, and is told so.
      */
     private static void aMissedUseSaysWhereExpandersGoAndChangesNothing(GameTestHelper helper) {
@@ -1787,17 +1812,18 @@ public final class GameTests {
         put(helper, new BlockPos(6, 1, 6), piston(Direction.EAST));
         pushedOut(helper, new BlockPos(2, 1, 6), Direction.UP, false, Direction.WEST);
 
+        // D22: on stone it is placed, as a loose expander on top, and says nothing.
         InteractionResult onStone = rightClick(helper, player, new BlockPos(4, 0, 4), expanders);
         List<String> onStoneSaid = player.heard();
-        helper.assertTrue(List.of(HINT).equals(onStoneSaid), "Used on stone, an expander said " + onStoneSaid + ", not just the hint");
-        helper.assertTrue(at(helper, new BlockPos(4, 1, 4)).isAir() && at(helper, new BlockPos(4, 0, 4)).is(Blocks.STONE),
-                "Used on stone, an expander changed it: " + describe(at(helper, new BlockPos(4, 0, 4))) + " under " + describe(at(helper, new BlockPos(4, 1, 4))));
-        helper.assertTrue(expanders.getCount() == 2 && !onStone.consumesAction(), "Used on stone, an expander was used up or reported done: " + expanders.getCount() + " left, " + onStone);
+        helper.assertTrue(onStoneSaid.isEmpty(), "Placed on stone, an expander said " + onStoneSaid);
+        helper.assertTrue(at(helper, new BlockPos(4, 1, 4)).equals(PistonBreaking.LOOSE_EXPANDER.get().state(Direction.Axis.Y)) && at(helper, new BlockPos(4, 0, 4)).is(Blocks.STONE),
+                "Used on stone, an expander didn't lie on it upright: " + describe(at(helper, new BlockPos(4, 1, 4))) + " on " + describe(at(helper, new BlockPos(4, 0, 4))));
+        helper.assertTrue(expanders.getCount() == 1 && onStone.consumesAction(), "Placed on stone, an expander wasn't used up or reported done: " + expanders.getCount() + " left, " + onStone);
 
         player.setItemInHand(InteractionHand.MAIN_HAND, expanders);
         player.gameMode.useItem(player, level, expanders, InteractionHand.MAIN_HAND);
         helper.assertTrue(List.of(HINT).equals(player.heard()), "Used on the air, an expander didn't say just the hint");
-        helper.assertTrue(expanders.getCount() == 2, "Used on the air, an expander was used up");
+        helper.assertTrue(expanders.getCount() == 1, "Used on the air, an expander was used up");
 
         rightClick(helper, player, new BlockPos(2, 2, 6), expanders);
         helper.assertTrue(List.of(NOT_FOLDED).equals(player.heard()), "Used on a pushed-out piston's head, an expander didn't say to fold it first");
@@ -1810,7 +1836,8 @@ public final class GameTests {
         player.setShiftKeyDown(false);
         helper.assertTrue(List.of("message.pistonbreaking.none_to_take_off[]").equals(player.heard()), "Sneaking with an expander on a plain piston didn't say it has none");
         assertPiston(helper, new BlockPos(6, 1, 6), Direction.EAST, false, false, "A plain piston sneak-clicked with an expander");
-        helper.assertTrue(expanders.getCount() == 2, "The missed uses used up " + (2 - expanders.getCount()) + " expanders");
+        helper.assertTrue(expanders.getCount() == 1, "The missed uses used up " + (1 - expanders.getCount()) + " expanders");
+        helper.assertTrue(count(helper, PistonBreaking.LOOSE_EXPANDER.get()) == 1, "The missed uses placed loose expanders: " + count(helper, PistonBreaking.LOOSE_EXPANDER.get()) + " in all, not the 1 on stone");
 
         // The control.
         rightClick(helper, player, new BlockPos(6, 1, 6), expanders);
@@ -1823,7 +1850,7 @@ public final class GameTests {
     /**
      * D1. With an expander in hand, a right-click on a chest or a crafting table still opens it
      * and one on a door still opens the door: the expander doesn't take the click, use itself up,
-     * or say anything. The control: the same click on stone says the hint.
+     * or say anything. The control: the same expander used on the air says the hint.
      */
     private static void anExpanderInHandStillOpensChestsDoorsAndCraftingTables(GameTestHelper helper) {
         floor(helper);
@@ -1845,8 +1872,9 @@ public final class GameTests {
         helper.assertTrue(expanders.getCount() == 2, "Opening things used up an expander");
 
         // The control: the player is heard, so the silence above means something.
-        rightClick(helper, player, new BlockPos(4, 0, 4), expanders);
-        helper.assertTrue(List.of(HINT).equals(player.heard()), "The control: an expander on stone didn't say the hint");
+        player.setItemInHand(InteractionHand.MAIN_HAND, expanders);
+        player.gameMode.useItem(player, helper.getLevel(), expanders, InteractionHand.MAIN_HAND);
+        helper.assertTrue(List.of(HINT).equals(player.heard()), "The control: an expander on the air didn't say the hint");
         helper.succeed();
     }
 
@@ -1878,5 +1906,416 @@ public final class GameTests {
         helper.assertTrue(List.of("message.pistonbreaking.taken_off[1]", "message.pistonbreaking.taken_off[0]").equals(player.heard()), "Taking the last two off didn't say 1 then 0 left");
         assertPiston(helper, pos, Direction.NORTH, true, false, "All three taken off");
         helper.succeed();
+    }
+
+    // Placing expanders, and assembling a telescoping piston from its pieces (EXPANDERS.md D22 to D27).
+    // jes: "we want to be able to put piston expanders next to an unconnected piston part and have
+    // it on the ground, once both ends are attached it assembles", and "it should fall apart when
+    // you break it".
+
+    private static ExpanderPath.Dir dir(Direction d) {
+        return ExpanderParts.dir(d);
+    }
+
+    private static Direction direction(ExpanderPath.Dir d) {
+        return ExpanderParts.direction(d);
+    }
+
+    /** The loose pieces that make this rig, in the order of its path: the Back, a loose expander for each part, the Front. */
+    private static List<BlockState> pieces(Rig rig) {
+        List<BlockState> pieces = new ArrayList<>();
+        for (ExpanderPath.Node node : ExpanderPath.unfold(dir(rig.facing()), rig.parts())) {
+            pieces.add(switch (node.kind()) {
+                case BASE -> back(rig.facing());
+                case STRAIGHT -> PistonBreaking.LOOSE_EXPANDER.get().state(direction(node.in()).getAxis());
+                case ELBOW -> PistonBreaking.LOOSE_BENT_EXPANDER.get().state(direction(node.in()).getOpposite(), direction(node.out()));
+                case HEAD -> front(direction(node.in()), rig.sticky());
+            });
+        }
+        return pieces;
+    }
+
+    /** Puts every piece of this rig in place, in this order of path places (0 is the Back). */
+    private static void putPieces(GameTestHelper helper, Rig rig, List<Integer> order) {
+        List<BlockState> pieces = pieces(rig);
+        for (int k : order) {
+            put(helper, rig.cells().get(k), pieces.get(k));
+        }
+    }
+
+    private static List<Integer> inOrder(int from, int to) {
+        List<Integer> order = new ArrayList<>();
+        for (int k = from; from <= to ? k <= to : k >= to; k += from <= to ? 1 : -1) {
+            order.add(k);
+        }
+        return order;
+    }
+
+    /** What is wrong with the pieces of this rig still lying there as they were put, or null if they are. */
+    private static String notLoose(GameTestHelper helper, Rig rig, List<BlockState> pieces) {
+        for (int k = 0; k < pieces.size(); k++) {
+            BlockState there = at(helper, rig.cells().get(k));
+            if (!there.equals(pieces.get(k))) {
+                return "at " + rig.cells().get(k).toShortString() + " is " + describe(there) + ", not the piece " + describe(pieces.get(k));
+            }
+        }
+        return null;
+    }
+
+    /** Loose expanders and piston halves anywhere in the big space. */
+    private static int piecesLeft(GameTestHelper helper) {
+        return countBig(helper, state -> state.getBlock() instanceof LooseExpanderBlock || state.getBlock() instanceof LooseBentExpanderBlock || state.getBlock() instanceof PistonHalf);
+    }
+
+    /** Watches these rigs every tick: whether each was ever seen all the way out with its whole path in place, and the parts its piston held. */
+    private static boolean[] watchWhole(GameTestHelper helper, List<Rig> rigs) {
+        boolean[] seen = new boolean[rigs.size()];
+        helper.onEachTick(() -> {
+            for (int i = 0; i < rigs.size(); i++) {
+                Rig rig = rigs.get(i);
+                if (helper.getLevel().getBlockEntity(helper.absolutePos(rig.base())) instanceof TelescopingPistonBlockEntity piston
+                        && piston.parts().equals(rig.parts()) && at(helper, rig.base()).is(TelescopingPistonBlock.telescopingFor(rig.sticky()))
+                        && notOut(helper, rig, rig.fullyOut()) == null) {
+                    seen[i] = true;
+                }
+            }
+        });
+        return seen;
+    }
+
+    private static void assertSeenWhole(GameTestHelper helper, List<Rig> rigs, boolean[] seen, String what) {
+        for (int i = 0; i < rigs.size(); i++) {
+            helper.assertTrue(seen[i], what + ": the chain at " + rigs.get(i).base().toShortString() + " was never seen as a " + (rigs.get(i).sticky() ? "sticky " : "")
+                    + "telescoping piston all the way out holding " + rigs.get(i).parts());
+        }
+    }
+
+    /**
+     * D23 to D26. Three chains, unpowered, each put down a piece at a time in a different order:
+     * straight, Back first and the Front last; with a bend across, the Front first, then the
+     * Back, and an expander last; with a bend up, the expanders first, then the Front, the Back
+     * last. None assembles until its last piece is down. Then each is a telescoping piston all
+     * the way out, just where it was built, holding its parts; with no power it folds in, leaving
+     * nothing and dropping nothing. Broken, the one with the bend falls apart into the very
+     * pieces it was built from.
+     */
+    private static void chainsAssembleWhateverIsPutDownLast(GameTestHelper helper) {
+        Rig straight = new Rig(new BlockPos(1, 1, 2), Direction.EAST, straights(3));
+        Rig across = new Rig(new BlockPos(1, 1, 7), Direction.EAST, List.of(STRAIGHT, bend(ExpanderPath.Dir.SOUTH), STRAIGHT));
+        Rig up = new Rig(new BlockPos(13, 1, 12), Direction.WEST, List.of(STRAIGHT, bend(ExpanderPath.Dir.UP), STRAIGHT));
+        List<Rig> rigs = List.of(straight, across, up);
+        List<List<Integer>> orders = List.of(inOrder(0, 4), List.of(4, 0, 1, 2, 3), List.of(1, 2, 3, 4, 0));
+        bigFloor(helper);
+        rigs.forEach(rig -> checkRoom(helper, rig));
+        boolean[] seen = watchWhole(helper, rigs);
+        var sequence = helper.startSequence();
+        for (int step = 0; step < 5; step++) {
+            int s = step;
+            sequence = sequence.thenExecute(() -> {
+                for (int i = 0; i < rigs.size(); i++) {
+                    int k = orders.get(i).get(s);
+                    put(helper, rigs.get(i).cells().get(k), pieces(rigs.get(i)).get(k));
+                }
+            }).thenIdle(3);
+            if (step < 4) {
+                sequence = sequence.thenExecute(() -> {
+                    for (Rig rig : rigs) {
+                        helper.assertTrue(!(at(helper, rig.base()).getBlock() instanceof TelescopingPistonBlock),
+                                "The chain at " + rig.base().toShortString() + " assembled with only " + (s + 1) + " of its 5 pieces down");
+                    }
+                });
+            }
+        }
+        sequence.thenWaitUntil(() -> assertFoldedAway(helper, rigs, "Assembled with no power"))
+                .thenExecute(() -> {
+                    assertSeenWhole(helper, rigs, seen, "Assembled");
+                    for (Rig rig : rigs) {
+                        assertTelescoping(helper, rig.base(), false, rig.facing(), rig.parts(), "Assembled and folded");
+                    }
+                    helper.assertTrue(piecesLeft(helper) == 0, piecesLeft(helper) + " loose pieces are left after assembling");
+                    breakAsPlayer(helper, across.base());
+                    assertFallsApart(helper, across, "Breaking a piston built from pieces");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * D26. Two chains assembled with power behind their Backs stay all the way out. The sticky
+     * one is a sticky telescoping piston with a sticky head: unpowered, it pulls a block put in
+     * front of its head all the way back, where the plain one leaves its block.
+     */
+    private static void poweredChainsStayOutAndAStickyOneIsSticky(GameTestHelper helper) {
+        Rig plain = new Rig(new BlockPos(2, 1, 3), Direction.EAST, List.of(STRAIGHT, bend(ExpanderPath.Dir.SOUTH), STRAIGHT));
+        Rig sticky = new Rig(new BlockPos(2, 1, 9), Direction.EAST, true, List.of(STRAIGHT, bend(ExpanderPath.Dir.SOUTH), STRAIGHT), new BlockPos(1, 1, 9));
+        List<Rig> rigs = List.of(plain, sticky);
+        bigFloor(helper);
+        rigs.forEach(rig -> checkRoom(helper, rig));
+        powerAll(helper, rigs);
+        // One past each head: the way its plate faces, south.
+        BlockPos plainBlock = plain.cells().get(plain.fullyOut()).south();
+        BlockPos stickyBlock = sticky.cells().get(sticky.fullyOut()).south();
+        helper.startSequence()
+                .thenExecute(() -> rigs.forEach(rig -> putPieces(helper, rig, inOrder(0, rig.fullyOut()))))
+                .thenWaitUntil(() -> rigs.forEach(rig -> assertOut(helper, rig, rig.fullyOut(), "Assembled with power")))
+                .thenIdle(10)
+                .thenExecute(() -> {
+                    rigs.forEach(rig -> assertOut(helper, rig, rig.fullyOut(), "Assembled with power, 10 ticks on"));
+                    assertTelescoping(helper, plain.base(), false, Direction.EAST, plain.parts(), "The plain chain");
+                    assertTelescoping(helper, sticky.base(), true, Direction.EAST, sticky.parts(), "The sticky chain");
+                    helper.assertTrue(at(helper, sticky.cells().get(sticky.fullyOut())).is(PistonBreaking.STICKY_TELESCOPING_HEAD.get()), "The sticky chain's head isn't sticky");
+                    put(helper, plainBlock, Blocks.EMERALD_BLOCK.defaultBlockState());
+                    put(helper, stickyBlock, Blocks.EMERALD_BLOCK.defaultBlockState());
+                    unpowerAll(helper, rigs);
+                })
+                .thenWaitUntil(() -> assertFoldedAway(helper, rigs, "Unpowered"))
+                .thenExecute(() -> {
+                    helper.assertTrue(at(helper, plainBlock).is(Blocks.EMERALD_BLOCK), "The plain one moved its block: at " + plainBlock.toShortString() + " is " + describe(at(helper, plainBlock)));
+                    helper.assertTrue(at(helper, sticky.cells().get(1)).is(Blocks.EMERALD_BLOCK),
+                            "The sticky one didn't pull its block back in front of its base: there is " + describe(at(helper, sticky.cells().get(1))));
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * D24. Pieces that don't line up stay as they are: a bend turned the wrong way, a gap where
+     * an expander should be, a straight one lying across, and a Front facing the wrong way after
+     * a bend. The control beside them, lined up, assembles.
+     */
+    private static void chainsThatDoNotLineUpStayApart(GameTestHelper helper) {
+        List<ExpanderPath.Part> bent = List.of(STRAIGHT, bend(ExpanderPath.Dir.SOUTH), STRAIGHT);
+        Rig wrongBend = new Rig(new BlockPos(1, 1, 1), Direction.EAST, bent);
+        Rig gap = new Rig(new BlockPos(1, 1, 6), Direction.EAST, straights(3));
+        Rig across = new Rig(new BlockPos(1, 1, 9), Direction.EAST, straights(3));
+        Rig wrongFront = new Rig(new BlockPos(8, 1, 1), Direction.EAST, bent);
+        Rig control = new Rig(new BlockPos(8, 1, 9), Direction.EAST, bent);
+        List<Rig> broken = List.of(wrongBend, gap, across, wrongFront);
+        List<List<BlockState>> laid = new ArrayList<>();
+        bigFloor(helper);
+        checkRoom(helper, control);
+        for (Rig rig : broken) {
+            checkRoom(helper, rig);
+            laid.add(new ArrayList<>(pieces(rig)));
+        }
+        // The bend's far end turned north, away from the rest of its chain.
+        laid.get(0).set(2, PistonBreaking.LOOSE_BENT_EXPANDER.get().state(Direction.WEST, Direction.NORTH));
+        laid.get(1).set(2, Blocks.AIR.defaultBlockState());
+        laid.get(2).set(2, PistonBreaking.LOOSE_EXPANDER.get().state(Direction.Axis.Z));
+        laid.get(3).set(4, front(Direction.EAST, false));
+        for (int i = 0; i < broken.size(); i++) {
+            for (int k = 0; k < laid.get(i).size(); k++) {
+                put(helper, broken.get(i).cells().get(k), laid.get(i).get(k));
+            }
+        }
+        putPieces(helper, control, inOrder(0, control.fullyOut()));
+        boolean[] seen = watchWhole(helper, List.of(control));
+        helper.startSequence()
+                .thenWaitUntil(() -> assertFoldedAway(helper, List.of(control), "The control"))
+                .thenIdle(SETTLE)
+                .thenExecute(() -> {
+                    assertSeenWhole(helper, List.of(control), seen, "The control");
+                    for (int i = 0; i < broken.size(); i++) {
+                        String wrong = notLoose(helper, broken.get(i), laid.get(i));
+                        helper.assertTrue(wrong == null, "A chain that doesn't line up changed: " + wrong);
+                    }
+                    helper.assertTrue(countBig(helper, state -> state.getBlock() instanceof TelescopingPistonBlock) == 1, "Not just the control assembled");
+                })
+                .thenSucceed();
+    }
+
+    /** A path of n parts snaking east and west along rows, three blocks a row apart at most, from a base facing east at x 0. */
+    private static List<ExpanderPath.Part> snake(int n) {
+        List<ExpanderPath.Part> parts = new ArrayList<>();
+        ExpanderPath.Dir going = ExpanderPath.Dir.EAST;
+        int x = 0;
+        while (parts.size() < n) {
+            int next = x + going.x;
+            if ((going == ExpanderPath.Dir.EAST && next == BIG - 2) || (going == ExpanderPath.Dir.WEST && next == 1)) {
+                // Turn at the end of the row: south, then back the other way.
+                parts.add(bend(ExpanderPath.Dir.SOUTH));
+                going = going.opposite();
+                if (parts.size() < n) {
+                    parts.add(bend(going));
+                }
+            } else {
+                parts.add(STRAIGHT);
+            }
+            x = next;
+        }
+        return parts;
+    }
+
+    /**
+     * D6, D24. A chain of as many expanders as the limit allows assembles; one with one more
+     * stays as it lies.
+     */
+    private static void aChainOverTheLimitStaysApart(GameTestHelper helper) {
+        int max = Expanders.maxExpanders();
+        helper.assertTrue(max <= 40, "The length limit is " + max + ": this test has room for chains of up to 40");
+        Rig most = new Rig(new BlockPos(0, 1, 0), Direction.EAST, snake(max));
+        Rig over = new Rig(new BlockPos(0, 1, 8), Direction.EAST, snake(max + 1));
+        bigFloor(helper);
+        checkRoom(helper, most);
+        checkRoom(helper, over);
+        List<BlockState> overPieces = pieces(over);
+        putPieces(helper, over, inOrder(over.fullyOut(), 0));
+        putPieces(helper, most, inOrder(most.fullyOut(), 0));
+        boolean[] seen = watchWhole(helper, List.of(most));
+        helper.startSequence()
+                .thenWaitUntil(() -> assertFoldedAway(helper, List.of(most), "A chain as long as the limit, " + max))
+                .thenIdle(SETTLE)
+                .thenExecute(() -> {
+                    assertSeenWhole(helper, List.of(most), seen, "A chain as long as the limit, " + max);
+                    String wrong = notLoose(helper, over, overPieces);
+                    helper.assertTrue(wrong == null, "A chain of " + (max + 1) + " expanders, over the limit, changed: " + wrong);
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * D25. A Back and a Front with a straight expander between them and a gap: a piston of the
+     * game's pushes a loose expander into the gap, and the chain assembles.
+     */
+    private static void aPushedExpanderCompletesAChain(GameTestHelper helper) {
+        Rig rig = new Rig(new BlockPos(3, 1, 4), Direction.EAST, straights(2));
+        bigFloor(helper);
+        checkRoom(helper, rig);
+        putPieces(helper, rig, List.of(0, 2, 3));
+        put(helper, new BlockPos(4, 1, 5), PistonBreaking.LOOSE_EXPANDER.get().state(Direction.Axis.X));
+        put(helper, new BlockPos(4, 1, 6), piston(Direction.NORTH));
+        boolean[] seen = watchWhole(helper, List.of(rig));
+        helper.startSequence()
+                .thenIdle(SETTLE)
+                .thenExecute(() -> {
+                    helper.assertTrue(at(helper, rig.base()).is(PistonBreaking.PISTON_BACK.get()), "The chain with a gap assembled: " + describe(at(helper, rig.base())));
+                    power(helper, new BlockPos(4, 1, 7));
+                })
+                .thenWaitUntil(() -> assertFoldedAway(helper, List.of(rig), "After the expander was pushed in"))
+                .thenExecute(() -> {
+                    assertSeenWhole(helper, List.of(rig), seen, "After the expander was pushed in");
+                    helper.assertTrue(piecesLeft(helper) == 0, piecesLeft(helper) + " loose pieces are left");
+                })
+                .thenSucceed();
+    }
+
+    /** D22. A loose expander, straight or bent, broken by a survival player drops exactly its own item. */
+    private static void breakingALooseExpanderDropsItself(GameTestHelper helper) {
+        floor(helper);
+        collectDrops(helper);
+        put(helper, new BlockPos(2, 1, 2), PistonBreaking.LOOSE_EXPANDER.get().state(Direction.Axis.Z));
+        breakAsPlayer(helper, new BlockPos(2, 1, 2));
+        Map<Item, Integer> drops = collectDrops(helper);
+        helper.assertTrue(drops.equals(Map.of(PistonBreaking.PISTON_EXPANDER.get(), 1)) && at(helper, new BlockPos(2, 1, 2)).isAir(), "A loose straight expander broken dropped " + drops);
+        put(helper, new BlockPos(5, 1, 5), PistonBreaking.LOOSE_BENT_EXPANDER.get().state(Direction.UP, Direction.EAST));
+        breakAsPlayer(helper, new BlockPos(5, 1, 5));
+        drops = collectDrops(helper);
+        helper.assertTrue(drops.equals(Map.of(PistonBreaking.BENT_PISTON_EXPANDER.get(), 1)) && at(helper, new BlockPos(5, 1, 5)).isAir(), "A loose bent expander broken dropped " + drops);
+        helper.succeed();
+    }
+
+    /** Right-clicks this face of this block with this stack, through the game mode, as a player's click is. */
+    private static InteractionResult clickFace(GameTestHelper helper, FakePlayer player, BlockPos pos, Direction face, ItemStack stack) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        BlockPos block = helper.absolutePos(pos);
+        Vec3 hitAt = Vec3.atCenterOf(block).add(face.getStepX() * 0.5, face.getStepY() * 0.5, face.getStepZ() * 0.5);
+        return player.gameMode.useItemOn(player, helper.getLevel(), stack, InteractionHand.MAIN_HAND, new BlockHitResult(hitAt, face, block, false));
+    }
+
+    /**
+     * D22. A straight expander lies along the axis of the face it is put against, like a log. A
+     * bent one has one end at the block it was put against and the other the way, at right angles
+     * to that, nearest to where the player looks. Each one placed is used up. Sneak-right-click
+     * with an empty hand turns a bent one's far end to the next way at right angles; a plain
+     * click doesn't.
+     */
+    private static void placingExpandersSetsTheirEnds(GameTestHelper helper) {
+        floor(helper);
+        put(helper, new BlockPos(4, 1, 4), Blocks.STONE.defaultBlockState());
+        FakePlayer player = survivalPlayer(helper, 0.0F, 0.0F);
+        ItemStack straights = new ItemStack(PistonBreaking.PISTON_EXPANDER.get(), 3);
+        LooseExpanderBlock loose = PistonBreaking.LOOSE_EXPANDER.get();
+        clickFace(helper, player, new BlockPos(1, 0, 1), Direction.UP, straights);
+        assertIs(helper, new BlockPos(1, 1, 1), loose.state(Direction.Axis.Y), "A straight expander put on top of the floor");
+        clickFace(helper, player, new BlockPos(4, 1, 4), Direction.EAST, straights);
+        assertIs(helper, new BlockPos(5, 1, 4), loose.state(Direction.Axis.X), "A straight expander put against the east face");
+        clickFace(helper, player, new BlockPos(4, 1, 4), Direction.NORTH, straights);
+        assertIs(helper, new BlockPos(4, 1, 3), loose.state(Direction.Axis.Z), "A straight expander put against the north face");
+        helper.assertTrue(straights.isEmpty(), "Placing three straight expanders left " + straights.getCount());
+
+        ItemStack bents = new ItemStack(PistonBreaking.BENT_PISTON_EXPANDER.get(), 2);
+        LooseBentExpanderBlock bent = PistonBreaking.LOOSE_BENT_EXPANDER.get();
+        // On the floor, looking level to the north: one end down, the other north.
+        player.setXRot(0.0F);
+        player.setYRot(180.0F);
+        clickFace(helper, player, new BlockPos(7, 0, 7), Direction.UP, bents);
+        assertIs(helper, new BlockPos(7, 1, 7), bent.state(Direction.DOWN, Direction.NORTH), "A bent expander put on the floor, looking north");
+        // Against the stone's south face, looking up and a little east: one end north, at the stone, the other up.
+        player.setXRot(-60.0F);
+        player.setYRot(-30.0F);
+        clickFace(helper, player, new BlockPos(4, 1, 4), Direction.SOUTH, bents);
+        assertIs(helper, new BlockPos(4, 1, 5), bent.state(Direction.NORTH, Direction.UP), "A bent expander put against a south face, looking up");
+        helper.assertTrue(bents.isEmpty(), "Placing two bent expanders left " + bents.getCount());
+
+        // Turning: after north come south, west, east, and north again; down and up are skipped, being along the other end.
+        player.setShiftKeyDown(true);
+        Direction[] turns = {Direction.SOUTH, Direction.WEST, Direction.EAST, Direction.NORTH};
+        for (Direction next : turns) {
+            clickFace(helper, player, new BlockPos(7, 1, 7), Direction.UP, ItemStack.EMPTY);
+            assertIs(helper, new BlockPos(7, 1, 7), bent.state(Direction.DOWN, next), "A bent expander turned by a sneaking empty hand");
+        }
+        player.setShiftKeyDown(false);
+        clickFace(helper, player, new BlockPos(7, 1, 7), Direction.UP, ItemStack.EMPTY);
+        assertIs(helper, new BlockPos(7, 1, 7), bent.state(Direction.DOWN, Direction.NORTH), "The control: a plain click with an empty hand turned it");
+        helper.assertTrue(collectDrops(helper).isEmpty(), "Placing and turning expanders dropped something");
+        helper.succeed();
+    }
+
+    /** D8. Creative pick-block on a telescoping piston gives the one Telescoping Piston item, holding its parts. */
+    private static void pickingATelescopingPistonGivesTheOneItem(GameTestHelper helper) {
+        floor(helper);
+        BlockPos pos = new BlockPos(4, 1, 4);
+        List<ExpanderPath.Part> parts = List.of(STRAIGHT, bend(ExpanderPath.Dir.UP), STRAIGHT);
+        telescoping(helper, pos, true, Direction.SOUTH, parts);
+        FakePlayer player = survivalPlayer(helper, 0.0F, 0.0F);
+        player.setGameMode(GameType.CREATIVE);
+        BlockState state = at(helper, pos);
+        for (boolean includeData : new boolean[] {false, true}) {
+            ItemStack picked = state.getBlock().getCloneItemStack(helper.getLevel(), helper.absolutePos(pos), state, includeData, player);
+            helper.assertTrue(picked.is(PistonBreaking.STICKY_TELESCOPING_PISTON_ITEM.get()) && picked.getCount() == 1,
+                    "Picking a sticky telescoping piston gave " + picked + ", not one sticky telescoping piston");
+            helper.assertTrue(new ExpanderParts(Direction.SOUTH, parts).equals(picked.get(PistonBreaking.EXPANDERS.get())),
+                    "The picked item carries " + picked.get(PistonBreaking.EXPANDERS.get()) + ", not its parts facing south");
+        }
+        player.setGameMode(GameType.SURVIVAL);
+        helper.succeed();
+    }
+
+    /**
+     * D27. A Telescoping Piston item from 0.3.0, carrying its parts, still places, and its bend
+     * turns with it (D9): set up facing east with a bend south, placed facing north it bends
+     * east. Powered, it goes all the way out along that path; unpowered it folds; broken, it
+     * falls apart.
+     */
+    private static void anOldTelescopingPistonItemStillPlacesAndWorks(GameTestHelper helper) {
+        bigFloor(helper);
+        ItemStack old = new ItemStack(PistonBreaking.TELESCOPING_PISTON_ITEM.get());
+        old.set(PistonBreaking.EXPANDERS.get(), new ExpanderParts(Direction.EAST, List.of(STRAIGHT, bend(ExpanderPath.Dir.SOUTH))));
+        Rig rig = new Rig(new BlockPos(6, 1, 8), Direction.NORTH, List.of(STRAIGHT, bend(ExpanderPath.Dir.EAST)));
+        // Looking south, level: the game's piston would face north, toward the player.
+        FakePlayer player = survivalPlayer(helper, 0.0F, 0.0F);
+        player.setItemInHand(InteractionHand.MAIN_HAND, old);
+        BlockPos floorBlock = helper.absolutePos(new BlockPos(6, 0, 8));
+        old.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(floorBlock).add(0.0, 0.5, 0.0), Direction.UP, floorBlock, false)));
+        assertTelescoping(helper, rig.base(), false, Direction.NORTH, rig.parts(), "A 0.3.0 telescoping piston placed facing north");
+        helper.assertTrue(old.isEmpty(), "Placing the old item in survival didn't use it up");
+        helper.startSequence()
+                .thenExecute(() -> power(helper, rig.power()))
+                .thenWaitUntil(() -> assertOut(helper, rig, rig.fullyOut(), "The old item placed and powered"))
+                .thenExecute(() -> unpower(helper, rig.power()))
+                .thenWaitUntil(() -> assertFoldedAway(helper, List.of(rig), "The old item placed, unpowered"))
+                .thenExecute(() -> {
+                    breakAsPlayer(helper, rig.base());
+                    assertFallsApart(helper, rig, "Breaking the piston placed from a 0.3.0 item");
+                })
+                .thenSucceed();
     }
 }

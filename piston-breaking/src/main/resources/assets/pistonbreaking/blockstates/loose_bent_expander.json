@@ -1,0 +1,121 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "pistonbreaking:block/expander_hub"
+      }
+    },
+    {
+      "when": {
+        "back": "down"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/expander_rod_half",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "back": "up"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/expander_rod_half"
+      }
+    },
+    {
+      "when": {
+        "back": "north"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/expander_rod_half",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "back": "south"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/expander_rod_half",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "back": "west"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/expander_rod_half",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "back": "east"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/expander_rod_half",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "front": "down"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/expander_rod_half",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "front": "up"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/expander_rod_half"
+      }
+    },
+    {
+      "when": {
+        "front": "north"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/expander_rod_half",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "front": "south"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/expander_rod_half",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "front": "west"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/expander_rod_half",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "front": "east"
+      },
+      "apply": {
+        "model": "pistonbreaking:block/expander_rod_half",
+        "x": 90,
+        "y": 90
+      }
+    }
+  ]
+}

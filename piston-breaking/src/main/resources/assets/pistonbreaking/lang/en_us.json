@@ -29,8 +29,13 @@
   "tooltip.pistonbreaking.expander.use": "Right-click a piston to add",
   "tooltip.pistonbreaking.expander.remove": "Sneak-right-click a piston to take one off",
   "tooltip.pistonbreaking.bent_expander.turn": "Turns toward where you look",
-  "message.pistonbreaking.hint": "Piston Expanders go into a piston: use one on a folded piston",
+  "message.pistonbreaking.hint": "Piston Expanders go into a folded piston, or on the ground between a Piston Back and a Piston Front",
   "message.pistonbreaking.none_to_take_off": "This piston has no expanders to take off",
   "message.pistonbreaking.installed": "Expander %s of %s added; sneak-use to take it off",
-  "message.pistonbreaking.taken_off": "Expander taken off (%s left)"
+  "message.pistonbreaking.taken_off": "Expander taken off (%s left)",
+  "block.pistonbreaking.loose_expander": "Piston Expander",
+  "block.pistonbreaking.loose_bent_expander": "Bent Piston Expander",
+  "tooltip.pistonbreaking.expander.place": "Or place it between a Piston Back and a Piston Front",
+  "tooltip.pistonbreaking.bent_expander.rotate": "Placed: sneak-right-click with an empty hand to turn it",
+  "message.pistonbreaking.chain_too_long": "That piston would have %s expanders; it can't hold more than %s"
 }

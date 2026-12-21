@@ -96,7 +96,7 @@ public abstract class ExpanderPartBlock extends Block {
         }
     }
 
-    // Breaking (D8): a part broken by a player breaks its piston, which drops as one item holding every expander.
+    // Breaking (D8): a part broken by a player breaks its piston, which falls apart at its base into a back, a front and its expanders.
 
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {

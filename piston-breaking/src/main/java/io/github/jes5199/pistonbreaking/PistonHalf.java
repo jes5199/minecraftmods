@@ -77,7 +77,8 @@ public class PistonHalf extends DirectionalBlock {
 
     /**
      * Placed by a player, set by a command, or pushed here by a piston: look for the other half
-     * on the next tick, once whatever placed this block has finished.
+     * on the next tick, once whatever placed this block has finished. With loose expanders
+     * between them, the chain is looked for the same way (EXPANDERS.md D25).
      */
     @Override
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean movedByPiston) {
@@ -88,18 +89,14 @@ public class PistonHalf extends DirectionalBlock {
 
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        snap(level, pos);
+        Assembly.assemble(level, pos);
     }
 
-    /** If the half at this place has its other half, makes the two a real piston. Returns whether it did. */
-    public static boolean snap(Level level, BlockPos pos) {
-        BlockState here = level.getBlockState(pos);
-        if (!(here.getBlock() instanceof PistonHalf half)) {
-            return false;
-        }
-        Direction facing = here.getValue(FACING);
-        BlockPos backPos = half.kind == Kind.BACK ? pos : pos.relative(facing.getOpposite());
-        BlockPos frontPos = backPos.relative(facing);
+    /**
+     * A back here and a front there, with nothing between: if they fit, makes the two a real
+     * piston, as 0.1.0 did. Returns whether it did. {@link Assembly} finds them.
+     */
+    public static boolean snapPair(Level level, BlockPos backPos, BlockPos frontPos) {
         BlockState back = level.getBlockState(backPos);
         BlockState front = level.getBlockState(frontPos);
         if (!(back.getBlock() instanceof PistonHalf backHalf) || backHalf.kind != Kind.BACK
@@ -109,6 +106,7 @@ public class PistonHalf extends DirectionalBlock {
         if (!SnapRule.fits(xyz(backPos), step(back.getValue(FACING)), xyz(frontPos), step(front.getValue(FACING)))) {
             return false;
         }
+        Direction facing = back.getValue(FACING);
         boolean sticky = frontHalf.kind == Kind.STICKY_FRONT;
         BlockState head = Blocks.PISTON_HEAD.defaultBlockState()
                 .setValue(PistonHeadBlock.FACING, facing).setValue(PistonHeadBlock.TYPE, sticky ? PistonType.STICKY : PistonType.DEFAULT);

@@ -202,22 +202,29 @@ public final class Expanders {
     }
 
     /**
-     * D1: what an expander says when it is used and nothing took it: on air (state null) or on a
-     * block that isn't a piston, where an expander goes; on any part of a piston that is out or
-     * moving, D7's "fold it first"; sneaking on a folded piston of the game's, that it has none to
-     * take off.
+     * D1, D7, D22: why an expander used on this block, which wasn't a folded piston, does
+     * nothing, or null if it should be placed there as a loose block. On any part of a piston
+     * that is out or moving, D7's "fold it first"; sneaking on a folded piston of the game's,
+     * that it has none to take off.
      */
-    public static Component missedUseMessage(BlockState state, boolean sneaking) {
+    public static Component refusedUseMessage(BlockState state, boolean sneaking) {
         if (state != null) {
             boolean pushedOutBase = (state.is(Blocks.PISTON) || state.is(Blocks.STICKY_PISTON)) && state.getValue(PistonBaseBlock.EXTENDED);
-            if (pushedOutBase || state.is(Blocks.PISTON_HEAD) || state.is(Blocks.MOVING_PISTON) || state.getBlock() instanceof ExpanderPartBlock) {
+            if (pushedOutBase || state.is(Blocks.PISTON_HEAD) || state.is(Blocks.MOVING_PISTON) || state.getBlock() instanceof ExpanderPartBlock
+                    || state.getBlock() instanceof TelescopingPistonBlock && state.getValue(TelescopingPistonBlock.EXTENDED)) {
                 return notFoldedMessage();
             }
             if (sneaking && (state.is(Blocks.PISTON) || state.is(Blocks.STICKY_PISTON))) {
                 return Component.translatable("message.pistonbreaking.none_to_take_off");
             }
         }
-        return Component.translatable("message.pistonbreaking.hint");
+        return null;
+    }
+
+    /** D1, D22: what an expander says when it is used and nothing took it: why, if {@link #refusedUseMessage} says, or else where an expander goes. */
+    public static Component missedUseMessage(BlockState state, boolean sneaking) {
+        Component refused = refusedUseMessage(state, sneaking);
+        return refused != null ? refused : Component.translatable("message.pistonbreaking.hint");
     }
 
     /** A line naming one part, for tooltips: "Straight" or "Bend up". */

@@ -64,15 +64,34 @@ public class PistonBreaking {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<ExpanderParts>> EXPANDERS = COMPONENTS.registerComponentType("expanders",
             builder -> builder.persistent(ExpanderParts.CODEC).networkSynchronized(ExpanderParts.STREAM_CODEC));
 
-    public static final DeferredItem<ExpanderItem> PISTON_EXPANDER = ITEMS.registerItem("piston_expander", properties -> new ExpanderItem(false, properties));
-    public static final DeferredItem<ExpanderItem> BENT_PISTON_EXPANDER = ITEMS.registerItem("bent_piston_expander", properties -> new ExpanderItem(true, properties));
+    /**
+     * D22: expanders lying in the world, not yet part of a piston. Ordinary blocks that pistons
+     * push and pull, each dropping its own item. They let the light through around the rod.
+     */
+    private static BlockBehaviour.Properties looseProperties(BlockBehaviour.Properties properties) {
+        return properties.mapColor(MapColor.WOOD).strength(1.0F).sound(SoundType.WOOD).noOcclusion();
+    }
+
+    public static final DeferredBlock<LooseExpanderBlock> LOOSE_EXPANDER = BLOCKS.registerBlock("loose_expander",
+            LooseExpanderBlock::new, PistonBreaking::looseProperties);
+    public static final DeferredBlock<LooseBentExpanderBlock> LOOSE_BENT_EXPANDER = BLOCKS.registerBlock("loose_bent_expander",
+            LooseBentExpanderBlock::new, PistonBreaking::looseProperties);
+
+    /** The items keep their ids from 0.3.0; they now place the loose blocks too (D22). */
+    public static final DeferredItem<ExpanderItem> PISTON_EXPANDER = ITEMS.registerItem("piston_expander",
+            properties -> new ExpanderItem(LOOSE_EXPANDER.get(), false, properties));
+    public static final DeferredItem<ExpanderItem> BENT_PISTON_EXPANDER = ITEMS.registerItem("bent_piston_expander",
+            properties -> new ExpanderItem(LOOSE_BENT_EXPANDER.get(), true, properties));
+
+    /** D8: no loot table. It falls apart into its pieces, which TelescopingPistonBlock.getDrops gives, the one place drops come from. */
+    private static BlockBehaviour.Properties telescopingProperties(BlockBehaviour.Properties properties) {
+        return properties.mapColor(MapColor.STONE).strength(1.5F).sound(SoundType.STONE).noLootTable();
+    }
 
     public static final DeferredBlock<TelescopingPistonBlock> TELESCOPING_PISTON = BLOCKS.registerBlock("telescoping_piston",
-            properties -> new TelescopingPistonBlock(false, properties),
-            properties -> properties.mapColor(MapColor.STONE).strength(1.5F).sound(SoundType.STONE));
+            properties -> new TelescopingPistonBlock(false, properties), PistonBreaking::telescopingProperties);
     public static final DeferredBlock<TelescopingPistonBlock> STICKY_TELESCOPING_PISTON = BLOCKS.registerBlock("sticky_telescoping_piston",
-            properties -> new TelescopingPistonBlock(true, properties),
-            properties -> properties.mapColor(MapColor.STONE).strength(1.5F).sound(SoundType.STONE));
+            properties -> new TelescopingPistonBlock(true, properties), PistonBreaking::telescopingProperties);
 
     public static final DeferredItem<TelescopingPistonItem> TELESCOPING_PISTON_ITEM = ITEMS.registerItem("telescoping_piston",
             properties -> new TelescopingPistonItem(TELESCOPING_PISTON.get(), properties.useBlockDescriptionPrefix()));

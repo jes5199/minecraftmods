@@ -91,16 +91,36 @@ class AssetsTest {
         }
     }
 
+    /** D8 (revised): a telescoping piston falls apart in code, TelescopingPistonBlock.getDrops, so it has no loot table that could drop something as well. */
     @Test
-    void breakingATelescopingPistonGivesOneItemThatKeepsItsExpanders() throws IOException {
+    void aTelescopingPistonHasNoLootTableOfItsOwn() throws IOException {
         String pickaxe = text("/data/minecraft/tags/block/mineable/pickaxe.json");
         for (String piston : TELESCOPING) {
-            String loot = text("/data/pistonbreaking/loot_table/blocks/" + piston + ".json");
-            assertTrue(loot.contains("\"name\": \"pistonbreaking:" + piston + "\""), piston + " doesn't drop itself: " + loot);
-            assertTrue(loot.contains("\"minecraft:copy_components\"") && loot.contains("\"pistonbreaking:expanders\"") && loot.contains("\"block_entity\""),
-                    piston + "'s drop doesn't keep its expanders: " + loot);
-            assertTrue(!loot.contains("survives_explosion"), piston + " can be lost in an explosion, against D8: " + loot);
+            assertTrue(AssetsTest.class.getResource("/data/pistonbreaking/loot_table/blocks/" + piston + ".json") == null,
+                    piston + " has a loot table, so two things would make its drops (D8)");
             assertTrue(pickaxe.contains("\"pistonbreaking:" + piston + "\""), piston + " isn't quickest to break with a pickaxe");
+        }
+        // The control: the search above finds loot tables that are there.
+        assertTrue(AssetsTest.class.getResource("/data/pistonbreaking/loot_table/blocks/piston_back.json") != null, "The control: no loot table found for the back");
+    }
+
+    /** D22: the loose expanders drop their own items, look like the shaft and the elbow, and have names. */
+    @Test
+    void looseExpandersDropThemselvesAndLookLikeTheShaft() throws IOException {
+        String names = text("/assets/pistonbreaking/lang/en_us.json");
+        String axe = text("/data/minecraft/tags/block/mineable/axe.json");
+        String[][] loose = {{"loose_expander", "piston_expander", "pistonbreaking:block/expander_shaft"},
+                {"loose_bent_expander", "bent_piston_expander", "pistonbreaking:block/expander_rod_half"}};
+        for (String[] l : loose) {
+            String loot = text("/data/pistonbreaking/loot_table/blocks/" + l[0] + ".json");
+            assertTrue(loot.contains("\"name\": \"pistonbreaking:" + l[1] + "\""), l[0] + " doesn't drop " + l[1] + ": " + loot);
+            assertTrue(text("/assets/pistonbreaking/blockstates/" + l[0] + ".json").contains("\"" + l[2] + "\""), l[0] + " doesn't look like " + l[2]);
+            assertTrue(names.contains("\"block.pistonbreaking." + l[0] + "\""), l[0] + " has no name");
+            assertTrue(axe.contains("\"pistonbreaking:" + l[0] + "\""), l[0] + " isn't quickest to break with an axe");
+        }
+        String bent = text("/assets/pistonbreaking/blockstates/loose_bent_expander.json");
+        for (String facing : FACINGS) {
+            assertTrue(bent.contains("\"back\": \"" + facing + "\"") && bent.contains("\"front\": \"" + facing + "\""), "The loose bent expander has no look for an end " + facing);
         }
     }
 

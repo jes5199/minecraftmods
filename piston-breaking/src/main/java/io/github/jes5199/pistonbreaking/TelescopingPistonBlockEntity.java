@@ -78,6 +78,15 @@ public class TelescopingPistonBlockEntity extends BlockEntity {
         changed();
     }
 
+    /** D26: built from loose pieces, all the way out. The blocks of the path are put in place by {@link Assembly}. */
+    void assembled(List<ExpanderPath.Part> parts) {
+        this.parts = List.copyOf(parts);
+        this.progress = fullyOut();
+        // It stays all the way out for the tick it is made in, and follows its power from the next.
+        this.wait = 1;
+        changed();
+    }
+
     public int progress() {
         return progress;
     }
@@ -539,7 +548,7 @@ public class TelescopingPistonBlockEntity extends BlockEntity {
         }
     }
 
-    /** D8: what the dropped item keeps (the loot table copies it). */
+    /** D8, D27: what a Telescoping Piston item picked with its data keeps. Breaking it drops its pieces instead (TelescopingPistonBlock.getDrops). */
     @Override
     protected void collectImplicitComponents(DataComponentMap.Builder components) {
         super.collectImplicitComponents(components);
