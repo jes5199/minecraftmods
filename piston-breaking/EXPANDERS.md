@@ -157,7 +157,8 @@ playtest notes can point at it, and each says where in the code it lives, so it 
   player the server moves is teleported to where it put them. The game test
   `what_stands_on_the_head_is_carried_and_what_is_in_front_is_pushed` failed before the fix (run
   50877936551: an armor stand ended a block up of four, inside the shaft; a pig with no AI at
-  the base's height; one in front, part way along inside the shaft) and passes with it.
+  the base's height; one in front, part way along inside the shaft) and passes with it (run
+  50878354184, on main at d70d3b0).
 
 ## Where it lives
 
