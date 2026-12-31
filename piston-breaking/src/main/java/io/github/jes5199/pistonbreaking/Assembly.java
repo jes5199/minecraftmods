@@ -70,8 +70,9 @@ public final class Assembly {
                 }
                 return build(level, backPos, chain);
             }
-            if (result.reason() == ChainRule.Reason.TOO_LONG && result.chain() != null) {
-                tellNearby(level, backPos, Component.translatable("message.pistonbreaking.chain_too_long", result.chain().parts().size(), Expanders.maxExpanders()));
+            ChainRule.TooLongMessage tooLong = ChainRule.tooLongMessage(result, Expanders.maxExpanders());
+            if (tooLong != null) {
+                tellNearby(level, backPos, Component.translatable(tooLong.key(), tooLong.expanders(), tooLong.max()));
             }
         }
         return false;

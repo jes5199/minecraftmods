@@ -89,6 +89,21 @@ public final class ChainRule {
         }
     }
 
+    /** The lang key for {@link #tooLongMessage}: how many expanders the chain has, then the most allowed. */
+    public static final String TOO_LONG_KEY = "message.pistonbreaking.chain_too_long";
+
+    /** What the players nearby are told about a whole chain with too many expanders (D6): the key and its two numbers. */
+    public record TooLongMessage(String key, int expanders, int max) {
+    }
+
+    /** The message for a walk that found a whole chain with too many expanders, or null if there is nothing to say. */
+    public static TooLongMessage tooLongMessage(Result result, int maxExpanders) {
+        if (result.reason() != Reason.TOO_LONG || result.chain() == null) {
+            return null;
+        }
+        return new TooLongMessage(TOO_LONG_KEY, result.chain().parts().size(), maxExpanders);
+    }
+
     /**
      * D24. Starts at the Back at the origin and steps out the way it faces. Each block must have
      * an end toward the block it was come into from: a straight one lies along the way the walk

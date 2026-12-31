@@ -1,13 +1,19 @@
 package io.github.jes5199.pistonbreaking;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
 
@@ -148,6 +154,35 @@ class ChainRuleTest {
         Result over = ChainRule.walk(w.lookup(), 3);
         assertEquals(Reason.TOO_LONG, over.reason());
         assertEquals(4, over.chain().parts().size(), "Too long, the chain is still given, to say how long");
+    }
+
+    /** D6: an over-long chain says how many expanders it has and the most allowed, in that order, and nothing else does. */
+    @Test
+    void anOverLongChainSaysHowLongItIsAndTheLimit() throws IOException {
+        World w = new World().put(0, 0, 0, back(Dir.UP));
+        for (int y = 1; y <= 4; y++) {
+            w.put(0, y, 0, straight(Dir.UP));
+        }
+        w.put(0, 5, 0, front(Dir.UP));
+        ChainRule.TooLongMessage said = ChainRule.tooLongMessage(ChainRule.walk(w.lookup(), 3), 3);
+        assertNotNull(said, "Four expanders with a limit of three: nothing was said");
+        assertEquals(new ChainRule.TooLongMessage("message.pistonbreaking.chain_too_long", 4, 3), said);
+
+        // The words: the key is there, and its two numbers read in the order they are given.
+        String names;
+        try (InputStream in = ChainRuleTest.class.getResourceAsStream("/assets/pistonbreaking/lang/en_us.json")) {
+            assertNotNull(in, "The control: the names file wasn't found");
+            names = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        Matcher m = Pattern.compile("\"" + Pattern.quote(said.key()) + "\":\\s*\"([^\"]*)\"").matcher(names);
+        assertTrue(m.find(), "No words for " + said.key());
+        assertEquals("That piston would have 4 expanders; it can't hold more than 3",
+                String.format(m.group(1), said.expanders(), said.max()));
+
+        // Nothing to say: a chain within the limit, and a chain that isn't whole.
+        assertNull(ChainRule.tooLongMessage(ChainRule.walk(w.lookup(), 4), 4), "Within the limit");
+        World gap = new World().put(0, 0, 0, back(Dir.UP)).put(0, 1, 0, straight(Dir.UP));
+        assertNull(ChainRule.tooLongMessage(ChainRule.walk(gap.lookup(), 0), 0), "Not a whole chain");
     }
 
     @Test
