@@ -58,4 +58,26 @@ class SkyCarverTest {
                 "two eyes in the 8x8 face, two in the 6x6 (rows 2-7 keep row 3)");
         assertArrayEquals(CellPacking.fromArgb(cut, 32, 32), carved.cells());
     }
+
+    /** A face whose square crosses both seams: its eyes are cut where the map wraps, and the cells beside them open their sides to them across the seam. */
+    @Test
+    void aFaceAcrossTheCornerIsCutAndPackedAcrossBothSeams() {
+        // On a 20x20 map, an 8x8 blob covering u 15..19,0..2 and v 18,19,0..5: the square is (15, 18).
+        int[] px = picture(20, 20, new int[] {15, 18, 8, 8});
+        SkyCarver.Carved carved = SkyCarver.carve(CellPacking.fromArgb(px, 20, 20), 20, 20, List.of(EYES));
+        assertEquals(1, carved.placements().size());
+        assertEquals(new CloudFaces.Square(15, 18, 8), carved.placements().get(0).square());
+        // Face row 3 lies on v = 18 + 7 - 3, wrapped: 2. Its eyes, at face columns 2 and 5, are u 17 and 20, wrapped: 0.
+        int[] cut = px.clone();
+        cut[2 * 20 + 17] = 0;
+        cut[2 * 20 + 0] = 0;
+        assertArrayEquals(CellPacking.fromArgb(cut, 20, 20), carved.cells(), "the cells the game would read from the picture cut by hand");
+        long[] c = carved.cells();
+        assertEquals(0, c[2 * 20 + 0], "the eye past the east-west seam is gone");
+        assertEquals(CellPacking.EAST, c[2 * 20 + 19] & CellPacking.FLAGS, "(19,2): its east wraps to the eye at (0,2)");
+        assertEquals(CellPacking.SOUTH, c[1 * 20 + 0] & CellPacking.FLAGS, "(0,1): its south is the eye at (0,2)");
+        assertEquals(CellPacking.NORTH, c[3 * 20 + 0] & CellPacking.FLAGS, "(0,3): its north is the eye at (0,2)");
+        assertEquals(CellPacking.EAST, c[2 * 20 + 16] & CellPacking.FLAGS, "(16,2): its east is the eye at (17,2)");
+        assertEquals(0, c[19 * 20 + 0] & CellPacking.FLAGS, "(0,19): inside the blob across both seams, all sides closed");
+    }
 }
