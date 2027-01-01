@@ -80,4 +80,28 @@ class SkyCarverTest {
         assertEquals(CellPacking.EAST, c[2 * 20 + 16] & CellPacking.FLAGS, "(16,2): its east is the eye at (17,2)");
         assertEquals(0, c[19 * 20 + 0] & CellPacking.FLAGS, "(0,19): inside the blob across both seams, all sides closed");
     }
+
+    @Test
+    void theCellsLeftStandingKeepTheirColours() {
+        // A 10x10 blob, every pixel its own opaque colour: after the carve, each cell still standing
+        // holds the colour it had, and only the eyes are gone.
+        int[] px = picture(20, 20, new int[] {3, 4, 10, 10});
+        for (int i = 0; i < px.length; i++) {
+            if (px[i] != 0) {
+                px[i] = 0xFF000000 | (i * 0x01F3A7 & 0xFFFFFF);
+            }
+        }
+        long[] before = CellPacking.fromArgb(px, 20, 20);
+        SkyCarver.Carved carved = SkyCarver.carve(before, 20, 20, List.of(EYES));
+        assertEquals(1, carved.placements().size());
+        int gone = 0;
+        for (int i = 0; i < px.length; i++) {
+            if (carved.cells()[i] != 0L) {
+                assertEquals(px[i], CellPacking.argb(carved.cells()[i]), "the colour of cell " + i);
+            } else if (px[i] != 0) {
+                gone++;
+            }
+        }
+        assertEquals(2, gone, "only the two eyes are cut");
+    }
 }

@@ -304,4 +304,16 @@ class CloudFacesTest {
         assertThrows(IllegalArgumentException.class, () -> new CloudFaces.Face("long", new int[65], false));
         assertEquals(64, new CloudFaces.Face("right", new int[64], false).argb().length, "the control: 64 is accepted");
     }
+
+    @Test
+    void brightnessIgnoresAlpha() {
+        assertEquals(CloudFaces.luminance(0xFFFFFFFF), CloudFaces.luminance(0x00FFFFFF), "clear white is as bright as white");
+        assertEquals(CloudFaces.luminance(0xFF808080), CloudFaces.luminance(0x10808080));
+        // A white face with a faint black mark and a faint white patch: the mark is cut, the patch stays.
+        int[] f = face(WHITE, 0x20000000, new int[] {2, 3});
+        f[1 * 8 + 1] = 0x20FFFFFF;
+        boolean[] keep = CloudFaces.keepMask(f, 8, false);
+        assertFalse(keep[3 * 8 + 2], "the faint black mark is dark, and cut");
+        assertTrue(keep[1 * 8 + 1], "the faint white patch is bright, and stays");
+    }
 }
