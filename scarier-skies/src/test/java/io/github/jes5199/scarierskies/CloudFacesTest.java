@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashSet;
@@ -278,5 +279,29 @@ class CloudFacesTest {
         // Two grey steps apart is a feature: the ordinary face loses its darker pixels.
         int[] g = face(grey(100), grey(98), new int[] {2, 3}, new int[] {5, 3});
         assertEquals(62, count(CloudFaces.keepMask(g, 8, false)), "two steps apart: the two darker pixels are cut");
+    }
+
+    @Test
+    void equalLargestSquaresGoToTheNorthernmostThenTheWesternmost() {
+        // Two 8x8 squares in one blob, joined by strips one cell wide (no bigger square): the
+        // northern one wins although it is further east.
+        boolean[] cells = map(40, 40, new int[] {20, 2, 8, 8}, new int[] {2, 10, 8, 8},
+                new int[] {22, 10, 1, 3}, new int[] {10, 12, 13, 1});
+        int[] blobs = CloudFaces.labelBlobs(cells, 40, 40);
+        assertEquals(blobs[2 * 40 + 20], blobs[10 * 40 + 2], "the two squares are one blob");
+        assertEquals(Map.of(blobs[2 * 40 + 20], new CloudFaces.Square(20, 2, 8)), CloudFaces.faceSquares(cells, blobs, 40, 40));
+        // Both on the same rows: the western one wins. (The scan meets it first too, so this half
+        // can't tell the smallest-u rule from keeping the first found.)
+        cells = map(40, 40, new int[] {20, 2, 8, 8}, new int[] {2, 2, 8, 8}, new int[] {10, 5, 10, 1});
+        blobs = CloudFaces.labelBlobs(cells, 40, 40);
+        assertEquals(blobs[2 * 40 + 20], blobs[2 * 40 + 2], "the two squares are one blob");
+        assertEquals(Map.of(blobs[2 * 40 + 2], new CloudFaces.Square(2, 2, 8)), CloudFaces.faceSquares(cells, blobs, 40, 40));
+    }
+
+    @Test
+    void aFaceMustHaveSixtyFourPixels() {
+        assertThrows(IllegalArgumentException.class, () -> new CloudFaces.Face("short", new int[63], false));
+        assertThrows(IllegalArgumentException.class, () -> new CloudFaces.Face("long", new int[65], false));
+        assertEquals(64, new CloudFaces.Face("right", new int[64], false).argb().length, "the control: 64 is accepted");
     }
 }
