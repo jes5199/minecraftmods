@@ -119,4 +119,25 @@ class CellPackingTest {
         assertEquals(E | W, after[1] & CellPacking.FLAGS, "column 1: west is column 0, east wraps to column 0");
         assertEquals(0L, after[2] & CellPacking.FLAGS, "column 2: east is column 3 mod 2 = 1, west is 1");
     }
+
+    @Test
+    void onAMapTallerThanWideAColumnWrappedOffTheMapIsEmpty() {
+        // A 2-wide, 3-tall map, all cloud. Wrapping by the height (3), column 1's east neighbour is
+        // column 2 and column 0's west neighbour is column 2 too: off the map, so counted as empty
+        // (the game would fail to read such a picture). North and south wrap by the height as usual.
+        int[] px = new int[6];
+        Arrays.fill(px, 0xFFFFFFFF);
+        long[] cells = CellPacking.fromArgb(px, 2, 3);
+        for (int v = 0; v < 3; v++) {
+            assertEquals(W, cells[v * 2 + 0] & CellPacking.FLAGS, "(0," + v + "): west wraps to column 2, off the map; east is column 1");
+            assertEquals(E, cells[v * 2 + 1] & CellPacking.FLAGS, "(1," + v + "): east is column 2, off the map; west is column 0");
+        }
+        // Carve (1,1): its row neighbour (0,1) opens its east side, and (1,0), (1,2) open towards it.
+        boolean[] keep = {true, true, true, false, true, true};
+        long[] after = CellPacking.repack(cells, 2, 3, keep);
+        assertEquals(0L, after[1 * 2 + 1]);
+        assertEquals(E | W, after[1 * 2 + 0] & CellPacking.FLAGS, "(0,1): east is the carved cell");
+        assertEquals(E | S, after[0 * 2 + 1] & CellPacking.FLAGS, "(1,0): south is the carved cell");
+        assertEquals(N | E, after[2 * 2 + 1] & CellPacking.FLAGS, "(1,2): north is the carved cell");
+    }
 }
