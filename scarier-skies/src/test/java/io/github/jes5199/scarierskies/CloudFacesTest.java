@@ -247,4 +247,36 @@ class CloudFacesTest {
         assertEquals(1, r.placements().size());
         assertEquals(144 - 2, count(r.cells()), "the two eyes");
     }
+
+    /** A grey of the given level, r = g = b. */
+    static int grey(int level) {
+        return 0xFF000000 | level << 16 | level << 8 | level;
+    }
+
+    @Test
+    void theCutsFallExactlyAtTheirThresholds() {
+        // From black (0) to grey 100, a grey's brightness is its level / 100: 40 is exactly 0.4, 55 exactly 0.55.
+        int[] f = face(grey(100), BLACK, new int[] {0, 0});
+        f[1] = grey(40);
+        f[2] = grey(39);
+        f[3] = grey(55);
+        f[4] = grey(54);
+        boolean[] ordinary = CloudFaces.keepMask(f, 8, false);
+        assertTrue(ordinary[1], "ordinary: exactly 0.4 is not darker than 0.4, so it stays");
+        assertFalse(ordinary[2], "ordinary: 0.39 is cut");
+        boolean[] dark = CloudFaces.keepMask(f, 8, true);
+        assertFalse(dark[3], "dark: exactly 0.55 is bright enough to cut");
+        assertTrue(dark[4], "dark: 0.54 stays");
+    }
+
+    @Test
+    void aFaceNearlyOneColourIsNotCut() {
+        // Blue one step higher: the brightness differs by 0.114 of 255, under one step, so there are no features.
+        int[] f = face(grey(100), 0xFF646465, new int[] {2, 3}, new int[] {5, 3});
+        assertEquals(64, count(CloudFaces.keepMask(f, 8, false)), "ordinary");
+        assertEquals(64, count(CloudFaces.keepMask(f, 8, true)), "dark");
+        // Two grey steps apart is a feature: the ordinary face loses its darker pixels.
+        int[] g = face(grey(100), grey(98), new int[] {2, 3}, new int[] {5, 3});
+        assertEquals(62, count(CloudFaces.keepMask(g, 8, false)), "two steps apart: the two darker pixels are cut");
+    }
 }
